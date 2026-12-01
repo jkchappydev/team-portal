@@ -14,19 +14,10 @@ import { useLastValue } from "../layout/useLastValue";
 import { showToast } from "../toast/toastStore";
 import { formatFileSize } from "./formFile";
 import { FileKindIcon } from "./FileKindIcon";
+import { TrashIcon } from "../layout/SidebarIcons";
 
 // 목록 줄을 끌 때 싣는 데이터 종류 (바깥에서 끌어온 파일과 구분)
 const DRAG_TYPE = "application/x-portal-form";
-
-// 휴지통 아이콘 (얇은 선, 글자색을 따라감)
-function TrashIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.3"
-      strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4.5M9.5 6.5v4.5" />
-    </svg>
-  );
-}
 
 // 다운로드 아이콘 (아래 화살표와 받침선)
 function DownloadIcon() {
