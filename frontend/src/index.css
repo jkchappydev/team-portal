@@ -2201,8 +2201,6 @@ body.bn-column-resizing {
 .server-table-head { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 /* 기본 정보 카드 이름 앞 아이콘 (말줄임이 되도록 글자와 같은 줄에 둠) */
 .server-gauge-label svg { vertical-align: -1px; margin-right: 4px; }
-/* 좁은 화면은 칸이 좁아 머리 아이콘을 숨김 */
-@media (max-width: 48em) { .server-table-head svg { display: none; } }
 .server-table-row + .server-table-row:not(.is-head) { border-radius: 0; }
 .server-table-row.is-head + .server-table-row { border-top: 0; }
 .server-table-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -2237,6 +2235,15 @@ body.bn-column-resizing {
   .server-table-disks { padding: 0; gap: 6px; }
   /* 디스크가 하나면 머리글 DISK로 충분해 이름을 숨김 (좁은 칸에서 "디…"로 잘리지 않게) */
   .server-table-disks > :only-child .server-table-disk { display: none; }
+}
+/* 아주 좁은 칸(휴대폰): 지표 칸은 MEMORY가 들어가는 폭까지만, 머리 아이콘은 글자 위, 긴 서버 이름은 두 줄 */
+@container (max-width: 420px) {
+  /* 지표 칸은 MEMORY 글자가 들어가는 폭까지만 줄이고 나머지는 서버 이름 칸에 */
+  .server-table-row { grid-template-columns: minmax(72px, 1fr) repeat(3, minmax(48px, 56px)); column-gap: 12px; padding: 6px 4px; }
+  /* 머리 아이콘은 글자 위에 (옆에 두면 MEMORY가 잘림) */
+  .server-table-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+  /* 긴 서버 이름은 말줄임 대신 단어 단위로 두 줄 */
+  .server-table-title { white-space: normal; word-break: keep-all; line-height: 1.3; overflow-wrap: anywhere; }
 }
 
 /* 휴지통 표 머리글은 얇게, 삭제 버튼은 빨간 글자 (올리면 옅은 회색 바탕) */
