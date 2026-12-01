@@ -1,7 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { listHolidays } from "../api/holidays";
 import { listWorkStatuses } from "../api/workStatuses";
@@ -45,12 +45,17 @@ describe("근무 상황표 좁은 화면", () => {
     window.matchMedia = originalMatchMedia;
   });
 
-  function renderPage() {
+  // 지금 주소의 쿼리 문자열을 화면에 표시
+  function SearchProbe() {
+    return <output data-testid="search">{useLocation().search}</output>;
+  }
+
+  function renderPage(path = "/work-status") {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <MantineProvider>
         <QueryClientProvider client={client}>
-          <MemoryRouter initialEntries={["/work-status"]}><WorkStatusPage /></MemoryRouter>
+          <MemoryRouter initialEntries={[path]}><WorkStatusPage /><SearchProbe /></MemoryRouter>
         </QueryClientProvider>
       </MantineProvider>,
     );
@@ -74,5 +79,13 @@ describe("근무 상황표 좁은 화면", () => {
     expect(screen.getByText("수정 7")).toBeTruthy();
     fireEvent.click(screen.getByTestId("ws-day-2026-11-24"));
     expect(screen.getByText("등록 2026-11-24")).toBeTruthy();
+  });
+
+  it("알림에서 ?month로 들어오면 그 달을 보여 주고 주소에서는 month를 지운다", async () => {
+    renderPage("/work-status?month=2026-12");
+    expect(await screen.findByTestId("ws-day-2026-12-31")).toBeTruthy();
+    // 주소에서 지운 뒤에도 이번 달(11월)로 돌아가지 않음
+    expect(screen.getByTestId("search").textContent).toBe("");
+    expect(screen.queryByTestId("ws-day-2026-11-30")).toBeNull();
   });
 });
