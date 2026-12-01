@@ -68,7 +68,7 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
           <Menu.Target>
             <UnstyledButton className="top-user" aria-label="내 정보">
               <Text size="sm" truncate>{user.name}</Text>
-              {!mobile && user.jobRank && <RankBadge rank={user.jobRank} style={{ cursor: "pointer" }} />}
+              {user.jobRank && <RankBadge rank={user.jobRank} style={{ cursor: "pointer", flexShrink: 0 }} />}
               <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2}
                 strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, opacity: 0.6 }}>
                 <path d="m6 9 6 6 6-6" />
