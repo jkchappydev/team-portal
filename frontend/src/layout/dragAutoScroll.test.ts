@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EDGE_ZONE, MAX_SPEED, edgeSpeed, installDragAutoScroll, pickScroll } from "./dragAutoScroll";
+import { EDGE_ZONE, MAX_SPEED, POINTER_DRAG_ATTR, edgeSpeed, installDragAutoScroll, pickScroll } from "./dragAutoScroll";
 
 // jsdom은 레이아웃을 계산하지 않아 크기·위치를 직접 지정
 function sized(el: Element, size: { top: number; bottom: number; scrollHeight: number; clientHeight: number; scrollTop?: number }) {
@@ -81,6 +81,39 @@ describe("dragAutoScroll", () => {
 
     const before = root.scrollTop;
     window.dispatchEvent(new Event("drop"));
+    run();
+    expect(root.scrollTop).toBe(before);
+    uninstall();
+  });
+
+  it("본문 블록을 마우스로 직접 끄는 동안은 mousemove로 위치를 받고, 마우스가 멈춰 있어도 계속 스크롤한다", () => {
+    const root = document.scrollingElement ?? document.documentElement;
+    sized(root, { top: 0, bottom: 900, scrollHeight: 3000, clientHeight: 900, scrollTop: 0 });
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(900);
+    document.body.innerHTML = `<div id="m"></div>`;
+    document.elementFromPoint = () => document.getElementById("m");
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => frames.push(cb));
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    vi.spyOn(performance, "now").mockReturnValue(0);
+    const run = () => frames.splice(0).forEach((cb) => cb(0));
+    const uninstall = installDragAutoScroll(window);
+
+    // 표시가 없으면 mousemove는 무시
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 100, clientY: 895 }));
+    run();
+    expect(root.scrollTop).toBe(0);
+
+    document.documentElement.setAttribute(POINTER_DRAG_ATTR, "");
+    window.dispatchEvent(new MouseEvent("mousemove", { clientX: 100, clientY: 895 }));
+    vi.spyOn(performance, "now").mockReturnValue(5000);
+    run();
+    run();
+    expect(root.scrollTop).toBeGreaterThan(0);
+
+    const before = root.scrollTop;
+    document.documentElement.removeAttribute(POINTER_DRAG_ATTR);
+    window.dispatchEvent(new MouseEvent("mouseup"));
     run();
     expect(root.scrollTop).toBe(before);
     uninstall();

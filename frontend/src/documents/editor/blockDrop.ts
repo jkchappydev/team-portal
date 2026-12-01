@@ -32,6 +32,8 @@ export interface DropRow {
   sideAllowed?: boolean;
   // 페이지 블록 줄 (가운데에 놓으면 그 페이지 안으로 옮김)
   page?: boolean;
+  // 글머리·번호·체크리스트·토글처럼 하위 블록을 두는 목록 줄 (하위가 없어도 오른쪽으로 끌면 하위로 넣음)
+  nestable?: boolean;
 }
 
 export type DropPlacement = "before" | "after" | "firstChild" | "left" | "right" | "intoPage";
@@ -75,6 +77,8 @@ const SIDE_ZONE_MAX = 120;
 // 왼쪽 옆 놓기 폭: 손잡이가 줄 왼쪽 바깥에 있어 끌다 보면 마우스가 줄 앞쪽으로 들어오기 쉬움
 // 위·아래 놓기를 우선하도록 줄 맨 앞 좁은 띠만 옆 놓기로 봄
 const LEFT_SIDE_ZONE_MAX = 24;
+// 하위 블록이 없는 목록 줄 아래쪽에 놓을 때 줄 왼쪽에서 이만큼 오른쪽이면 노션처럼 하위로 넣음
+export const NEST_OFFSET = 48;
 // 열 사이 간격의 절반: 열 경계 근처도 그 열로 봄
 const COLUMN_GAP_HALF = 12;
 
@@ -101,7 +105,7 @@ export function pickDropTargetAt(rows: DropRow[], x: number, y: number, allowSid
 function pickLineTargetAt(rows: DropRow[], x: number, y: number, allowSide: boolean): DropTarget | null {
   const visible = rows.filter((row) => !row.columnId || row.left === undefined || row.right === undefined
     || (x >= row.left - COLUMN_GAP_HALF && x <= row.right + COLUMN_GAP_HALF));
-  const target = pickDropTarget(visible, y);
+  const target = nestUnder(visible, pickDropTarget(visible, y), x);
   if (!target || !allowSide) return target;
   const row = visible.find((r) => r.id === target.blockId);
   if (!row?.sideAllowed || row.left === undefined || row.right === undefined) return target;
@@ -113,8 +117,18 @@ function pickLineTargetAt(rows: DropRow[], x: number, y: number, allowSide: bool
   return target;
 }
 
+// 하위가 없는 목록 줄 뒤에 놓을 자리에서 마우스가 들여 쓴 위치(줄 왼쪽 + NEST_OFFSET)보다 오른쪽이면 첫 하위로
+// 예전에는 하위가 이미 있는 목록 줄에만 하위로 넣을 수 있어, 빈 글머리 아래로는 들여 넣을 수 없었음
+function nestUnder(rows: DropRow[], target: DropTarget | null, x: number): DropTarget | null {
+  if (target?.placement !== "after") return target;
+  const row = rows.find((r) => r.id === target.blockId);
+  if (!row?.nestable || row.hasChildren || row.left === undefined || x < row.left + NEST_OFFSET) return target;
+  return { blockId: row.id, placement: "firstChild" };
+}
+
 const BLOCK_SELECTOR = ".bn-block[data-id]";
 const COLUMN_SELECTOR = ".bn-column[data-id]";
+const NESTABLE_TYPES = new Set(["bulletListItem", "numberedListItem", "checkListItem", "toggleListItem"]);
 
 // 블록 바로 안의 요소 (토글은 내용과 하위 블록이 .bn-toggle-frame > .bn-toggle-slot 안에 한 겹 더 들어 있음)
 const OWN_PATHS = [":scope > ", ":scope > .react-renderer > ", ":scope > .bn-toggle-frame > .bn-toggle-slot > "];
@@ -156,6 +170,7 @@ export function collectDropRows(root: Element, excludedIds: ReadonlySet<string>)
       columnId: inColumn ? column!.dataset.id! : null,
       sideAllowed: inColumn || !parent || !root.contains(parent),
       page: own.getAttribute("data-content-type") === "page",
+      nestable: NESTABLE_TYPES.has(own.getAttribute("data-content-type") ?? ""),
     });
   }
   return rows;
@@ -212,7 +227,7 @@ export function isOverDragged(root: Element, ids: string[], y: number): boolean 
 }
 
 // 끄는 블록 자기 영역 위에서는 놓을 자리 없음 (선도 안 그리고 놓아도 그대로): 콜아웃 제목은 자기 본문으로 들어갈 수 없음
-function dropTargetAt(editor: BlockNoteEditor<any, any, any>, view: EditorView, ids: string[], x: number, y: number): DropTarget | null {
+export function dropTargetAt(editor: BlockNoteEditor<any, any, any>, view: EditorView, ids: string[], x: number, y: number): DropTarget | null {
   if (isOverDragged(view.dom, ids, y)) return null;
   // 열 묶음은 열 안에 넣을 수 없어 옆 놓기를 하지 않음
   const allowSide = ids.every((id) => editor.getBlock(id)?.type !== "columnList");
@@ -305,7 +320,7 @@ export function releaseAfterDrop(view: EditorView): void {
 }
 
 // 페이지 블록 위에 놓은 블록을 그 페이지로 옮겨 달라고 편집기에 알림 (페이지 문서가 없는 블록이면 그대로)
-function requestMoveIntoPage(editor: BlockNoteEditor<any, any, any>, view: EditorView, ids: string[], pageBlockId: string): void {
+export function requestMoveIntoPage(editor: BlockNoteEditor<any, any, any>, view: EditorView, ids: string[], pageBlockId: string): void {
   const documentId = editor.getBlock(pageBlockId)?.props?.documentId;
   if (typeof documentId !== "number" || documentId <= 0) return;
   view.dom.dispatchEvent(new CustomEvent<MoveIntoPageDetail>(MOVE_INTO_PAGE_EVENT, { detail: { blockIds: ids, targetDocumentId: documentId } }));

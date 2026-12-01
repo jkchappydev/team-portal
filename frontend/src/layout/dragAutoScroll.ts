@@ -6,6 +6,8 @@
 export const EDGE_ZONE = 72;
 // 가장자리에 닿거나 넘었을 때 한 프레임 스크롤 양
 export const MAX_SPEED = 22;
+// 본문 블록을 마우스로 직접 끄는 중 표시 (기본 끌어 놓기가 아니라 dragover 대신 mousemove로 위치를 받음)
+export const POINTER_DRAG_ATTR = "data-pointer-block-drag";
 // 이 시간 동안 dragover가 없으면 끌기가 끝난 것으로 봄 (창 밖으로 나가 dragend가 늦는 경우 대비)
 const IDLE_MS = 200;
 
@@ -74,7 +76,9 @@ export function installDragAutoScroll(win: Window = window): () => void {
     win.cancelAnimationFrame(pointer.frame);
   };
   const tick = () => {
-    if (!pointer.active || performance.now() - pointer.at > IDLE_MS) {
+    // 마우스로 직접 끄는 동안은 마우스가 멈춰 있어도 계속 (기본 끌기는 멈춰 있어도 dragover가 계속 옴)
+    const pointerDragging = doc.documentElement.hasAttribute(POINTER_DRAG_ATTR);
+    if (!pointer.active || (!pointerDragging && performance.now() - pointer.at > IDLE_MS)) {
       stop();
       return;
     }
@@ -82,7 +86,7 @@ export function installDragAutoScroll(win: Window = window): () => void {
     if (target) target.el.scrollTop += target.speed;
     pointer.frame = win.requestAnimationFrame(tick);
   };
-  const onDragOver = (event: DragEvent) => {
+  const onDragOver = (event: DragEvent | MouseEvent) => {
     pointer.x = event.clientX;
     pointer.y = event.clientY;
     pointer.at = performance.now();
@@ -92,13 +96,24 @@ export function installDragAutoScroll(win: Window = window): () => void {
     }
   };
 
+  const onMouseMove = (event: MouseEvent) => {
+    if (doc.documentElement.hasAttribute(POINTER_DRAG_ATTR)) onDragOver(event);
+  };
+  const onMouseUp = () => {
+    if (pointer.active) stop();
+  };
+
   // 다른 곳에서 dragover를 멈춰도 위치를 받도록 캡처 단계에서 들음
   win.addEventListener("dragover", onDragOver, true);
+  win.addEventListener("mousemove", onMouseMove, true);
+  win.addEventListener("mouseup", onMouseUp, true);
   win.addEventListener("drop", stop, true);
   win.addEventListener("dragend", stop, true);
   return () => {
     stop();
     win.removeEventListener("dragover", onDragOver, true);
+    win.removeEventListener("mousemove", onMouseMove, true);
+    win.removeEventListener("mouseup", onMouseUp, true);
     win.removeEventListener("drop", stop, true);
     win.removeEventListener("dragend", stop, true);
   };

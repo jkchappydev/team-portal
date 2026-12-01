@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { afterEach } from "vitest";
 import { BlockNoteEditor } from "@blocknote/core";
-import { collectDropRows, markDropInto, moveBlocks, pickDropTarget, pickDropTargetAt, withMarqueeBlocks } from "./blockDrop";
+import { NEST_OFFSET, collectDropRows, markDropInto, moveBlocks, pickDropTarget, pickDropTargetAt, withMarqueeBlocks } from "./blockDrop";
 import { editorSchema } from "./schema";
 import type { DropRow } from "./blockDrop";
 
@@ -77,6 +77,19 @@ describe("pickDropTargetAt", () => {
 
   it("손잡이처럼 줄 왼쪽 바깥에서 끌면 옆에 놓지 않는다", () => {
     expect(pickDropTargetAt([wide("a", 0, 30)], -20, 10)).toEqual({ blockId: "a", placement: "before" });
+  });
+
+  // 하위가 없는 글머리 아래쪽: 평소엔 같은 단계, 오른쪽(들여 쓴 위치)으로 끌면 첫 하위
+  it("하위가 없는 목록 줄 아래에 오른쪽으로 끌면 하위로 넣는다", () => {
+    const list = (id: string, top: number, bottom: number, extra: Partial<DropRow> = {}) =>
+      row(id, top, bottom, { left: 100, right: 700, sideAllowed: false, nestable: true, ...extra });
+    const rows = [list("bullet", 0, 30), row("link", 30, 60, { left: 100, right: 700, sideAllowed: false })];
+    expect(pickDropTargetAt(rows, 120, 25)).toEqual({ blockId: "bullet", placement: "after" });
+    expect(pickDropTargetAt(rows, 100 + NEST_OFFSET, 25)).toEqual({ blockId: "bullet", placement: "firstChild" });
+    // 위쪽 절반은 그대로 앞
+    expect(pickDropTargetAt(rows, 300, 10)).toEqual({ blockId: "bullet", placement: "before" });
+    // 목록이 아닌 줄은 오른쪽으로 끌어도 같은 단계
+    expect(pickDropTargetAt(rows, 300, 55)).toEqual({ blockId: "link", placement: "after" });
   });
 
   // 예전에는 줄 앞 120px까지 왼쪽 옆 놓기라, 손잡이에서 끌다 마우스가 조금만 들어와도 다단이 먼저 잡혔음

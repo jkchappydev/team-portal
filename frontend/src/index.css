@@ -2227,3 +2227,35 @@ button.trash-danger:not(:disabled) { color: var(--mantine-color-red-filled); }
 .settings-panel-scroll::-webkit-scrollbar {
   display: none;
 }
+
+/* 본문 블록을 마우스로 직접 끄는 동안 (editor/pointerBlockDrag.ts): 미리보기·놓을 자리 선·손잡이 숨김 */
+html[data-pointer-block-drag],
+html[data-pointer-block-drag] * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+html[data-pointer-block-drag] .bn-side-menu {
+  visibility: hidden;
+}
+.block-drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  max-width: 480px;
+  max-height: 160px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.45;
+}
+.block-drop-line {
+  position: fixed;
+  z-index: 999;
+  display: none;
+  pointer-events: none;
+  border-radius: 2px;
+  background: var(--mantine-primary-color-filled);
+}
+.bn-block-outer[data-pointer-dragged] > .bn-block > .bn-block-content {
+  opacity: 0.4;
+}
