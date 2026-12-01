@@ -20,4 +20,10 @@ public interface WorkStatusRepository extends JpaRepository<WorkStatus, Long> {
     + "dev.jkchappy.portal.workstatus.WorkStatusType.OTHER) "
     + "and w.startDate <= :to and w.endDate >= :from")
   List<WorkStatus> findLeaveOverlapping(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
+  // 한 팀원의 기간이 겹치는 항목 (등록·수정 시 함께 둘 수 없는 조합 검사, 팀원·기간 인덱스 사용)
+  @Query("select w from WorkStatus w where w.memberId = :memberId and w.startDate <= :to and w.endDate >= :from "
+    + "order by w.startDate, w.id")
+  List<WorkStatus> findMemberOverlapping(@Param("memberId") Long memberId, @Param("from") LocalDate from,
+    @Param("to") LocalDate to);
 }

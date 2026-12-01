@@ -82,9 +82,7 @@ public class WorkStatus {
     this.type = type;
     this.startDate = startDate;
     this.endDate = endDate;
-    boolean usesPeriod = type == WorkStatusType.HALF_DAY || type == WorkStatusType.QUARTER_DAY
-      || type == WorkStatusType.OFFICIAL_LEAVE;
-    this.halfDayPeriod = usesPeriod ? halfDayPeriod : null;
+    this.halfDayPeriod = type.usesHalfDayPeriod() ? halfDayPeriod : null;
     boolean usesTime = type == WorkStatusType.OUTSIDE_WORK || type == WorkStatusType.OTHER;
     this.startTime = usesTime ? startTime : null;
     this.endTime = usesTime ? endTime : null;

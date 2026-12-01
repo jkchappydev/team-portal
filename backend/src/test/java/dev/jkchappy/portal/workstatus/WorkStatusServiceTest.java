@@ -85,7 +85,7 @@ class WorkStatusServiceTest {
   @Test
   void create_clearsUnusedFields() {
     Member member = Member.create("홍길동");
-    when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(member));
     when(workStatusRepository.save(any(WorkStatus.class))).thenAnswer(inv -> inv.getArgument(0));
 
     WorkStatusResponse response = service().create(new WorkStatusRequest(1L, WorkStatusType.LEAVE,
@@ -102,7 +102,7 @@ class WorkStatusServiceTest {
   // 공가는 내용(사유)을 선택으로 저장하고 앞뒤 공백을 지움, 빈 내용은 저장하지 않음
   @Test
   void create_officialLeave_keepsOptionalContent() {
-    when(memberRepository.findById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
     when(workStatusRepository.save(any(WorkStatus.class))).thenAnswer(inv -> inv.getArgument(0));
 
     WorkStatusResponse withContent = service().create(new WorkStatusRequest(1L, WorkStatusType.OFFICIAL_LEAVE,
@@ -118,7 +118,7 @@ class WorkStatusServiceTest {
   @Test
   void create_quarterDay_keepsPeriodAndClearsTimes() {
     Member member = Member.create("홍길동");
-    when(memberRepository.findById(1L)).thenReturn(Optional.of(member));
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(member));
     when(workStatusRepository.save(any(WorkStatus.class))).thenAnswer(inv -> inv.getArgument(0));
 
     WorkStatusResponse response = service().create(new WorkStatusRequest(1L,
@@ -134,7 +134,7 @@ class WorkStatusServiceTest {
   void create_inactiveTargetMember_throwsInvalidInput() {
     Member inactive = Member.create("비활성");
     inactive.deactivate();
-    when(memberRepository.findById(1L)).thenReturn(Optional.of(inactive));
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(inactive));
 
     assertThatThrownBy(() -> service().create(new WorkStatusRequest(1L, WorkStatusType.LEAVE,
       LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 2), null, null, null, null, null), 1L))
@@ -156,7 +156,7 @@ class WorkStatusServiceTest {
 
   @Test
   void create_publishesLiveUpdate() {
-    when(memberRepository.findById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
     when(workStatusRepository.save(any(WorkStatus.class))).thenAnswer(inv -> inv.getArgument(0));
 
     service().create(new WorkStatusRequest(1L, WorkStatusType.LEAVE,
@@ -212,7 +212,7 @@ class WorkStatusServiceTest {
     Member developer = Member.create("개발자");
     developer.grantDeveloper();
     when(memberRepository.findById(3L)).thenReturn(Optional.of(developer));
-    when(memberRepository.findById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
     when(workStatusRepository.save(any(WorkStatus.class))).thenAnswer(inv -> inv.getArgument(0));
 
     assertThat(service().create(leaveFor(1L), 3L).memberName()).isEqualTo("홍길동");
@@ -246,7 +246,7 @@ class WorkStatusServiceTest {
   void update_publishesNoticeWithNewLabel() {
     WorkStatus ws = entry(3, 1, WorkStatusType.LEAVE);
     when(workStatusRepository.findById(3L)).thenReturn(Optional.of(ws));
-    when(memberRepository.findById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
     when(memberRepository.findById(4L)).thenReturn(Optional.of(admin()));
 
     service().update(3L, new WorkStatusRequest(1L, WorkStatusType.HALF_DAY, LocalDate.of(2026, 11, 3),
@@ -254,5 +254,87 @@ class WorkStatusServiceTest {
 
     verify(events).publishEvent(new WorkStatusChangedEvent(WorkStatusAction.UPDATED, 4L, "홍길동 반차(오후)",
       LocalDate.of(2026, 11, 3), LocalDate.of(2026, 11, 3)));
+  }
+
+  // 같은 팀원 그 기간에 이미 있는 근무 상황
+  private void existing(WorkStatus... items) {
+    when(workStatusRepository.findMemberOverlapping(any(), any(), any())).thenReturn(List.of(items));
+  }
+
+  private static WorkStatus halfDay(long id, WorkStatusType type, HalfDayPeriod period) {
+    WorkStatus w = WorkStatus.create(1L, type, LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 2), period,
+      null, null, null, null, 1L);
+    ReflectionTestUtils.setField(w, "id", id);
+    return w;
+  }
+
+  private static WorkStatusRequest request(WorkStatusType type, HalfDayPeriod period, String content) {
+    return new WorkStatusRequest(1L, type, LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 2), period,
+      null, null, null, content);
+  }
+
+  private void assertRejected(org.assertj.core.api.ThrowableAssert.ThrowingCallable call, String message) {
+    assertThatThrownBy(call).isInstanceOfSatisfying(BusinessException.class, e -> {
+      assertThat(e.getErrorCode()).isEqualTo(ErrorCode.WORK_STATUS_DUPLICATED);
+      assertThat(e.getMessage()).isEqualTo(message);
+    });
+  }
+
+  // 같은 날 연차를 두 번 넣으면 막음 (사용 일수가 두 번 빠져 잔여 연차가 음수로 보이던 문제)
+  @Test
+  void create_sameDayLeaveTwice_throwsConflictAndDoesNotSave() {
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    existing(entry(5, 1, WorkStatusType.LEAVE));
+
+    assertRejected(() -> service().create(leaveFor(1L), 1L), "같은 날짜에 이미 연차가 등록되어 있어 함께 등록할 수 없습니다.");
+    verify(workStatusRepository, never()).save(any(WorkStatus.class));
+    verify(events, never()).publishEvent(any(Object.class));
+  }
+
+  // 반차(오전)가 있는 날 반반차(오전)·기타는? 반반차(오전)는 막고, 기타는 반나절 휴무와 함께 가능
+  @Test
+  void create_halfDayAm_blocksSameHalfButAllowsOtherHalfAndOther() {
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    when(workStatusRepository.save(any(WorkStatus.class))).thenAnswer(inv -> inv.getArgument(0));
+    existing(halfDay(5, WorkStatusType.HALF_DAY, HalfDayPeriod.AM));
+
+    assertRejected(() -> service().create(request(WorkStatusType.QUARTER_DAY, HalfDayPeriod.AM, null), 1L),
+      "같은 날짜에 이미 반차(오전)이 등록되어 있어 함께 등록할 수 없습니다.");
+    service().create(request(WorkStatusType.QUARTER_DAY, HalfDayPeriod.PM, null), 1L);
+    service().create(request(WorkStatusType.OTHER, null, "생일반차"), 1L);
+    verify(workStatusRepository, org.mockito.Mockito.times(2)).save(any(WorkStatus.class));
+  }
+
+  // 연차인 날에는 기타·외근도 막음
+  @Test
+  void create_otherOnLeaveDay_throwsConflict() {
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    existing(entry(5, 1, WorkStatusType.LEAVE));
+
+    assertRejected(() -> service().create(request(WorkStatusType.OTHER, null, "생일반차"), 1L),
+      "같은 날짜에 이미 연차가 등록되어 있어 함께 등록할 수 없습니다.");
+  }
+
+  // 수정할 때는 자기 자신과는 겹침으로 보지 않음
+  @Test
+  void update_ignoresItself() {
+    WorkStatus self = entry(3, 1, WorkStatusType.LEAVE);
+    when(workStatusRepository.findById(3L)).thenReturn(Optional.of(self));
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    existing(self);
+
+    service().update(3L, leaveFor(1L), 1L);
+
+    verify(workStatusRepository).findMemberOverlapping(1L, LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 2));
+  }
+
+  @Test
+  void update_intoConflict_throwsConflict() {
+    when(workStatusRepository.findById(3L)).thenReturn(Optional.of(entry(3, 1, WorkStatusType.LEAVE)));
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    existing(entry(3, 1, WorkStatusType.LEAVE), halfDay(4, WorkStatusType.OFFICIAL_LEAVE, null));
+
+    assertRejected(() -> service().update(3L, leaveFor(1L), 1L), "같은 날짜에 이미 공가가 등록되어 있어 함께 등록할 수 없습니다.");
+    verify(events, never()).publishEvent(any(Object.class));
   }
 }

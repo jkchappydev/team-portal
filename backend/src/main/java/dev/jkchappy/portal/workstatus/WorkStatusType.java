@@ -19,4 +19,15 @@ public enum WorkStatusType {
   WorkStatusType(String displayName) {
     this.displayName = displayName;
   }
+
+  // 쉬는 날(휴무) 종류: 하루 중 시간대를 차지해 같은 날 겹치는 휴무와 함께 둘 수 없음 (WorkStatusConflict)
+  // 출장·외근은 근무, 기타는 자유 입력(시간대 없음)이라 휴무가 아님
+  public boolean isDayOff() {
+    return this == LEAVE || this == HALF_DAY || this == QUARTER_DAY || this == OFFICIAL_LEAVE;
+  }
+
+  // 오전/오후를 저장하는 종류 (연차는 하루 단위라 저장하지 않음)
+  public boolean usesHalfDayPeriod() {
+    return this == HALF_DAY || this == QUARTER_DAY || this == OFFICIAL_LEAVE;
+  }
 }

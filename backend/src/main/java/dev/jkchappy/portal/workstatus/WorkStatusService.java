@@ -47,6 +47,7 @@ public class WorkStatusService {
     validator.validate(request);
     requireCanManage(currentUserId, request.memberId());
     Member target = getActiveTarget(request.memberId());
+    rejectConflicting(request, null);
     WorkStatus saved = workStatusRepository.save(WorkStatus.create(request.memberId(), request.type(),
       request.startDate(), request.endDate(), request.halfDayPeriod(), request.startTime(),
       request.endTime(), request.place(), request.content(), currentUserId));
@@ -63,6 +64,7 @@ public class WorkStatusService {
     requireCanManage(currentUserId, request.memberId());
     validator.validate(request);
     Member target = getActiveTarget(request.memberId());
+    rejectConflicting(request, id);
     ws.change(request.memberId(), request.type(), request.startDate(), request.endDate(),
       request.halfDayPeriod(), request.startTime(), request.endTime(), request.place(),
       request.content());
@@ -99,9 +101,25 @@ public class WorkStatusService {
     }
   }
 
+  // 같은 날짜에 함께 둘 수 없는 근무 상황이면 거부 (기준은 WorkStatusConflict)
+  // 예전에는 같은 날 연차를 두 번 넣으면 연차 표 사용 일수가 두 번 빠져 잔여가 음수로 보였음
+  private void rejectConflicting(WorkStatusRequest request, Long excludeId) {
+    workStatusRepository.findMemberOverlapping(request.memberId(), request.startDate(), request.endDate()).stream()
+      .filter(existing -> !existing.getId().equals(excludeId))
+      .filter(existing -> WorkStatusConflict.conflicts(request.type(), request.halfDayPeriod(),
+        existing.getType(), existing.getHalfDayPeriod()))
+      .findFirst()
+      .ifPresent(existing -> {
+        String label = WorkStatusConflict.describe(existing.getType(), existing.getHalfDayPeriod());
+        throw new BusinessException(ErrorCode.WORK_STATUS_DUPLICATED, "같은 날짜에 이미 " + label
+          + WorkStatusConflict.subjectParticle(label) + " 등록되어 있어 함께 등록할 수 없습니다.");
+      });
+  }
+
   // 등록 대상 팀원이 없거나 비활성이면 입력 오류
+  // 같은 팀원 등록·수정을 차례로 처리하도록 잠가 동시에 저장해도 중복 휴무가 생기지 않게 함
   private Member getActiveTarget(Long memberId) {
-    return memberRepository.findById(memberId)
+    return memberRepository.findForUpdateById(memberId)
       .filter(Member::isActive)
       .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT,
         "비활성 팀원에게는 등록할 수 없습니다"));

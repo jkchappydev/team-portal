@@ -55,4 +55,21 @@ class WorkStatusRepositoryTest {
       LocalDate.of(2026, 12, 31))).extracting(WorkStatus::getType)
       .containsExactly(WorkStatusType.LEAVE);
   }
+
+  private WorkStatus save(Long memberId, WorkStatusType type, LocalDate from, LocalDate to, HalfDayPeriod period) {
+    return workStatusRepository.save(WorkStatus.create(memberId, type, from, to, period, null, null, null, null, memberId));
+  }
+
+  @Test
+  void findMemberOverlapping_onlyThatMembersEntriesOverlappingPeriod() {
+    Long me = memberRepository.save(Member.create("홍길동")).getId();
+    Long other = memberRepository.save(Member.create("이순신")).getId();
+    WorkStatus leave = save(me, WorkStatusType.LEAVE, LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 4), null);
+    WorkStatus half = save(me, WorkStatusType.HALF_DAY, LocalDate.of(2026, 11, 5), LocalDate.of(2026, 11, 5), HalfDayPeriod.AM);
+    save(me, WorkStatusType.OTHER, LocalDate.of(2026, 11, 6), LocalDate.of(2026, 11, 6), null);
+    save(other, WorkStatusType.LEAVE, LocalDate.of(2026, 11, 4), LocalDate.of(2026, 11, 4), null);
+
+    assertThat(workStatusRepository.findMemberOverlapping(me, LocalDate.of(2026, 11, 4), LocalDate.of(2026, 11, 5)))
+      .extracting(WorkStatus::getId).containsExactly(leave.getId(), half.getId());
+  }
 }
