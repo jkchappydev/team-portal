@@ -208,7 +208,7 @@ export function MainPage() {
       </Grid>
       <Grid gap="md" type="container" breakpoints={GRID_BREAKPOINTS}>
         <Grid.Col span={{ base: 12, lg: 6 }}><ServerMonitor /></Grid.Col>
-        <Grid.Col span={{ base: 12, lg: 6 }}><Panel title="이번 주 주간보고"><Upcoming message="준비 중입니다." /></Panel></Grid.Col>
+        <Grid.Col span={{ base: 12, lg: 6 }}><Panel title="이번 주 주간보고" action={<Anchor component={Link} to="/weekly-report" size="sm">자세히</Anchor>}><Upcoming message="준비 중입니다." /></Panel></Grid.Col>
       </Grid>
     </Stack>
   );

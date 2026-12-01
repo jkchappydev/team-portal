@@ -10,7 +10,7 @@ import type { MemberDto } from "../api/members";
 import { focusTitleState } from "../documents/titleFocus";
 import { SidebarMenuLink } from "./SidebarMenuLink";
 import { SidebarAddButton } from "./SidebarAddButton";
-import { ActivityIcon, ArchiveIcon, CalendarIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
+import { ActivityIcon, ArchiveIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
 import { SpaceList } from "./SpaceList";
 import { LinkList } from "./LinkList";
 import { markNewItem } from "./reorderAnimation";
@@ -77,6 +77,8 @@ export function Sidebar({ user }: Props) {
             <SidebarMenuLink to="/forms" label="공유 보관함" icon={<ArchiveIcon />} />
             {/* 포털 서버 자원과 서버에서 도는 애플리케이션·DB 상태 */}
             <SidebarMenuLink to="/monitoring" label="모니터링" icon={<ActivityIcon />} />
+            {/* 팀 주간보고 (화면 내용은 추후 정함) */}
+            <SidebarMenuLink to="/weekly-report" label="주간보고" icon={<ClipboardIcon />} />
             {user?.admin && <SidebarMenuLink to="/members" label="팀원 관리 (관리자 전용)" icon={<UserCogIcon />} />}
           </Stack>
           {/* 내부 프로젝트·외부 프로젝트 칸 (각 칸에서 만들고, 칸 사이로 끌어 옮기면 구분이 바뀜) */}

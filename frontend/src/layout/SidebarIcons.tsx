@@ -67,6 +67,15 @@ export function ActivityIcon() {
   return <LineIcon><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></LineIcon>;
 }
 
+export function ClipboardIcon() {
+  return (
+    <LineIcon>
+      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01" />
+    </LineIcon>
+  );
+}
+
 export function UserCogIcon() {
   return (
     <LineIcon>
