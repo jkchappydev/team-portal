@@ -291,7 +291,8 @@ describe("CollaborativeEditor 연결 수명주기", () => {
     expect(provider.awareness.listenerCount()).toBe(0);
   });
 
-  it("접속 상태가 바뀌면 나를 포함한 보는 사람 목록을 알리고, 나가면 비운다", () => {
+  // 편집기를 만드는 렌더 중에도 접속 상태가 바뀌므로 목록은 렌더가 끝난 뒤(마이크로태스크)에 알림
+  it("접속 상태가 바뀌면 나를 포함한 보는 사람 목록을 알리고, 나가면 비운다", async () => {
     const onViewersChange = vi.fn();
     const { unmount } = renderEditor(onViewersChange);
     const provider = aliveProvider();
@@ -301,6 +302,11 @@ describe("CollaborativeEditor 연결 수명주기", () => {
       provider.awareness.states.set(2, { user: { name: "이영희", color: "#f80", memberId: 9 } });
       provider.awareness.emitChange();
     });
+    // 바로 알리지 않음 (렌더 중 상위 상태 변경 경고 방지)
+    expect(onViewersChange).not.toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ memberId: 3 })]));
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(onViewersChange).toHaveBeenLastCalledWith([
       { memberId: 3, name: "홍길동", color: "#000", imageUrl: null },
       { memberId: 9, name: "이영희", color: "#f80", imageUrl: null },
@@ -308,7 +314,10 @@ describe("CollaborativeEditor 연결 수명주기", () => {
 
     // 목록이 그대로면 다시 알리지 않음
     const calls = onViewersChange.mock.calls.length;
-    act(() => provider.awareness.emitChange());
+    await act(async () => {
+      provider.awareness.emitChange();
+      await Promise.resolve();
+    });
     expect(onViewersChange.mock.calls.length).toBe(calls);
 
     unmount();

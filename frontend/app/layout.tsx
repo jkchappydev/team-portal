@@ -11,6 +11,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // 모바일 가상 키보드가 열리면 화면 높이를 줄여 편집기 도구 막대가 키보드 위에 보이게 함 (BlockNote 권장)
+  interactiveWidget: "resizes-content",
 };
 
 // 첫 렌더 전에 저장된 화면 테마를 적용해 깜빡임 방지

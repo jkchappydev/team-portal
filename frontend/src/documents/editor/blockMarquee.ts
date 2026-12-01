@@ -1,6 +1,6 @@
 import { createExtension } from "@blocknote/core";
 import type { BlockNoteEditor } from "@blocknote/core";
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import { Plugin, PluginKey, Selection, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { BLOCKS_CUT_EVENT, clearPageCut } from "./pagePaste";
 import { SideMenuExtension } from "@blocknote/core/extensions";
@@ -228,7 +228,8 @@ function placeCaretNear(editor: AnyEditor, x: number, y: number): boolean {
   const left = Math.min(Math.max(x, rect.left + 1), rect.right - 1);
   const pos = view.posAtCoords({ left, top: y });
   if (!pos) return false;
-  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos.pos)));
+  // 블록 경계에 떨어진 위치도 가장 가까운 글 위치로 맞춤 (그대로 쓰면 글이 없는 곳을 가리킨다는 경고)
+  view.dispatch(view.state.tr.setSelection(Selection.near(view.state.doc.resolve(pos.pos))));
   view.focus();
   return true;
 }

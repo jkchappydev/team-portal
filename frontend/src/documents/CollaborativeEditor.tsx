@@ -134,7 +134,8 @@ export default function CollaborativeEditor({ documentId, user, spaceId, onViewe
       const next = viewersOf(awareness.getStates() as Map<number, Record<string, unknown>>, user.id);
       if (sameViewers(last.viewers, next)) return;
       last.viewers = next;
-      onViewersChangeRef.current?.(next);
+      // 편집기를 만드는 렌더 중에도 접속 상태가 바뀌므로, 상위 화면 갱신은 렌더가 끝난 뒤로 미룸
+      queueMicrotask(() => onViewersChangeRef.current?.(next));
     };
     awareness?.on("change", onAwarenessChange);
 
