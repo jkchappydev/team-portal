@@ -132,6 +132,12 @@ const NESTABLE_TYPES = new Set(["bulletListItem", "numberedListItem", "checkList
 
 // 블록 바로 안의 요소 (토글은 내용과 하위 블록이 .bn-toggle-frame > .bn-toggle-slot 안에 한 겹 더 들어 있음)
 const OWN_PATHS = [":scope > ", ":scope > .react-renderer > ", ":scope > .bn-toggle-frame > .bn-toggle-slot > "];
+// 블록 바깥 요소(.bn-block-outer)의 자기 내용 요소 (페이지 블록처럼 직접 만든 블록은 .react-renderer로 한 겹 더 감싸져 있음)
+export function blockContentOf(outer: Element): HTMLElement | null {
+  const block = outer.querySelector(":scope > .bn-block");
+  return block ? (ownChild(block, ".bn-block-content") as HTMLElement | null) : null;
+}
+
 function ownChild(block: Element, selector: string): Element | null {
   return block.querySelector(OWN_PATHS.map((path) => path + selector).join(", "));
 }

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { RefObject } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { prefersReducedMotion } from "../layout/reorderAnimation";
+import { blockContentOf } from "./editor/blockDrop";
 
 // 이동할 때 함께 넘기는 바뀐 블록 ID (주소에는 남기지 않아 새로고침하면 다시 표시되지 않음)
 const STATE_KEY = "highlightBlockIds";
@@ -25,7 +26,7 @@ export function findChangedBlocks(root: ParentNode, blockIds: string[]): HTMLEle
   const wanted = new Set(blockIds);
   return [...root.querySelectorAll<HTMLElement>(".bn-block-outer[data-id]")]
     .filter((outer) => wanted.has(outer.dataset.id ?? ""))
-    .map((outer) => outer.querySelector<HTMLElement>(":scope > .bn-block > .bn-block-content"))
+    .map((outer) => blockContentOf(outer))
     .filter((content): content is HTMLElement => content !== null);
 }
 

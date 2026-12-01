@@ -1,7 +1,7 @@
 import { createExtension } from "@blocknote/core";
 import { SideMenuExtension } from "@blocknote/core/extensions";
 import { Selection } from "@tiptap/pm/state";
-import { dropTargetAt, markDropInto, moveBlocks, requestMoveIntoPage, withMarqueeBlocks } from "./blockDrop";
+import { blockContentOf, dropTargetAt, markDropInto, moveBlocks, requestMoveIntoPage, withMarqueeBlocks } from "./blockDrop";
 import type { DropTarget } from "./blockDrop";
 import { marqueeSelection } from "./blockMarquee";
 import { POINTER_DRAG_ATTR } from "../../layout/dragAutoScroll";
@@ -20,7 +20,7 @@ export function isPointerBlockDragging(doc: Document = document): boolean {
 export function indicatorRect(root: Element, target: DropTarget): { left: number; top: number; width: number; height: number } | null {
   if (target.placement === "intoPage") return null;
   const outer = root.querySelector<HTMLElement>(`.bn-block-outer[data-id="${CSS.escape(target.blockId)}"]`);
-  const content = outer?.querySelector<HTMLElement>(":scope > .bn-block > .bn-block-content");
+  const content = outer ? blockContentOf(outer) : null;
   if (!outer || !content) return null;
   const box = outer.getBoundingClientRect();
   const own = content.getBoundingClientRect();
@@ -65,7 +65,8 @@ export const pointerBlockDragExtension = createExtension(({ editor }) => ({
       const ghost = doc.createElement("div");
       ghost.className = "block-drag-ghost";
       ids.forEach((id) => {
-        const content = view.dom.querySelector(`.bn-block-outer[data-id="${CSS.escape(id)}"] > .bn-block > .bn-block-content`);
+        const outer = view.dom.querySelector(`.bn-block-outer[data-id="${CSS.escape(id)}"]`);
+        const content = outer && blockContentOf(outer);
         if (content) ghost.appendChild(content.cloneNode(true));
       });
       const line = doc.createElement("div");

@@ -36,4 +36,13 @@ describe("indicatorRect", () => {
     expect(indicatorRect(root, { blockId: "b1", placement: "intoPage" })).toBeNull();
     expect(indicatorRect(root, { blockId: "없음", placement: "before" })).toBeNull();
   });
+
+  // 페이지 블록처럼 직접 만든 블록은 내용 요소가 .react-renderer로 한 겹 더 감싸져 있음 (예전엔 선을 못 그렸음)
+  it("페이지 블록(감싼 내용 요소)도 위·아래 선을 그린다", () => {
+    document.body.innerHTML = `<div class="bn-block-outer" data-id="page"><div class="bn-block"><div class="react-renderer"><div class="bn-block-content">하위 페이지</div></div></div></div>`;
+    rect(document.querySelector(".bn-block-outer")!, { left: 300, top: 100, width: 700, height: 36 });
+    rect(document.querySelector(".bn-block-content")!, { left: 320, top: 100, width: 600, height: 36 });
+    expect(indicatorRect(document.body, { blockId: "page", placement: "before" })).toEqual({ left: 320, top: 99, width: 600, height: 3 });
+    expect(indicatorRect(document.body, { blockId: "page", placement: "after" })).toEqual({ left: 320, top: 134, width: 600, height: 3 });
+  });
 });

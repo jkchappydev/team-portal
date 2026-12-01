@@ -2276,6 +2276,8 @@ html[data-pointer-block-drag] .bn-side-menu {
   border-radius: 2px;
   background: var(--mantine-primary-color-filled);
 }
-.bn-block-outer[data-pointer-dragged] > .bn-block > .bn-block-content {
+.bn-block-outer[data-pointer-dragged] > .bn-block > .bn-block-content,
+.bn-block-outer[data-pointer-dragged] > .bn-block > .react-renderer > .bn-block-content,
+.bn-block-outer[data-pointer-dragged] > .bn-block > .bn-toggle-frame > .bn-toggle-slot > .bn-block-content {
   opacity: 0.4;
 }

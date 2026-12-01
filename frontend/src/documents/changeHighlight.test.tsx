@@ -46,6 +46,10 @@ describe("changeHighlight", () => {
     expect(findChangedBlocks(root, ["b", "a"]).map((el) => el.textContent)).toEqual(["A", "B"]);
     expect(findChangedBlocks(root, ["a1"]).map((el) => el.textContent)).toEqual(["A1"]);
     expect(findChangedBlocks(root, ["없음"])).toEqual([]);
+    // 페이지 블록(.react-renderer)·토글(.bn-toggle-slot)처럼 감싼 내용 요소도 찾음
+    root.innerHTML = `<div class="bn-block-outer" data-id="p"><div class="bn-block"><div class="react-renderer"><div class="bn-block-content">P</div></div></div></div>
+      <div class="bn-block-outer" data-id="t"><div class="bn-block"><div class="bn-toggle-frame"><div class="bn-toggle-slot"><div class="bn-block-content">T</div></div></div></div></div>`;
+    expect(findChangedBlocks(root, ["p", "t"]).map((el) => el.textContent)).toEqual(["P", "T"]);
   });
 
   it("들어오면 바뀐 첫 블록으로 이동해 바뀐 블록만 잠깐 칠하고, 넘겨받은 표시는 지운다", async () => {
