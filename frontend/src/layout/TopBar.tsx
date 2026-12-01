@@ -49,11 +49,7 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
           개발팀
         </Text>
       </Box>
-      {mobile ? (
-        <ActionIcon variant="subtle" color="gray" size="lg" aria-label="검색" onClick={() => setSearching(true)}>
-          {SEARCH_ICON}
-        </ActionIcon>
-      ) : (
+      {!mobile && (
         <Group justify="center" style={{ flex: 1, minWidth: 0 }}>
           <UnstyledButton className="top-search" aria-label="검색" onClick={() => setSearching(true)}>
             {SEARCH_ICON}
@@ -62,12 +58,19 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
           </UnstyledButton>
         </Group>
       )}
+      {/* 오른쪽 아이콘·내 정보 묶음 (아이콘 자체 여백이 있어 간격을 좁게 둠) */}
+      <Group gap={2} wrap="nowrap" style={{ flexShrink: 0 }}>
+      {mobile && (
+        <ActionIcon variant="subtle" color="gray" size="lg" aria-label="검색" onClick={() => setSearching(true)}>
+          {SEARCH_ICON}
+        </ActionIcon>
+      )}
       {user && <DocumentUpdatesBell />}
       {user && (
         <Menu position="bottom-end" width={160}>
           <Menu.Target>
             <UnstyledButton className="top-user" aria-label="내 정보">
-              <Text size="sm" truncate>{user.name}</Text>
+              <Text size="sm" truncate style={{ position: "relative", top: 1 }}>{user.name}</Text>
               {user.jobRank && <RankBadge rank={user.jobRank} style={{ cursor: "pointer", flexShrink: 0 }} />}
               <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2}
                 strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, opacity: 0.6 }}>
@@ -81,6 +84,7 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
           </Menu.Dropdown>
         </Menu>
       )}
+      </Group>
       <SearchDialog opened={searching} onClose={() => setSearching(false)} />
       {user && <ProfileSettingsModal user={user} opened={settingsOpen} onClose={() => setSettingsOpen(false)} />}
     </Group>
