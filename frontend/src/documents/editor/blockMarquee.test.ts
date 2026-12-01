@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { BlockNoteEditor } from "@blocknote/core";
 import { SideMenuExtension } from "@blocknote/core/extensions";
-import { anchorAt, blockMarqueeExtension, copyBlocks, installBlockMarquee, marqueeKeyAction, marqueeRect, marqueeSelection, pickMarqueeBlocks, readMarqueeBlocks } from "./blockMarquee";
+import { anchorAt, blockMarqueeExtension, copyBlocks, installBlockMarquee, marqueeKeyAction, marqueeRect, marqueeSelection, pickMarqueeBlocks, readMarqueeBlocks, lineAt } from "./blockMarquee";
 import { editorSchema } from "./schema";
 import type { MarqueeBlock } from "./blockMarquee";
 
@@ -282,3 +282,21 @@ describe("고른 블록 표시", () => {
     vi.restoreAllMocks();
   });
 });
+
+// 편집기 여백을 누른 높이의 글 줄 (여백 클릭 시 그 줄에 커서를 두는 데 사용)
+describe("lineAt", () => {
+  it("누른 높이에 있는 가장 안쪽 글 줄을 찾고, 글 줄이 없는 높이면 null", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<div class="bn-block-content"><p class="bn-inline-content" id="a">링크 줄</p></div>
+      <div class="bn-block-content"><p class="bn-inline-content" id="b">끝</p></div>`;
+    const place = (id: string, top: number) => {
+      root.querySelector("#" + id)!.getBoundingClientRect = () => ({ top, bottom: top + 20, left: 332, right: 780, height: 20, width: 448, x: 332, y: top, toJSON: () => ({}) }) as DOMRect;
+    };
+    place("a", 100);
+    place("b", 140);
+    expect(lineAt(root, 110)?.id).toBe("a");
+    expect(lineAt(root, 150)?.id).toBe("b");
+    expect(lineAt(root, 130)).toBeNull();
+  });
+});
+

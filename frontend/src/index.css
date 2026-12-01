@@ -1483,6 +1483,10 @@ tr:hover .member-drag-handle, .member-drag-handle:focus-visible { opacity: 1; }
   background: var(--mantine-color-default-hover);
 }
 
+[data-mantine-color-scheme="dark"] .page-block-title {
+  text-decoration-color: rgba(255, 255, 255, 0.3);
+}
+
 .page-block-icon {
   display: inline-flex;
   flex-shrink: 0;
@@ -1495,9 +1499,11 @@ tr:hover .member-drag-handle, .member-drag-handle:focus-visible { opacity: 1; }
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 500;
+  /* 노션 하위 페이지처럼 연한 회색 1px 밑줄 (테두리 색은 흰 바탕에서 거의 안 보였음) */
   text-decoration: underline;
-  text-decoration-color: var(--mantine-color-default-border);
-  text-underline-offset: 3px;
+  text-decoration-color: rgba(55, 53, 47, 0.3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 
 /* 링크 팝업의 링크 이동 줄 (주소 입력칸과 같은 테두리, 마우스를 올리면 강조) */

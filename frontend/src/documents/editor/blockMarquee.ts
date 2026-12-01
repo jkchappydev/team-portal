@@ -208,6 +208,31 @@ const DRAG_THRESHOLD = 4;
 // 블록 손잡이(끌기 버튼)
 const HANDLE = ".bn-side-menu [draggable='true']";
 
+// 편집기 여백을 끌지 않고 누른 높이의 글 줄 (가장 안쪽 블록), 그 높이에 글 줄이 없으면 null
+export function lineAt(root: Element, y: number): HTMLElement | null {
+  let found: HTMLElement | null = null;
+  for (const inline of root.querySelectorAll<HTMLElement>(".bn-block-content .bn-inline-content")) {
+    const rect = inline.getBoundingClientRect();
+    if (rect.height > 0 && y >= rect.top && y <= rect.bottom) found = inline;
+  }
+  return found;
+}
+
+// 노션처럼 글 줄 왼쪽·오른쪽 여백을 누르면 그 줄의 가장 가까운 글자 위치에 커서를 둠
+// 여백은 사각형 선택 시작점이라 누름을 막아 두어, 예전에는 링크 줄 앞 여백을 눌러도 커서가 생기지 않았음
+function placeCaretNear(editor: AnyEditor, x: number, y: number): boolean {
+  const view = editor.prosemirrorView;
+  const line = view && lineAt(view.dom, y);
+  if (!view || !line) return false;
+  const rect = line.getBoundingClientRect();
+  const left = Math.min(Math.max(x, rect.left + 1), rect.right - 1);
+  const pos = view.posAtCoords({ left, top: y });
+  if (!pos) return false;
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos.pos)));
+  view.focus();
+  return true;
+}
+
 // 노션처럼 블록 바깥(손잡이 왼쪽 여백 등)에서 끌면 사각형으로 여러 블록을 고름
 // 고른 블록은 파랗게 표시하고 Delete·Backspace로 지움, Ctrl+C·X로 복사·잘라내기, 손잡이로 함께 끌어 옮김
 // 고르는 동안은 편집기 포커스를 빼서 글자를 쳐도 아무 일 없음 (노션과 같음)
@@ -219,6 +244,8 @@ export function installBlockMarquee(editor: AnyEditor, area: HTMLElement, signal
   let selected: string[] = [];
   // 고른 블록이 있는 채로 손잡이를 누른 상태
   let handlePressed = false;
+  // 편집기 여백(글 영역 밖)을 눌렀는지: 끌지 않고 떼면 그 줄에 커서를 둠
+  let pressedInEditor = false;
   const editorRoot = () => area.querySelector<HTMLElement>(".bn-editor");
 
   // 선택 표시는 편집기 decoration으로 (blockMarqueeExtension)
@@ -268,7 +295,8 @@ export function installBlockMarquee(editor: AnyEditor, area: HTMLElement, signal
     start = anchorAt(root.getBoundingClientRect(), e.clientX, e.clientY);
     pointer = { x: e.clientX, y: e.clientY };
     // 편집기 빈 여백을 누른 경우 글자 선택이 시작되지 않게 함
-    if (root.contains(target)) {
+    pressedInEditor = root.contains(target);
+    if (pressedInEditor) {
       e.preventDefault();
       e.stopPropagation();
     }
@@ -328,11 +356,13 @@ export function installBlockMarquee(editor: AnyEditor, area: HTMLElement, signal
   };
   document.addEventListener("dragend", releaseHandle, { signal });
 
-  document.addEventListener("mouseup", () => {
+  document.addEventListener("mouseup", (e) => {
     releaseHandle();
     if (!start) return;
     const dragged = !!box;
     finishBox();
+    if (!dragged && pressedInEditor) placeCaretNear(editor, e.clientX, e.clientY);
+    pressedInEditor = false;
     // 고른 동안 글자 입력이 블록에 들어가지 않게 편집기 포커스를 뺌
     if (dragged && selected.length > 0) {
       editor.prosemirrorView.dom.blur();
