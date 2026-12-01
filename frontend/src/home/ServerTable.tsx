@@ -2,8 +2,9 @@ import { Anchor, Text, UnstyledButton } from "@mantine/core";
 import { Link, useNavigate } from "react-router-dom";
 import { Panel } from "./Panel";
 import type { ServerStatusDto } from "../api/monitor";
-import { gaugeLevel } from "./ServerGauge";
+import { gaugeLevel, MetricIcon } from "./ServerGauge";
 import { formatBytes, splitServerName, useServerSelection } from "./ServerMonitor";
+
 
 interface Usage {
   percent: number | null;
@@ -54,7 +55,9 @@ export function ServerTable() {
       {isError && <Text size="sm" c="red" mb="xs">서버 정보를 불러오지 못했습니다.</Text>}
       {list.length > 0 && (
         <div className="server-table-row is-head" aria-hidden>
-          <span>서버</span><span>CPU</span><span>MEMORY</span><span>DISK</span>
+          {["서버", "CPU", "MEMORY", "DISK"].map((label) => (
+            <span key={label} className="server-table-head"><MetricIcon label={label} />{label}</span>
+          ))}
         </div>
       )}
       {list.map((server) => {

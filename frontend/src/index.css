@@ -2198,6 +2198,11 @@ body.bn-column-resizing {
 .server-table-row:not(.is-head):hover { background: var(--mantine-color-default-hover); }
 .server-table-row:focus-visible { outline: 2px solid var(--mantine-primary-color-filled); outline-offset: -2px; }
 .server-table-row.is-head { min-height: 24px; border-top: 0; font-size: 11px; color: var(--mantine-color-dimmed); }
+.server-table-head { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+/* 기본 정보 카드 이름 앞 아이콘 (말줄임이 되도록 글자와 같은 줄에 둠) */
+.server-gauge-label svg { vertical-align: -1px; margin-right: 4px; }
+/* 좁은 화면은 칸이 좁아 머리 아이콘을 숨김 */
+@media (max-width: 48em) { .server-table-head svg { display: none; } }
 .server-table-row + .server-table-row:not(.is-head) { border-radius: 0; }
 .server-table-row.is-head + .server-table-row { border-top: 0; }
 .server-table-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -2230,6 +2235,8 @@ body.bn-column-resizing {
   .server-table-usage .server-gauge-track { width: 100%; height: 4px; }
   .server-table-value, .server-table-disk { text-align: left; }
   .server-table-disks { padding: 0; gap: 6px; }
+  /* 디스크가 하나면 머리글 DISK로 충분해 이름을 숨김 (좁은 칸에서 "디…"로 잘리지 않게) */
+  .server-table-disks > :only-child .server-table-disk { display: none; }
 }
 
 /* 휴지통 표 머리글은 얇게, 삭제 버튼은 빨간 글자 (올리면 옅은 회색 바탕) */

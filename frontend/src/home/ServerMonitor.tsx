@@ -240,7 +240,8 @@ function ServerDetail({ data }: { data: ServerStatusDto }) {
               )}
             </Stack>
           </Group>
-          <SimpleGrid cols={gauges.length} spacing="xs">
+          {/* 좁은 화면은 한 줄에 하나씩 쌓아 이름·용량이 잘리지 않게 */}
+          <SimpleGrid cols={{ base: 1, sm: gauges.length }} spacing="xs">
             {gauges.map(({ key, ...gauge }) => <ServerGauge key={key} {...gauge} />)}
           </SimpleGrid>
         </Stack>
