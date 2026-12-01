@@ -11,8 +11,14 @@ export function listDocumentUpdates(): Promise<DocumentUpdateDto[]> {
   return apiFetch<DocumentUpdateDto[]>("/api/notifications/document-updates");
 }
 
-export function markDocumentRead(id: number): Promise<void> {
-  return apiFetch<void>(`/api/documents/${id}/read`, { method: "POST" });
+// 내가 마지막으로 확인한 뒤 다른 사람이 바꾼 블록 ID (확인 처리 전에 불러야 함)
+export function listUnreadChanges(id: number): Promise<string[]> {
+  return apiFetch<string[]>(`/api/documents/${id}/unread-changes`);
+}
+
+// leaving: 페이지를 떠나는 중이면 브라우저가 페이지를 내려도 요청을 끝까지 보냄
+export function markDocumentRead(id: number, leaving = false): Promise<void> {
+  return apiFetch<void>(`/api/documents/${id}/read`, { method: "POST", keepalive: leaving });
 }
 
 export type WorkStatusNoticeAction = "CREATED" | "UPDATED" | "DELETED";

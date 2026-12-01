@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DocumentUpdatesBell } from "./DocumentUpdatesBell";
-import { listDocumentUpdates, listWorkStatusNotices, markWorkStatusNoticeRead } from "../api/notifications";
+import { listDocumentUpdates, listUnreadChanges, listWorkStatusNotices, markWorkStatusNoticeRead } from "../api/notifications";
+import { readHighlightIds } from "../documents/changeHighlight";
 import { formatRelative, isProjectHome, updatePath } from "./updateFormat";
 import type { SpaceDto } from "../api/spaces";
 import { useCurrentUser } from "../user/currentUser";
@@ -18,6 +19,7 @@ const update = (id: number, title: string, kind: "PAGE" | "FILE" = "PAGE", menti
 vi.mock("../api/notifications", () => ({
   listDocumentUpdates: vi.fn(),
   listWorkStatusNotices: vi.fn(),
+  listUnreadChanges: vi.fn(() => Promise.resolve([])),
   markWorkStatusNoticeRead: vi.fn(() => Promise.resolve()),
 }));
 
@@ -25,6 +27,12 @@ const notice = (id: number, label: string, action: "CREATED" | "UPDATED" | "DELE
   id, action, label, startDate: "2026-12-03", endDate: "2026-12-04", actorName: "김동료",
   createdAt: new Date(Date.now() - 2 * 60_000).toISOString(),
 });
+
+// 이동한 페이지와 함께 넘겨받은 바뀐 블록 확인용
+function DocumentRoute() {
+  const location = useLocation();
+  return <div>페이지 화면 {readHighlightIds(location.state).join(",")}</div>;
+}
 
 // 이동한 근무 상황표 주소 확인용
 function WorkStatusRoute() {
@@ -68,7 +76,7 @@ describe("DocumentUpdatesBell", () => {
           <MemoryRouter initialEntries={["/"]}>
             <Routes>
               <Route path="/" element={<DocumentUpdatesBell />} />
-              <Route path="/documents/:id" element={<div>페이지 화면</div>} />
+              <Route path="/documents/:id" element={<DocumentRoute />} />
               <Route path="/members" element={<div>팀원 화면</div>} />
               <Route path="/work-status" element={<WorkStatusRoute />} />
             </Routes>
@@ -96,6 +104,27 @@ describe("DocumentUpdatesBell", () => {
     expect(screen.getAllByText("스쿨북스 · 김동료 · 5분 전")).toHaveLength(2);
 
     fireEvent.click(screen.getByText(/배포 절차/));
+    expect(await screen.findByText(/^페이지 화면/)).toBeTruthy();
+  });
+
+  it("알림을 누르면 확인하지 않은 바뀐 블록을 받아 페이지로 함께 넘기고, 못 받으면 표시 없이 연다", async () => {
+    vi.mocked(listDocumentUpdates).mockResolvedValue([update(11, "배포 절차"), update(14, "회의록")]);
+    vi.mocked(listUnreadChanges).mockResolvedValueOnce(["b2", "b1"]);
+    renderBell();
+
+    fireEvent.click(await screen.findByLabelText("수정 알림"));
+    fireEvent.click(await screen.findByText(/배포 절차/));
+    expect(await screen.findByText("페이지 화면 b2,b1")).toBeTruthy();
+    expect(listUnreadChanges).toHaveBeenCalledWith(11);
+  });
+
+  it("바뀐 블록 조회가 실패해도 페이지는 연다", async () => {
+    vi.mocked(listDocumentUpdates).mockResolvedValue([update(11, "배포 절차")]);
+    vi.mocked(listUnreadChanges).mockRejectedValueOnce(new Error("404"));
+    renderBell();
+
+    fireEvent.click(await screen.findByLabelText("수정 알림"));
+    fireEvent.click(await screen.findByText(/배포 절차/));
     expect(await screen.findByText("페이지 화면")).toBeTruthy();
   });
 

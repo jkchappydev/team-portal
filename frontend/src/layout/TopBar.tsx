@@ -45,7 +45,7 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
       {/* 포털 이름을 누르면 메인으로 (넓은 화면은 사이드바 폭에 맞춰 검색창이 본문 위에서 시작) */}
       <Box w={mobile ? undefined : 236} style={{ flex: mobile ? 1 : "none", minWidth: 0 }}>
         <Text fw={700} size={mobile ? "md" : "lg"} truncate component={RouterLink} to="/"
-          style={{ color: "inherit", textDecoration: "none" }}>
+          style={{ display: "block", color: "inherit", textDecoration: "none" }}>
           개발팀
         </Text>
       </Box>

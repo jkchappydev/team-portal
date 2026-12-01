@@ -73,6 +73,7 @@ describe("createServer", () => {
     provider.document.transact(() => {
       const group = new Y.XmlElement("blockGroup");
       const container = new Y.XmlElement("blockContainer");
+      container.setAttribute("id", "block-1");
       const paragraph = new Y.XmlElement("paragraph");
       const text = new Y.XmlText();
       provider.document.getXmlFragment("document-store").insert(0, [group]);
@@ -83,13 +84,17 @@ describe("createServer", () => {
     });
 
     await vi.waitFor(() => expect(client.storeContent).toHaveBeenCalled(), { timeout: 3000 });
-    const [documentId, state, plainText, updatedBy, mentionedMemberIds] = vi.mocked(client.storeContent).mock.calls[0];
+    const [documentId, state, plainText, updatedBy, mentionedMemberIds, blockChanges] =
+      vi.mocked(client.storeContent).mock.calls[0];
     expect(documentId).toBe(5);
     expect(state.length).toBeGreaterThan(0);
     expect(plainText).toBe("안녕");
     expect(updatedBy).toBe(7);
     // 멘션이 없으면 빈 목록을 보내 백엔드가 기존 언급을 지움
     expect(mentionedMemberIds).toEqual([]);
+    // 새로 넣은 블록을 접속한 팀원의 수정으로 함께 보냄
+    expect(blockChanges.changes.map((c) => [c.id, c.changedBy])).toEqual([["block-1", 7]]);
+    expect(blockChanges.removedIds).toEqual([]);
   });
 
   it("storeContent가 한 번 실패해도 이후 저장에 전체 상태가 전달된다", async () => {
@@ -104,9 +109,10 @@ describe("createServer", () => {
     await new Promise<void>((resolve) => provider.on("synced", () => resolve()));
 
     const text = new Y.XmlText();
+    const group = new Y.XmlElement("blockGroup");
     provider.document.transact(() => {
-      const group = new Y.XmlElement("blockGroup");
       const container = new Y.XmlElement("blockContainer");
+      container.setAttribute("id", "first");
       const paragraph = new Y.XmlElement("paragraph");
       provider.document.getXmlFragment("document-store").insert(0, [group]);
       group.insert(0, [container]);
@@ -116,9 +122,18 @@ describe("createServer", () => {
     });
     await vi.waitFor(() => expect(storeContent).toHaveBeenCalledTimes(1), { timeout: 3000 });
 
-    provider.document.transact(() => text.insert(text.length, " 추가"));
+    // 실패한 저장의 블록 변경(first)도 다음 저장에 함께 실림
+    provider.document.transact(() => {
+      const container = new Y.XmlElement("blockContainer");
+      container.setAttribute("id", "second");
+      container.insert(0, [new Y.XmlElement("paragraph")]);
+      group.insert(1, [container]);
+      text.insert(text.length, " 추가");
+    });
     await vi.waitFor(() => expect(storeContent).toHaveBeenCalledTimes(2), { timeout: 3000 });
     expect(storeContent.mock.calls[1][2]).toBe("첫 내용 추가");
+    const ids = (storeContent.mock.calls[1][5] as { changes: { id: string }[] }).changes.map((c) => c.id);
+    expect(ids.sort()).toEqual(["first", "second"]);
   });
 
   it("저장 실패 후 마지막 사용자가 나가도 문서를 유지하고 재시도 성공 후 언로드한다", async () => {

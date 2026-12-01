@@ -72,6 +72,7 @@ import type { DropEditor } from "./fileDrop";
 import { focusEditorEnd, isBelowLastBlock, isInFloatingUi, releaseBlockSelection } from "./editorEnd";
 import type { EndEditor, SelectionEditor } from "./editorEnd";
 import { userColor } from "./userColor";
+import { useChangeHighlight } from "./changeHighlight";
 
 
 interface Props {
@@ -307,8 +308,11 @@ function EditorView({ session, documentId, user, editable, spaceId }: EditorView
       presenceUser({ id: user.id, name: user.name, profileColor, profileImageUrl }));
   }, [session, user.id, user.name, profileColor, profileImageUrl]);
 
-  // 다른 사람이 실제로 글을 고친 경우에만 그 사람 커서에 이름표 표시
   const editorBoxRef = useRef<HTMLDivElement>(null);
+  // 수정 알림으로 들어오면 마지막 확인 이후 바뀐 블록으로 이동해 잠깐 표시
+  useChangeHighlight(editorBoxRef);
+
+  // 다른 사람이 실제로 글을 고친 경우에만 그 사람 커서에 이름표 표시
   useEffect(() => {
     const container = editorBoxRef.current;
     const awareness = session.provider.awareness;

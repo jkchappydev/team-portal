@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class DocumentUpdateController {
 
   private final DocumentUpdateService documentUpdateService;
+  private final DocumentBlockChangeService documentBlockChangeService;
 
   @GetMapping("/api/notifications/document-updates")
   public ApiResponse<List<DocumentUpdateResponse>> unread(@CurrentUser Long userId) {
@@ -31,5 +32,11 @@ public class DocumentUpdateController {
   public ApiResponse<Void> read(@PathVariable Long id, @CurrentUser Long userId) {
     documentUpdateService.markRead(userId, id);
     return ApiResponse.ok(null);
+  }
+
+  // 마지막으로 확인한 뒤 다른 사람이 바꾼 블록 ID (수정 알림에서 들어갈 때 확인 처리 전에 조회)
+  @GetMapping("/api/documents/{id}/unread-changes")
+  public ApiResponse<List<String>> unreadChanges(@PathVariable Long id, @CurrentUser Long userId) {
+    return ApiResponse.ok(documentBlockChangeService.findUnreadChangedBlockIds(userId, id));
   }
 }

@@ -6,6 +6,7 @@ import dev.jkchappy.portal.common.ErrorCode;
 import dev.jkchappy.portal.document.dto.CollabContentRequest;
 import dev.jkchappy.portal.member.MemberService;
 import dev.jkchappy.portal.collab.CollabTicketService;
+import dev.jkchappy.portal.notification.DocumentBlockChangeService;
 import dev.jkchappy.portal.notification.DocumentMentionService;
 import jakarta.validation.Valid;
 import java.util.Base64;
@@ -32,6 +33,7 @@ public class InternalCollabController {
   private final MemberService memberService;
   private final CollabTicketService tickets;
   private final DocumentMentionService documentMentionService;
+  private final DocumentBlockChangeService documentBlockChangeService;
 
   // 문서가 살아 있고 사용자가 활성일 때만 접속 허용
   @GetMapping("/collab/authorize")
@@ -64,5 +66,7 @@ public class InternalCollabController {
     documentService.saveContent(id, state, request.plainText(), request.updatedBy());
     // 본문의 @언급을 담당 언급 알림 대상으로 기록
     documentMentionService.sync(id, request.mentionedMemberIds(), request.updatedBy());
+    // 바뀐 블록의 수정 시각·수정자 기록 (수정 알림에서 바뀐 위치 표시용)
+    documentBlockChangeService.record(id, request.blockChanges(), request.removedBlockIds());
   }
 }

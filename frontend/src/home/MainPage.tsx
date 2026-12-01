@@ -1,6 +1,6 @@
 import { Anchor, Badge, Box, Grid, Group, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { listNewCs } from "../api/cs";
 import { listRecentDocuments } from "../api/documents";
 import { listHolidays } from "../api/holidays";
@@ -8,6 +8,7 @@ import { listSpaces } from "../api/spaces";
 import { listWorkStatuses } from "../api/workStatuses";
 import { PageIcon } from "../documents/PageIconView";
 import { formatRelative, isProjectHome, updatePath } from "../notifications/updateFormat";
+import { useOpenUpdatedDocument } from "../notifications/useOpenUpdatedDocument";
 import { Panel } from "./Panel";
 import { ProjectGallery } from "./ProjectGallery";
 import { ServerMonitor } from "./ServerTable";
@@ -127,9 +128,9 @@ function WeekStatuses() {
   );
 }
 
-// 최근 수정한 페이지·파일과 마지막 수정자 (누르면 그 페이지로)
+// 최근 수정한 페이지·파일과 마지막 수정자 (누르면 그 페이지로, 확인하지 않은 수정이 있으면 바뀐 곳을 잠깐 표시)
 function RecentPosts() {
-  const navigate = useNavigate();
+  const openUpdated = useOpenUpdatedDocument();
   const { data: posts = [], isError, isLoading } = useQuery({ queryKey: ["documents", "recent"], queryFn: listRecentDocuments });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
 
@@ -139,7 +140,7 @@ function RecentPosts() {
       {!isLoading && !isError && posts.length === 0 && <Text size="sm" c="dimmed">최근 수정된 게시글이 없습니다.</Text>}
       <Stack gap={0}>
         {posts.slice(0, LIST_LIMIT).map((post) => (
-          <UnstyledButton key={post.id} className="update-item" px="xs" py={6} onClick={() => navigate(updatePath(post, spaces))}>
+          <UnstyledButton key={post.id} className="update-item" px="xs" py={6} onClick={() => void openUpdated(post.id, updatePath(post, spaces))}>
             <Text size="sm" truncate><PageIcon icon={post.icon} project={isProjectHome(post, spaces)} /> {post.title}</Text>
             <Text size="xs" c="dimmed" truncate>
               {post.spaceName} · {post.updatedByName || "알 수 없음"} · {formatRelative(post.updatedAt)}

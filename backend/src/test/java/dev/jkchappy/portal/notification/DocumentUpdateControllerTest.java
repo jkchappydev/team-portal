@@ -54,6 +54,9 @@ class DocumentUpdateControllerTest {
   @MockitoBean
   private MemberService memberService;
 
+  @MockitoBean
+  private DocumentBlockChangeService documentBlockChangeService;
+
   @Test
   void unread_withoutUser_returns401() throws Exception {
     mockMvc.perform(get("/api/notifications/document-updates"))
@@ -92,5 +95,24 @@ class DocumentUpdateControllerTest {
     mockMvc.perform(post("/api/notifications/document-updates/read-all").with(loginAs(1L)))
       .andExpect(status().isOk());
     verify(documentUpdateService).markAllRead(1L);
+  }
+
+  @Test
+  void unreadChanges_returnsCurrentUsersChangedBlocks() throws Exception {
+    when(documentBlockChangeService.findUnreadChangedBlockIds(1L, 3L)).thenReturn(List.of("b2", "b1"));
+
+    mockMvc.perform(get("/api/documents/3/unread-changes").with(loginAs(1L)))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data[0]").value("b2"))
+      .andExpect(jsonPath("$.data[1]").value("b1"));
+  }
+
+  @Test
+  void unreadChanges_deletedDocument_returns404() throws Exception {
+    when(documentBlockChangeService.findUnreadChangedBlockIds(1L, 3L))
+      .thenThrow(new BusinessException(ErrorCode.NOT_FOUND));
+
+    mockMvc.perform(get("/api/documents/3/unread-changes").with(loginAs(1L)))
+      .andExpect(status().isNotFound());
   }
 }

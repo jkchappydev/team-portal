@@ -23,6 +23,8 @@ import dev.jkchappy.portal.common.WebConfig;
 import dev.jkchappy.portal.member.CurrentUserArgumentResolver;
 import dev.jkchappy.portal.member.Member;
 import dev.jkchappy.portal.member.MemberService;
+import dev.jkchappy.portal.document.dto.BlockChangeRequest;
+import dev.jkchappy.portal.notification.DocumentBlockChangeService;
 import dev.jkchappy.portal.notification.DocumentMentionService;
 import java.util.Base64;
 import java.util.List;
@@ -67,6 +69,9 @@ class InternalCollabControllerTest {
 
   @MockitoBean
   private DocumentMentionService documentMentionService;
+
+  @MockitoBean
+  private DocumentBlockChangeService documentBlockChangeService;
 
   @Test
   void request_withoutToken_returns403() throws Exception {
@@ -160,6 +165,23 @@ class InternalCollabControllerTest {
       .andExpect(status().isNoContent());
 
     verify(documentMentionService).sync(1L, List.of(5L, 6L), 3L);
+  }
+
+  @Test
+  void putContent_withBlockChanges_recordsChangedAndRemovedBlocks() throws Exception {
+    String body = "{\"state\":\"" + Base64.getEncoder().encodeToString(new byte[] {1})
+      + "\",\"plainText\":\"본문\",\"updatedBy\":3,\"mentionedMemberIds\":[],"
+      + "\"blockChanges\":[{\"id\":\"b1\",\"changedAt\":1700000000000,\"changedBy\":3}],"
+      + "\"removedBlockIds\":[\"b2\"]}";
+
+    mockMvc.perform(put("/internal/documents/1/content")
+        .header(TOKEN_HEADER, "test-token")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(body))
+      .andExpect(status().isNoContent());
+
+    verify(documentBlockChangeService).record(1L, List.of(new BlockChangeRequest("b1", 1700000000000L, 3L)),
+      List.of("b2"));
   }
 
   @Test

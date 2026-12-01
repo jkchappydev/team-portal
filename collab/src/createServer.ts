@@ -2,6 +2,7 @@ import { Database } from "@hocuspocus/extension-database";
 import { type Hocuspocus, Server } from "@hocuspocus/server";
 import * as Y from "yjs";
 import type { BackendClient } from "./backendClient.js";
+import { BlockChangeTracker, type PendingBlockChanges } from "./blockChanges.js";
 import type { CollabConfig } from "./config.js";
 import { extractMentions, extractText } from "./extractText.js";
 
@@ -33,6 +34,20 @@ export function createServer(
   const failedDocuments = new Map<string, number | null>();
   let retryTimer: NodeJS.Timeout | undefined;
   let instance: Hocuspocus<ConnectionContext> | undefined;
+  // 문서별 블록 수정 기록 (문서가 메모리에서 내려가면 함께 사라짐)
+  const trackers = new WeakMap<Y.Doc, BlockChangeTracker>();
+
+  // 저장에 실을 블록 변경을 꺼내 저장하고, 실패하면 다음 저장에 다시 싣도록 되돌림
+  const storeWithChanges = async (document: Y.Doc, store: (pending: PendingBlockChanges) => Promise<void>) => {
+    const tracker = trackers.get(document);
+    const pending = tracker?.take() ?? { changes: [], removedIds: [] };
+    try {
+      await store(pending);
+    } catch (error) {
+      tracker?.restore(pending);
+      throw error;
+    }
+  };
 
   const stopRetry = () => {
     clearInterval(retryTimer);
@@ -54,13 +69,14 @@ export function createServer(
           if (!failedDocuments.has(documentName)) {
             return;
           }
-          await client.storeContent(
+          await storeWithChanges(document, (pending) => client.storeContent(
             documentId,
             Y.encodeStateAsUpdate(document),
             extractText(document),
             updatedBy,
             extractMentions(document),
-          );
+            pending,
+          ));
           failedDocuments.delete(documentName);
         });
       } catch (error) {
@@ -117,6 +133,11 @@ export function createServer(
       }
     },
 
+    // 불러온 뒤부터의 편집만 블록 수정으로 기록
+    async afterLoadDocument({ document }) {
+      trackers.set(document, new BlockChangeTracker(document));
+    },
+
     async onDestroy() {
       stopRetry();
     },
@@ -135,8 +156,8 @@ export function createServer(
           }
           const updatedBy = lastContext?.userId ?? null;
           try {
-            await client.storeContent(documentId, state, extractText(document as Y.Doc), updatedBy,
-              extractMentions(document as Y.Doc));
+            await storeWithChanges(document as Y.Doc, (pending) => client.storeContent(documentId, state,
+              extractText(document as Y.Doc), updatedBy, extractMentions(document as Y.Doc), pending));
             failedDocuments.delete(documentName);
           } catch (error) {
             console.error(`[collab] ${documentName} 저장 실패`, error);

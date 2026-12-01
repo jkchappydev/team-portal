@@ -8,6 +8,7 @@ import { listSpaces } from "../api/spaces";
 import { PageIcon } from "../documents/PageIconView";
 import { formatRelative, isProjectHome, updatePath } from "./updateFormat";
 import { DOCUMENT_UPDATES_KEY, WORK_STATUS_NOTICES_KEY } from "./useMarkDocumentRead";
+import { useOpenUpdatedDocument } from "./useOpenUpdatedDocument";
 import { countPendingSignups } from "../api/admin";
 import { useCurrentUser } from "../user/currentUser";
 
@@ -51,6 +52,7 @@ function BellIcon({ ring, onRingEnd }: { ring: boolean; onRingEnd: () => void })
 
 export function DocumentUpdatesBell() {
   const navigate = useNavigate();
+  const openUpdated = useOpenUpdatedDocument();
   const [opened, setOpened] = useState(false);
   const { user } = useCurrentUser();
   const [seen, setSeen] = useState<Set<string>>(() => readSeen(user?.id));
@@ -130,7 +132,7 @@ export function DocumentUpdatesBell() {
                   py={6}
                   onClick={() => {
                     setOpened(false);
-                    navigate(updatePath(doc, spaces));
+                    void openUpdated(doc.id, updatePath(doc, spaces));
                   }}
                 >
                   <Text size="sm" truncate><PageIcon icon={doc.icon} project={isProjectHome(doc, spaces)} /> {doc.title}</Text>

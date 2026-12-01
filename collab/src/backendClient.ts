@@ -1,3 +1,4 @@
+import type { PendingBlockChanges } from "./blockChanges.js";
 import type { CollabConfig } from "./config.js";
 
 export interface BackendClient {
@@ -9,6 +10,7 @@ export interface BackendClient {
     plainText: string,
     updatedBy: number | null,
     mentionedMemberIds: number[],
+    blockChanges: PendingBlockChanges,
   ): Promise<void>;
 }
 
@@ -51,7 +53,7 @@ export function createBackendClient(
       return state ? new Uint8Array(Buffer.from(state, "base64")) : null;
     },
 
-    async storeContent(documentId, state, plainText, updatedBy, mentionedMemberIds) {
+    async storeContent(documentId, state, plainText, updatedBy, mentionedMemberIds, blockChanges) {
       const res = await fetch(`${config.backendUrl}/internal/documents/${documentId}/content`, {
         method: "PUT",
         signal: AbortSignal.timeout(10_000),
@@ -62,6 +64,9 @@ export function createBackendClient(
           updatedBy,
           // 본문에서 @로 언급한 팀원 (백엔드가 담당 언급 알림 대상으로 기록)
           mentionedMemberIds,
+          // 지난 저장 이후 바뀐 블록과 지운 블록 (수정 위치 표시용)
+          blockChanges: blockChanges.changes,
+          removedBlockIds: blockChanges.removedIds,
         }),
       });
       if (!res.ok) {
