@@ -112,7 +112,7 @@ public class WorkStatusService {
       .ifPresent(existing -> {
         String label = WorkStatusConflict.describe(existing.getType(), existing.getHalfDayPeriod());
         throw new BusinessException(ErrorCode.WORK_STATUS_DUPLICATED, "같은 날짜에 이미 " + label
-          + WorkStatusConflict.subjectParticle(label) + " 등록되어 있어 함께 등록할 수 없습니다.");
+          + WorkStatusConflict.subjectParticle(label) + " 등록되어 있습니다.");
       });
   }
 

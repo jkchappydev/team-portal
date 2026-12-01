@@ -15,7 +15,7 @@ public enum ErrorCode {
   LAST_ADMIN(HttpStatus.CONFLICT, "마지막 관리자는 권한을 뺄 수 없습니다."),
   MEMBER_ALREADY_LINKED(HttpStatus.CONFLICT, "이미 다른 구글 계정과 연결된 팀원입니다."),
   REQUEST_ALREADY_DECIDED(HttpStatus.CONFLICT, "이미 처리된 가입 요청입니다."),
-  WORK_STATUS_DUPLICATED(HttpStatus.CONFLICT, "같은 날짜에 함께 등록할 수 없는 근무 상황이 이미 있습니다."),
+  WORK_STATUS_DUPLICATED(HttpStatus.CONFLICT, "같은 날짜에 이미 등록된 근무 상황이 있습니다."),
   FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
   NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 리소스를 찾을 수 없습니다."),
   METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 요청 방식입니다."),

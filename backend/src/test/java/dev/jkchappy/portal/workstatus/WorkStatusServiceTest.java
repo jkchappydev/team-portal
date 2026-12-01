@@ -286,7 +286,7 @@ class WorkStatusServiceTest {
     when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
     existing(entry(5, 1, WorkStatusType.LEAVE));
 
-    assertRejected(() -> service().create(leaveFor(1L), 1L), "같은 날짜에 이미 연차가 등록되어 있어 함께 등록할 수 없습니다.");
+    assertRejected(() -> service().create(leaveFor(1L), 1L), "같은 날짜에 이미 연차가 등록되어 있습니다.");
     verify(workStatusRepository, never()).save(any(WorkStatus.class));
     verify(events, never()).publishEvent(any(Object.class));
   }
@@ -299,7 +299,7 @@ class WorkStatusServiceTest {
     existing(halfDay(5, WorkStatusType.HALF_DAY, HalfDayPeriod.AM));
 
     assertRejected(() -> service().create(request(WorkStatusType.QUARTER_DAY, HalfDayPeriod.AM, null), 1L),
-      "같은 날짜에 이미 반차(오전)이 등록되어 있어 함께 등록할 수 없습니다.");
+      "같은 날짜에 이미 반차(오전)이 등록되어 있습니다.");
     service().create(request(WorkStatusType.QUARTER_DAY, HalfDayPeriod.PM, null), 1L);
     service().create(request(WorkStatusType.OTHER, null, "생일반차"), 1L);
     verify(workStatusRepository, org.mockito.Mockito.times(2)).save(any(WorkStatus.class));
@@ -312,7 +312,7 @@ class WorkStatusServiceTest {
     existing(entry(5, 1, WorkStatusType.LEAVE));
 
     assertRejected(() -> service().create(request(WorkStatusType.OTHER, null, "생일반차"), 1L),
-      "같은 날짜에 이미 연차가 등록되어 있어 함께 등록할 수 없습니다.");
+      "같은 날짜에 이미 연차가 등록되어 있습니다.");
   }
 
   // 수정할 때는 자기 자신과는 겹침으로 보지 않음
@@ -334,7 +334,7 @@ class WorkStatusServiceTest {
     when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
     existing(entry(3, 1, WorkStatusType.LEAVE), halfDay(4, WorkStatusType.OFFICIAL_LEAVE, null));
 
-    assertRejected(() -> service().update(3L, leaveFor(1L), 1L), "같은 날짜에 이미 공가가 등록되어 있어 함께 등록할 수 없습니다.");
+    assertRejected(() -> service().update(3L, leaveFor(1L), 1L), "같은 날짜에 이미 공가가 등록되어 있습니다.");
     verify(events, never()).publishEvent(any(Object.class));
   }
 }
