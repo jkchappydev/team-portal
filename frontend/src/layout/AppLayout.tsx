@@ -8,6 +8,7 @@ import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { NewCsToasts } from "../home/NewCsToasts";
 import { prefersReducedMotion } from "./reorderAnimation";
+import { installDragAutoScroll } from "./dragAutoScroll";
 
 // 다른 화면으로 옮길 때 본문이 옅게 나타나는 시간 (길면 오히려 느려 보여 짧게)
 const PAGE_FADE_MS = 120;
@@ -27,6 +28,8 @@ export function AppLayout() {
   useEffect(() => {
     closeNav();
   }, [pathname, closeNav]);
+  // 끌어서 옮기는 동안 화면 위·아래 가장자리에 가면 자동 스크롤 (본문 블록·사이드바·표 공통)
+  useEffect(() => installDragAutoScroll(), []);
   // 좁은 화면에서 사이드바가 열려 있는 동안은 덮인 본문이 스크롤되지 않게 페이지 스크롤을 잠금
   // (사이드바 메뉴 목록은 자체 스크롤 영역이라 그대로 스크롤됨)
   useEffect(() => {
