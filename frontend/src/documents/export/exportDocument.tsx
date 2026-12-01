@@ -37,12 +37,11 @@ function registerFonts(): Promise<void> {
   fontsReady ??= Promise.all([
     import("@react-pdf/renderer"),
     import("./PdfDocument"),
-    import("pretendard/dist/public/static/Pretendard-Regular.otf?url"),
-    import("pretendard/dist/public/static/Pretendard-Bold.otf?url"),
-  ]).then(([{ Font }, { PDF_FONT }, regular, bold]) => {
+  ]).then(([{ Font }, { PDF_FONT }]) => {
+    // 글꼴 파일은 개발·빌드 시작 때 public/fonts로 복사됨 (scripts/copy-pdf-fonts.mjs)
     Font.register({
       family: PDF_FONT,
-      fonts: [{ src: regular.default, fontWeight: 400 }, { src: bold.default, fontWeight: 700 }],
+      fonts: [{ src: "/fonts/Pretendard-Regular.otf", fontWeight: 400 }, { src: "/fonts/Pretendard-Bold.otf", fontWeight: 700 }],
     });
     // 띄어쓰기 없이 긴 글자(주소 등)만 아무 곳에서나 줄을 바꾸고, 그 외에는 단어 단위로 줄바꿈
     Font.registerHyphenationCallback((word) => (word.length > 15 ? Array.from(word) : [word]));
