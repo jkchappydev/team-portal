@@ -2,8 +2,9 @@ import { useState } from "react";
 import { ActionIcon, Tooltip } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addFavorite, FAVORITES_KEY, listFavorites, removeFavorite } from "../api/favorites";
+import { STAR_PATH } from "../layout/SidebarIcons";
 
-// 별 모양 (채우면 노란 별, 비우면 회색 테두리 별)
+// 별 모양 (사이드바 즐겨찾기와 같은 모양, 채우면 노란 별, 비우면 회색 테두리 별)
 // pop: 방금 눌러 추가했을 때 별이 살짝 커졌다 돌아오는 효과
 function StarIcon({ filled, pop, onPopEnd }: { filled: boolean; pop: boolean; onPopEnd: () => void }) {
   return (
@@ -11,8 +12,8 @@ function StarIcon({ filled, pop, onPopEnd }: { filled: boolean; pop: boolean; on
       data-pop={pop || undefined} onAnimationEnd={onPopEnd}
       fill={filled ? "var(--mantine-color-yellow-5)" : "none"}
       stroke={filled ? "var(--mantine-color-yellow-6)" : "currentColor"}
-      strokeWidth="1.8" strokeLinejoin="round">
-      <path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1.03 6-5.38-2.83-5.38 2.83 1.03-6L3.3 9.6l6-.9z" />
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d={STAR_PATH} />
     </svg>
   );
 }
