@@ -31,7 +31,7 @@ function toTimeInput(value: string | null): string {
 export function WorkStatusForm(props: WorkStatusFormProps) {
   // 열릴 때마다 초기값을 새로 잡도록 key로 내부 폼을 재생성
   return (
-    <Modal opened={props.opened} onClose={props.onClose} title={props.editing ? "근무 상황 수정" : "근무 상황 등록"} size="md">
+    <Modal opened={props.opened} onClose={props.onClose} title={props.editing ? "근무 상황 수정" : "근무 상황 등록"} size="md" centered>
       {props.opened && <FormBody key={props.editing?.id ?? `new-${props.defaultDate}`} {...props} />}
     </Modal>
   );
