@@ -2441,20 +2441,6 @@ html[data-pointer-block-drag] .bn-side-menu {
 .page-outline-panel button[data-active] { color: var(--mantine-primary-color-filled); }
 /* 본문 옆 여백이 좁은 화면에서는 본문을 가리지 않게 숨김 */
 @media (max-width: 1100px) { .page-outline { display: none; } }
-<<<<<<< Updated upstream
-=======
-
-/* 주간보고 모아보기 표: 팀원 열(왼쪽)과 지난주·다음 주 계획 열(오른쪽)은 고정, 프로젝트 열만 가로 스크롤 */
-.wr-team-table { table-layout: fixed; }
-.wr-team-table .wr-pin-left, .wr-team-table .wr-pin-carry, .wr-team-table .wr-pin-plan {
-  position: sticky; z-index: 1; background: var(--mantine-color-body);
-}
-.wr-team-table thead th { background: var(--mantine-color-gray-0); }
-[data-mantine-color-scheme="dark"] .wr-team-table thead th { background: var(--mantine-color-dark-6); }
-.wr-team-table .wr-pin-left { left: 0; box-shadow: inset -1px 0 var(--mantine-color-gray-5); }
-.wr-team-table .wr-pin-plan { right: 0; width: 280px; min-width: 280px; }
-.wr-team-table .wr-pin-carry { right: 280px; width: 96px; min-width: 96px; box-shadow: inset 1px 0 var(--mantine-color-gray-5); }
 
 /* 본문 페이지 블록 줄: 편집기 링크 밑줄 규칙이 줄 전체(아이콘 포함)에 걸리지 않게 링크 자체 밑줄은 빼고 제목에만 둠 */
 :root .bn-root .bn-editor a.page-block { text-decoration: none; }
->>>>>>> Stashed changes
