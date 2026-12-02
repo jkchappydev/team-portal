@@ -2295,3 +2295,9 @@ html[data-pointer-block-drag] .bn-side-menu {
 .bn-block-outer[data-pointer-dragged] > .bn-block > .bn-toggle-frame > .bn-toggle-slot > .bn-block-content {
   opacity: 0.4;
 }
+
+/* 블록 손잡이 메뉴가 열려 있는 동안은 편집기 떠 있는 칸을 사이드바(z-index 101)보다 위로 (본문 왼쪽 끝 블록이면 메뉴가 사이드바 쪽으로 펼쳐짐)
+   평소에는 그대로 두어 스크롤할 때 손잡이가 위쪽 줄·사이드바 위로 올라오지 않게 함 */
+[style*="--bn-ui-base-z-index"]:has(.bn-menu-dropdown) {
+  z-index: 200 !important;
+}
