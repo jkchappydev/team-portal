@@ -16,6 +16,11 @@ export function listUnreadChanges(id: number): Promise<string[]> {
   return apiFetch<string[]>(`/api/documents/${id}/unread-changes`);
 }
 
+// 읽음 여부와 상관없이 마지막으로 고친 무렵 바뀐 블록 ID (메인 최근 수정된 게시글용)
+export function listRecentChanges(id: number): Promise<string[]> {
+  return apiFetch<string[]>(`/api/documents/${id}/recent-changes`);
+}
+
 // leaving: 페이지를 떠나는 중이면 브라우저가 페이지를 내려도 요청을 끝까지 보냄
 export function markDocumentRead(id: number, leaving = false): Promise<void> {
   return apiFetch<void>(`/api/documents/${id}/read`, { method: "POST", keepalive: leaving });

@@ -114,6 +114,23 @@ class DocumentBlockChangeServiceTest {
   }
 
   @Test
+  void findRecent_lastEditWindowRegardlessOfReadOrEditor_newestFirst() {
+    Instant last = NOW.minusSeconds(60);
+    documentReadRepository.upsert(me, docId, NOW);
+    service.record(docId, List.of(
+      change("old", last.minusSeconds(31 * 60), other),
+      change("mine", last.minusSeconds(10 * 60), me),
+      change("latest", last, other)), null);
+
+    assertThat(service.findRecentChangedBlockIds(docId)).containsExactly("latest", "mine");
+  }
+
+  @Test
+  void findRecent_noChanges_returnsEmpty() {
+    assertThat(service.findRecentChangedBlockIds(docId)).isEmpty();
+  }
+
+  @Test
   void findUnread_deletedDocument_throwsNotFound() {
     when(documentService.getLiveDocument(docId)).thenThrow(new BusinessException(ErrorCode.NOT_FOUND));
 

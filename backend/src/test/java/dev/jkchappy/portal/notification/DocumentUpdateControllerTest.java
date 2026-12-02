@@ -115,4 +115,13 @@ class DocumentUpdateControllerTest {
     mockMvc.perform(get("/api/documents/3/unread-changes").with(loginAs(1L)))
       .andExpect(status().isNotFound());
   }
+
+  @Test
+  void recentChanges_returnsLastEditBlocks() throws Exception {
+    when(documentBlockChangeService.findRecentChangedBlockIds(3L)).thenReturn(List.of("b9"));
+
+    mockMvc.perform(get("/api/documents/3/recent-changes").with(loginAs(1L)))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data[0]").value("b9"));
+  }
 }

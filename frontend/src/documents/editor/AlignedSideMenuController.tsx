@@ -12,7 +12,8 @@ type Middleware = NonNullable<NonNullable<Options["useFloatingOptions"]>["middle
 // 콜아웃·이미지 등 상자형 블록도 상자 위 끝에서 이 거리에 손잡이 가운데를 두어 모든 블록의 손잡이 높이를 맞춤
 const FIRST_ROW_CENTER = 15;
 // 글줄이 캡션뿐인 블록 (첫 글줄 가운데에 맞추면 손잡이가 그림 아래 캡션으로 내려감)
-const MEDIA_TYPES = new Set(["image", "video", "audio"]);
+// 일정 블록도 글줄 찾기가 표 안 글자까지 내려가 손잡이가 표 가운데로 감 → 상자 위 끝(제목 줄) 기준
+const MEDIA_TYPES = new Set(["image", "video", "audio", "schedule"]);
 // 파일 블록의 첫 줄 (파일 이름 줄, 아직 파일이 없으면 "파일 추가" 버튼)
 const FILE_ROW = ".bn-file-name-with-icon, .bn-add-file-button";
 // 손잡이와 블록 사이를 기본보다 더 띄움 (콜아웃 안 본문 줄은 상자 안이 좁아 조금만)

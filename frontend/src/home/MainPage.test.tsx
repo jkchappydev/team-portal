@@ -1,7 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { listNewCs } from "../api/cs";
 import { listRecentDocuments } from "../api/documents";
@@ -9,6 +9,8 @@ import { listHolidays } from "../api/holidays";
 import { getServerStatuses } from "../api/monitor";
 import { listSpaces } from "../api/spaces";
 import { listWorkStatuses } from "../api/workStatuses";
+import { listRecentChanges, listUnreadChanges } from "../api/notifications";
+import { readHighlightIds } from "../documents/changeHighlight";
 import { MainPage } from "./MainPage";
 import { thisWeekDays } from "./thisWeek";
 
@@ -18,6 +20,12 @@ vi.mock("../api/holidays", () => ({ listHolidays: vi.fn() }));
 vi.mock("../api/monitor", () => ({ getServerStatuses: vi.fn() }));
 vi.mock("../api/spaces", () => ({ listSpaces: vi.fn() }));
 vi.mock("../api/workStatuses", () => ({ listWorkStatuses: vi.fn() }));
+vi.mock("../api/notifications", () => ({ listRecentChanges: vi.fn(() => Promise.resolve([])), listUnreadChanges: vi.fn() }));
+
+// 이동한 페이지와 함께 넘겨받은 바뀐 블록 확인용
+function DocumentRoute() {
+  return <div>문서 화면 {readHighlightIds(useLocation().state).join(",")}</div>;
+}
 
 describe("MainPage", () => {
   beforeAll(() => {
@@ -55,7 +63,7 @@ describe("MainPage", () => {
           <MemoryRouter initialEntries={["/main"]}>
             <Routes>
               <Route path="/main" element={<MainPage />} />
-              <Route path="/documents/:id" element={<div>문서 화면</div>} />
+              <Route path="/documents/:id" element={<DocumentRoute />} />
               <Route path="/monitoring" element={<div>모니터링 화면</div>} />
             </Routes>
           </MemoryRouter>
@@ -73,13 +81,15 @@ describe("MainPage", () => {
     expect(within(screen.getByLabelText(`${days[0].month}/${days[0].day} (월)`)).getByText("없음")).toBeTruthy();
   });
 
-  it("최근 수정된 게시글을 마지막 수정자와 함께 보여주고 누르면 그 페이지로 간다", async () => {
+  it("최근 수정된 게시글을 마지막 수정자와 함께 보여주고, 누르면 읽음 여부와 상관없이 마지막으로 고친 곳을 표시하며 그 페이지로 간다", async () => {
+    vi.mocked(listRecentChanges).mockResolvedValueOnce(["b2", "b1"]);
     renderPage();
     expect(await screen.findByRole("region", { name: "최근 수정된 게시글" })).toBeTruthy();
     const post = await screen.findByText("배포 절차");
     expect(screen.getByText("개발 · 이영희 · 방금 전")).toBeTruthy();
     fireEvent.click(post);
-    expect(await screen.findByText("문서 화면")).toBeTruthy();
+    expect(await screen.findByText("문서 화면 b2,b1")).toBeTruthy();
+    expect(listUnreadChanges).not.toHaveBeenCalled();
   });
 
   it("최근 CS를 상태·요청자·등록 시각과 함께(담당자 제외) 보여주고 CS 시스템 상세 화면을 새 탭으로 연결한다", async () => {

@@ -39,4 +39,10 @@ public class DocumentUpdateController {
   public ApiResponse<List<String>> unreadChanges(@PathVariable Long id, @CurrentUser Long userId) {
     return ApiResponse.ok(documentBlockChangeService.findUnreadChangedBlockIds(userId, id));
   }
+
+  // 읽음 여부와 상관없이 마지막으로 고친 무렵 바뀐 블록 ID (메인 최근 수정된 게시글에서 들어갈 때 조회)
+  @GetMapping("/api/documents/{id}/recent-changes")
+  public ApiResponse<List<String>> recentChanges(@PathVariable Long id) {
+    return ApiResponse.ok(documentBlockChangeService.findRecentChangedBlockIds(id));
+  }
 }

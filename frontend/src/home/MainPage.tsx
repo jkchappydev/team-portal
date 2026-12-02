@@ -128,9 +128,9 @@ function WeekStatuses() {
   );
 }
 
-// 최근 수정한 페이지·파일과 마지막 수정자 (누르면 그 페이지로, 확인하지 않은 수정이 있으면 바뀐 곳을 잠깐 표시)
+// 최근 수정한 페이지·파일과 마지막 수정자 (누르면 그 페이지로, 읽음 여부와 상관없이 마지막으로 고친 곳을 잠깐 표시)
 function RecentPosts() {
-  const openUpdated = useOpenUpdatedDocument();
+  const openUpdated = useOpenUpdatedDocument("recent");
   const { data: posts = [], isError, isLoading } = useQuery({ queryKey: ["documents", "recent"], queryFn: listRecentDocuments });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
 
