@@ -6,6 +6,7 @@ import { ImageLightbox } from "../documents/editor/ImageLightbox";
 import { useCurrentUser } from "../user/currentUser";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
+import { AppTabBar } from "./AppTabBar";
 import { NewCsToasts } from "../home/NewCsToasts";
 import { prefersReducedMotion } from "./reorderAnimation";
 import { installDragAutoScroll } from "./dragAutoScroll";
@@ -70,6 +71,8 @@ export function AppLayout() {
     </Transition>
     {/* 메뉴 화면은 회색 바탕 위에 흰 칸, 페이지·파일·일정 편집 화면은 흰 바탕 */}
     <AppShell.Main className={ownPadding ? undefined : "app-main-muted"}>
+      {/* 넓은 화면 전용 탭 막대: 본문 영역 맨 위에 붙어 스크롤해도 남음 (좁은 화면은 공간이 좁아 두지 않음) */}
+      {!mobile && user && <AppTabBar />}
       {/* 메뉴 화면은 위쪽도 왼쪽과 같은 여백, 아래쪽도 위쪽과 같은 여백 (모든 화면 공통, 사이드바 제외) */}
       {user && (
         <Box ref={mainRef} px={ownPadding ? 0 : { base: 0, sm: 24 }} pt={ownPadding ? 0 : { base: 0, sm: 24 }}

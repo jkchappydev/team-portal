@@ -10,6 +10,7 @@ vi.mock("../notifications/DocumentUpdatesBell", () => ({ DocumentUpdatesBell: ()
 vi.mock("./Sidebar", () => ({ Sidebar: () => <Link to="/contacts">외부 연락처</Link> }));
 vi.mock("../documents/SearchDialog", () => ({ SearchDialog: ({ opened }: { opened: boolean }) => (opened ? <p>검색 창</p> : null) }));
 vi.mock("../user/ProfileSettingsModal", () => ({ ProfileSettingsModal: ({ opened }: { opened: boolean }) => (opened ? <p>설정 창</p> : null) }));
+vi.mock("./AppTabBar", () => ({ AppTabBar: () => null }));
 
 describe("AppLayout 좁은 화면 메뉴", () => {
   beforeAll(() => {
