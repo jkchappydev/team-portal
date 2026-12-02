@@ -1,5 +1,6 @@
 import { blockToNode, createExtension } from "@blocknote/core";
 import type { BlockNoteEditor } from "@blocknote/core";
+import { fixMojibakeSlice } from "./mojibake";
 import { foldCallouts, NOTION_BLOCKS_TYPE, notionBlocksInOrder, prepareNotionHtml } from "./notionPaste";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorState } from "@tiptap/pm/state";
@@ -96,7 +97,8 @@ export const keepLineTypeOnPasteExtension = createExtension({
   prosemirrorPlugins: [
     new Plugin({
       key: new PluginKey("keepLineTypeOnPaste"),
-      props: { transformPasted: (slice, view) => keepLineTypeOnPaste(trimEmptyEdgeBlocks(slice), view.state) },
+      // 인코딩이 잘못 읽혀 깨진 글자(â€¢ 등)도 원래 글자로 되돌려 붙여넣음
+      props: { transformPasted: (slice, view) => keepLineTypeOnPaste(trimEmptyEdgeBlocks(fixMojibakeSlice(slice)), view.state) },
     }),
   ],
 });
