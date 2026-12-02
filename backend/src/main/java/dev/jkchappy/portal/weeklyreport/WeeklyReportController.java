@@ -1,0 +1,42 @@
+package dev.jkchappy.portal.weeklyreport;
+
+import dev.jkchappy.portal.common.ApiResponse;
+import dev.jkchappy.portal.member.CurrentUser;
+import dev.jkchappy.portal.weeklyreport.dto.MyWeeklyReport;
+import dev.jkchappy.portal.weeklyreport.dto.TeamWeeklyReport;
+import dev.jkchappy.portal.weeklyreport.dto.WeeklyReportRequest;
+import java.time.LocalDate;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/weekly-reports")
+@RequiredArgsConstructor
+public class WeeklyReportController {
+
+  private final WeeklyReportService weeklyReportService;
+
+  // 한 주의 팀원별 보고 (week: 그 주 월요일), 승인된 팀원만 (현재 사용자 확인으로 대기·비활성 계정은 거절)
+  @GetMapping
+  public ApiResponse<TeamWeeklyReport> team(@CurrentUser Long userId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate week) {
+    return ApiResponse.ok(weeklyReportService.findTeam(week));
+  }
+
+  @GetMapping("/me")
+  public ApiResponse<MyWeeklyReport> mine(@CurrentUser Long userId,
+    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate week) {
+    return ApiResponse.ok(weeklyReportService.findMine(userId, week));
+  }
+
+  @PutMapping("/me")
+  public ApiResponse<MyWeeklyReport> save(@CurrentUser Long userId,
+    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate week, @RequestBody WeeklyReportRequest request) {
+    return ApiResponse.ok(weeklyReportService.save(userId, week, request));
+  }
+}

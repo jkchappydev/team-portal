@@ -10,6 +10,7 @@ import { PageIcon } from "../documents/PageIconView";
 import { formatRelative, isProjectHome, updatePath } from "../notifications/updateFormat";
 import { useOpenUpdatedDocument } from "../notifications/useOpenUpdatedDocument";
 import { Panel } from "./Panel";
+import { WeeklyReportPanel } from "./WeeklyReportPanel";
 import { ProjectGallery } from "./ProjectGallery";
 import { ServerMonitor } from "./ServerTable";
 import { TYPE_COLORS, chipColors } from "../workstatus/types";
@@ -208,7 +209,7 @@ export function MainPage() {
       </Grid>
       <Grid gap="md" type="container" breakpoints={GRID_BREAKPOINTS}>
         <Grid.Col span={{ base: 12, lg: 6 }}><ServerMonitor /></Grid.Col>
-        <Grid.Col span={{ base: 12, lg: 6 }}><Panel title="이번 주 주간보고" action={<Anchor component={Link} to="/weekly-report" size="sm">자세히</Anchor>}><Upcoming message="준비 중입니다." /></Panel></Grid.Col>
+        <Grid.Col span={{ base: 12, lg: 6 }}><WeeklyReportPanel /></Grid.Col>
       </Grid>
     </Stack>
   );

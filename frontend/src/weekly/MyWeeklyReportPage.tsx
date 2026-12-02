@@ -1,0 +1,230 @@
+import { useState } from "react";
+import {
+  ActionIcon, Alert, Anchor, Badge, Box, Button, Group, NumberInput, Paper, Select, Stack, Text, Textarea, TextInput, Title,
+} from "@mantine/core";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useSearchParams } from "react-router-dom";
+import { ApiError } from "../api/client";
+import { listSpaces } from "../api/spaces";
+import type { SpaceDto } from "../api/spaces";
+import { getMyWeeklyReport, saveMyWeeklyReport } from "../api/weeklyReports";
+import type { MyWeeklyReport, WeeklyReportItem } from "../api/weeklyReports";
+import { formatStamp, weekFromParam, weekRange, weekTitle } from "./week";
+
+// 화면에서 고치는 한 줄 (key는 줄을 지우거나 더해도 입력 칸이 섞이지 않게)
+interface Row extends WeeklyReportItem {
+  key: number;
+}
+
+let nextKey = 1;
+const toRows = (items: WeeklyReportItem[]): Row[] => items.map((item) => ({ ...item, key: nextKey++ }));
+const emptyRow = (): Row => ({ key: nextKey++, spaceId: null, content: "", progress: null });
+// 빈 줄은 저장하지 않음
+const toItems = (rows: Row[]): WeeklyReportItem[] =>
+  rows.filter((r) => r.content.trim() !== "").map(({ spaceId, content, progress }) => ({ spaceId, content, progress }));
+// 지난주 계획·수정한 페이지를 이미 가져왔는지 (같은 프로젝트·같은 내용)
+const sameItem = (a: { spaceId: number | null; content: string }, b: { spaceId: number | null; content: string }) =>
+  a.spaceId === b.spaceId && a.content.trim() === b.content.trim();
+
+function ProjectTag({ spaceId, spaces }: { spaceId: number | null; spaces: SpaceDto[] }) {
+  const name = spaces.find((s) => s.id === spaceId)?.name ?? "기타";
+  return <Badge variant="default" radius="sm" size="sm" fw={500} style={{ flexShrink: 0, textTransform: "none" }}>{name}</Badge>;
+}
+
+function CloseIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  );
+}
+
+// 한 일·계획 줄 목록 (프로젝트 · 내용 · 진행률 · 지우기)
+function ItemRows({ label, rows, onChange, spaces, withProgress }: {
+  label: string; rows: Row[]; onChange: (rows: Row[]) => void; spaces: SpaceDto[]; withProgress: boolean;
+}) {
+  const options = spaces.filter((s) => s.kind === "PROJECT").map((s) => ({ value: String(s.id), label: s.name }));
+  const update = (key: number, patch: Partial<Row>) => onChange(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  return (
+    <Stack gap={8}>
+      {rows.map((row, index) => (
+        // 좁은 화면에서는 내용 칸이 다음 줄로 내려가 넓게 쓰임
+        <Group key={row.key} gap={8} wrap="wrap" align="flex-start"
+          style={{ paddingBottom: 8, borderBottom: "1px dashed var(--mantine-color-default-border)" }}>
+          <Select style={{ flex: "0 0 160px" }} placeholder="프로젝트" data={options} clearable searchable
+            aria-label={`${label} ${index + 1}번 프로젝트`} value={row.spaceId === null ? null : String(row.spaceId)}
+            onChange={(value) => update(row.key, { spaceId: value === null ? null : Number(value) })} />
+          <TextInput style={{ flex: "1 1 240px", minWidth: 0 }} maxLength={300} placeholder="한 줄로 적어 주세요"
+            aria-label={`${label} ${index + 1}번 내용`} value={row.content}
+            onChange={(event) => update(row.key, { content: event.currentTarget.value })} />
+          {withProgress && (
+            <NumberInput style={{ flex: "0 0 88px" }} min={0} max={100} clampBehavior="strict" allowDecimal={false}
+              suffix="%" placeholder="진행률" aria-label={`${label} ${index + 1}번 진행률`}
+              value={row.progress ?? ""} onChange={(value) => update(row.key, { progress: value === "" ? null : Number(value) })} />
+          )}
+          <ActionIcon variant="subtle" color="gray" size={36} aria-label={`${label} ${index + 1}번 지우기`}
+            onClick={() => onChange(rows.filter((r) => r.key !== row.key))}>
+            <CloseIcon />
+          </ActionIcon>
+        </Group>
+      ))}
+      <Box>
+        <Button variant="subtle" size="compact-sm" onClick={() => onChange([...rows, emptyRow()])}>+ 항목 추가</Button>
+      </Box>
+    </Stack>
+  );
+}
+
+function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <Paper withBorder radius={10} p={20} component="section" aria-label={title}>
+      <Group justify="space-between" align="baseline" mb="sm" gap="xs">
+        <Title order={2} fz={16} fw={600}>{title}</Title>
+        {hint && <Text size="sm" c="dimmed">{hint}</Text>}
+      </Group>
+      {children}
+    </Paper>
+  );
+}
+
+// 오른쪽 가져오기 목록 (일정 작업·수정한 페이지): 누르면 그 화면으로, "추가"는 이번 주 한 일에 넣음
+function SideList({ title, empty, entries, spaces, done, onAdd }: {
+  title: string; empty: string; entries: { key: number; to: string; item: WeeklyReportItem }[];
+  spaces: SpaceDto[]; done: Row[]; onAdd: (item: WeeklyReportItem) => void;
+}) {
+  return (
+    <Paper radius={10} p={16} bg="var(--mantine-color-default-hover)" component="section" aria-label={title}>
+      <Group justify="space-between" mb={6}>
+        <Title order={3} fz={14} fw={600}>{title}</Title>
+        <Text size="xs" c="dimmed">{entries.length}개</Text>
+      </Group>
+      {entries.length === 0 ? <Text size="sm" c="dimmed">{empty}</Text> : (
+        <Stack gap={0}>
+          {entries.map(({ key, to, item }, index) => {
+            const added = done.some((r) => sameItem(r, item));
+            return (
+              <Group key={key} gap={8} wrap="nowrap" py={6}
+                style={{ borderBottom: index < entries.length - 1 ? "1px solid var(--mantine-color-default-border)" : undefined }}>
+                <ProjectTag spaceId={item.spaceId} spaces={spaces} />
+                <Anchor component={Link} to={to} size="sm" c="inherit" style={{ flex: 1, minWidth: 0 }} truncate>{item.content}</Anchor>
+                {item.progress !== null && <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>{item.progress}%</Text>}
+                <Button variant="subtle" size="compact-sm" disabled={added}
+                  aria-label={added ? undefined : `${item.content}을 한 일에 추가`}
+                  onClick={() => onAdd(item)}>{added ? "추가됨" : "추가"}</Button>
+              </Group>
+            );
+          })}
+        </Stack>
+      )}
+    </Paper>
+  );
+}
+
+// 받아 온 보고로 입력 칸을 채운 편집 화면 (주가 바뀌면 상위에서 key로 다시 만듦)
+function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyReport; spaces: SpaceDto[] }) {
+  const queryClient = useQueryClient();
+  // 처음 쓰는 보고는 빈 줄 하나씩
+  const [done, setDone] = useState<Row[]>(() => (report.done.length > 0 ? toRows(report.done) : [emptyRow()]));
+  const [plan, setPlan] = useState<Row[]>(() => (report.plan.length > 0 ? toRows(report.plan) : [emptyRow()]));
+  const [issue, setIssue] = useState(report.issue ?? "");
+  const [saved, setSaved] = useState(report);
+  const save = useMutation({
+    mutationFn: (submit: boolean) => saveMyWeeklyReport(week, { done: toItems(done), plan: toItems(plan), issue: issue.trim() || null, submit }),
+    onSuccess: (next) => {
+      setSaved(next);
+      queryClient.setQueryData(["weeklyReport", "me", week], next);
+      void queryClient.invalidateQueries({ queryKey: ["weeklyReport", "team", week] });
+    },
+  });
+  // 빈 줄을 하나 남겨 둔 채로 가져온 항목은 그 빈 줄 자리에 채움
+  const append = (rows: Row[], item: WeeklyReportItem) => {
+    const blank = rows.findIndex((r) => r.content.trim() === "" && r.spaceId === null);
+    if (blank < 0) return [...rows, { ...item, key: nextKey++ }];
+    return rows.map((r, i) => (i === blank ? { ...item, key: r.key } : r));
+  };
+  const status = saved.status === "SUBMITTED"
+    ? `제출함 · ${formatStamp(saved.submittedAt!)}`
+    : saved.status === "DRAFT" ? `임시 저장됨 · ${formatStamp(saved.updatedAt!)}` : "아직 저장하지 않음";
+
+  return (
+    <Stack gap={20}>
+      <Group justify="space-between" align="flex-end" wrap="wrap" gap="md">
+        <Stack gap={6}>
+          <Text size="sm" c="dimmed">
+            <Anchor component={Link} to={`/weekly-report?week=${week}`} size="sm" underline="never">주간보고</Anchor> › {weekTitle(week)}
+          </Text>
+          <Title order={1} fz={26} fw={700}>내 주간보고 · {weekRange(week)}</Title>
+        </Stack>
+        <Group gap={8}>
+          <Text size="sm" c="dimmed">{status}</Text>
+          <Button variant="default" loading={save.isPending && save.variables === false} disabled={save.isPending}
+            onClick={() => save.mutate(false)}>임시 저장</Button>
+          <Button loading={save.isPending && save.variables === true} disabled={save.isPending}
+            onClick={() => save.mutate(true)}>{saved.status === "SUBMITTED" ? "다시 제출" : "제출하기"}</Button>
+        </Group>
+      </Group>
+      {save.isError && (
+        <Alert color="red">{save.error instanceof ApiError ? save.error.message : "저장하지 못했습니다."}</Alert>
+      )}
+
+      <Group align="flex-start" gap={24} wrap="wrap">
+        <Stack gap={16} style={{ flex: "999 1 640px", minWidth: 0 }}>
+          <Section title="지난주에 세운 계획" hint="이어서 할 일은 ‘추가’를 눌러 다음 주 계획으로 넘기세요.">
+            {report.previousPlan.length === 0 ? (
+              <Text size="sm" c="dimmed">지난주 보고에 적은 계획이 없습니다.</Text>
+            ) : (
+              <Stack gap={0}>
+                {report.previousPlan.map((item, index) => {
+                  const added = plan.some((r) => sameItem(r, item));
+                  return (
+                    <Group key={index} gap={10} wrap="nowrap" py={8}
+                      style={{ borderBottom: index < report.previousPlan.length - 1 ? "1px solid var(--mantine-color-default-border)" : undefined }}>
+                      <ProjectTag spaceId={item.spaceId} spaces={spaces} />
+                      <Text size="sm" style={{ flex: 1, minWidth: 0 }}>{item.content}</Text>
+                      <Button variant="subtle" size="compact-sm" disabled={added}
+                        aria-label={added ? undefined : `${item.content}을 다음 주 계획에 추가`}
+                        onClick={() => setPlan((rows) => append(rows, { ...item, progress: null }))}>{added ? "추가됨" : "추가"}</Button>
+                    </Group>
+                  );
+                })}
+              </Stack>
+            )}
+          </Section>
+          <Section title="이번 주 한 일" hint="오른쪽 목록에서 일정 작업이나 수정한 페이지를 바로 가져올 수 있습니다.">
+            <ItemRows label="한 일" rows={done} onChange={setDone} spaces={spaces} withProgress />
+          </Section>
+          <Section title="다음 주 계획">
+            <ItemRows label="다음 주" rows={plan} onChange={setPlan} spaces={spaces} withProgress={false} />
+          </Section>
+          <Section title="이슈 · 요청">
+            <Textarea rows={4} resize="vertical" maxLength={2000} aria-label="이슈 · 요청" value={issue}
+              placeholder="막힌 일, 도움이 필요한 일, 팀장에게 전할 말을 적어 주세요. 없으면 비워 두세요."
+              onChange={(event) => setIssue(event.currentTarget.value)} />
+          </Section>
+        </Stack>
+
+        <Stack gap={12} style={{ flex: "1 1 320px", minWidth: 0 }}>
+          <SideList title="이번 주 내 일정 작업" empty="이번 주 기간에 걸친 내 담당 일정 작업이 없습니다." spaces={spaces} done={done}
+            entries={report.wbsTasks.map((task) => ({ key: task.id, to: `/wbs/${task.documentId}`,
+              item: { spaceId: task.spaceId, content: task.name, progress: task.progress } }))}
+            onAdd={(item) => setDone((rows) => append(rows, item))} />
+          <SideList title="이번 주 수정한 페이지" empty="이번 주에 수정한 페이지가 없습니다." spaces={spaces} done={done}
+            entries={report.editedPages.map((page) => ({ key: page.id, to: `/documents/${page.id}`,
+              item: { spaceId: page.spaceId, content: page.title || "제목 없음", progress: null } }))}
+            onAdd={(item) => setDone((rows) => append(rows, item))} />
+        </Stack>
+      </Group>
+    </Stack>
+  );
+}
+
+// 내 주간보고 작성 화면 (주소 ?week=월요일, 없으면 이번 주)
+export function MyWeeklyReportPage() {
+  const [params] = useSearchParams();
+  const week = weekFromParam(params.get("week"));
+  const report = useQuery({ queryKey: ["weeklyReport", "me", week], queryFn: () => getMyWeeklyReport(week) });
+  const spaces = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
+  if (report.isError) return <Alert color="red">주간보고를 불러오지 못했습니다.</Alert>;
+  if (!report.data || !spaces.data) return <Text size="sm" c="dimmed">불러오는 중…</Text>;
+  return <ReportForm key={week} week={week} report={report.data} spaces={spaces.data} />;
+}

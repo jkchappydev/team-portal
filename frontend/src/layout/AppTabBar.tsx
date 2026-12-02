@@ -23,6 +23,7 @@ const MENU_ICONS: Record<string, () => ReactElement> = {
   "/forms": ArchiveIcon,
   "/monitoring": ActivityIcon,
   "/weekly-report": ClipboardIcon,
+  "/weekly-report/write": ClipboardIcon,
   "/members": UserCogIcon,
   "/favorites": StarIcon,
   "/trash": TrashIcon,

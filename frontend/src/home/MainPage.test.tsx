@@ -10,6 +10,8 @@ import { getServerStatuses } from "../api/monitor";
 import { listSpaces } from "../api/spaces";
 import { listWorkStatuses } from "../api/workStatuses";
 import { listRecentChanges, listUnreadChanges } from "../api/notifications";
+import { getTeamWeeklyReport } from "../api/weeklyReports";
+import type { MemberWeeklyReport } from "../api/weeklyReports";
 import { readHighlightIds } from "../documents/changeHighlight";
 import { MainPage } from "./MainPage";
 import { thisWeekDays } from "./thisWeek";
@@ -20,6 +22,8 @@ vi.mock("../api/holidays", () => ({ listHolidays: vi.fn() }));
 vi.mock("../api/monitor", () => ({ getServerStatuses: vi.fn() }));
 vi.mock("../api/spaces", () => ({ listSpaces: vi.fn() }));
 vi.mock("../api/workStatuses", () => ({ listWorkStatuses: vi.fn() }));
+vi.mock("../api/weeklyReports", () => ({ getTeamWeeklyReport: vi.fn() }));
+vi.mock("../user/currentUser", () => ({ useCurrentUser: () => ({ user: { id: 1, name: "나" }, me: null }) }));
 vi.mock("../api/notifications", () => ({ listRecentChanges: vi.fn(() => Promise.resolve([])), listUnreadChanges: vi.fn() }));
 
 // 이동한 페이지와 함께 넘겨받은 바뀐 블록 확인용
@@ -45,6 +49,7 @@ describe("MainPage", () => {
     ]);
     vi.mocked(listHolidays).mockResolvedValue([]);
     vi.mocked(listSpaces).mockResolvedValue([]);
+    vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [] });
     vi.mocked(listRecentDocuments).mockResolvedValue([
       { id: 9, spaceId: 3, spaceName: "개발", title: "배포 절차", icon: null, kind: "PAGE", updatedByName: "이영희", updatedAt: new Date().toISOString() },
     ]);
@@ -159,9 +164,25 @@ describe("MainPage", () => {
     expect(await within(screen.getByRole("region", { name: "신규 CS" })).findByText("신규 CS를 불러오지 못했습니다.")).toBeTruthy();
   });
 
-  it("주간보고는 영역만 잡아 둔다", async () => {
+  it("이번 주 주간보고는 내 보고 상태와 팀원이 적은 한 일을 프로젝트별로 보여준다", async () => {
+    const member = (memberId: number, name: string, extra: Partial<MemberWeeklyReport>): MemberWeeklyReport => ({
+      memberId, name, jobRank: null, status: "NONE", submittedAt: null, done: [], plan: [], issue: null,
+      previousPlanCount: 0, previousPlanDone: 0, ...extra });
+    vi.mocked(listSpaces).mockResolvedValue([{ id: 3, name: "팀 포털", description: null, documentCount: 0, homeDocumentId: null,
+      kind: "PROJECT", section: "INTERNAL", icon: null, cover: null }]);
+    vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [
+      member(1, "나", { status: "DRAFT", done: [{ spaceId: 3, content: "편집기 수정", progress: 100 }] }),
+      member(2, "홍길동", { status: "SUBMITTED", done: [{ spaceId: 3, content: "회귀 테스트", progress: 80 }], issue: "서버 증설 필요" }),
+    ] });
     renderPage();
-    expect(within(screen.getByRole("region", { name: "이번 주 주간보고" })).getByText("준비 중입니다.")).toBeTruthy();
+    const panel = screen.getByRole("region", { name: "이번 주 주간보고" });
+    expect(await within(panel).findByText("작성 중")).toBeTruthy();
+    expect(within(panel).getByRole("link", { name: "쓰기" })).toBeTruthy();
+    expect(within(panel).getByText("이슈·요청 1건")).toBeTruthy();
+    expect(within(panel).getByText("팀 포털")).toBeTruthy();
+    expect(within(panel).getByText("편집기 수정")).toBeTruthy();
+    expect(within(panel).getByText("진행")).toBeTruthy();
+    expect(within(panel).getByText("80%")).toBeTruthy();
   });
 
   it("모니터링은 서버마다 한 줄에 CPU·메모리·디스크 사용률 막대를 보여주고, 코어 수·용량은 마우스를 올리면 보인다", async () => {

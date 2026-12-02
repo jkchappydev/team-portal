@@ -14,6 +14,7 @@ import { FormsPage } from "./forms/FormsPage";
 import { MainPage } from "./home/MainPage";
 import { MonitoringPage } from "./monitoring/MonitoringPage";
 import { WeeklyReportPage } from "./weekly/WeeklyReportPage";
+import { MyWeeklyReportPage } from "./weekly/MyWeeklyReportPage";
 import { appTheme, colorSchemeManager } from "./theme";
 import { Toaster } from "./toast/Toaster";
 import { AuthGate, LoginRoute } from "./user/AuthGate";
@@ -50,6 +51,7 @@ export default function App() {
               <Route path="/forms" element={<FormsPage />} />
               <Route path="/monitoring" element={<MonitoringPage />} />
               <Route path="/weekly-report" element={<WeeklyReportPage />} />
+              <Route path="/weekly-report/write" element={<MyWeeklyReportPage />} />
               <Route path="/members" element={<MembersPage />} />
             </Route>
           </Routes>

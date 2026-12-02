@@ -1,0 +1,79 @@
+import { Anchor, Badge, Box, Button, Group, ScrollArea, Stack, Text } from "@mantine/core";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { listSpaces } from "../api/spaces";
+import { getTeamWeeklyReport } from "../api/weeklyReports";
+import { useCurrentUser } from "../user/currentUser";
+import { currentWeek, formatStamp } from "../weekly/week";
+import { Panel } from "./Panel";
+
+const tagStyle = { flexShrink: 0, textTransform: "none" } as const;
+
+// 메인 "이번 주 주간보고": 내 보고 상태와 팀 전체의 이번 주 한 일(프로젝트별)
+export function WeeklyReportPanel() {
+  const week = currentWeek();
+  const { user } = useCurrentUser();
+  const team = useQuery({ queryKey: ["weeklyReport", "team", week], queryFn: () => getTeamWeeklyReport(week) });
+  const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
+  const members = team.data?.members ?? [];
+  const mine = members.find((m) => m.memberId === user?.id);
+  const issues = members.filter((m) => m.issue).length;
+  // 사이드바 순서대로 프로젝트별 묶음, 프로젝트를 고르지 않은 항목은 맨 끝 "기타"
+  const groups = [...spaces.map((s) => ({ id: s.id as number | null, name: s.name })), { id: null, name: "기타" }]
+    .map((g) => ({
+      ...g,
+      items: members.flatMap((m) => m.done.filter((d) => d.spaceId === g.id).map((d) => ({ who: m.name, item: d }))),
+    }))
+    .filter((g) => g.items.length > 0);
+  const myStatus = !mine || mine.status === "NONE" ? "아직 쓰지 않음"
+    : mine.status === "DRAFT" ? "작성 중" : `제출함 · ${formatStamp(mine.submittedAt!)}`;
+
+  return (
+    <Panel title="이번 주 주간보고" action={
+      <Group gap={12}>
+        {issues > 0 && <Anchor component={Link} to="/weekly-report" size="sm">이슈·요청 {issues}건</Anchor>}
+        <Anchor component={Link} to="/weekly-report" size="sm">모아보기</Anchor>
+      </Group>
+    }>
+      {team.isError && <Text size="sm" c="red">주간보고를 불러오지 못했습니다.</Text>}
+      <Group gap={10} wrap="nowrap" py={8} pl={12} pr={8} style={{ borderRadius: 8 }} bg="var(--mantine-color-default-hover)">
+        <Text size="sm" c="dimmed">내 보고</Text>
+        <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }} truncate>{myStatus}</Text>
+        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default" size="xs">
+          {mine?.status === "SUBMITTED" ? "보기" : "쓰기"}
+        </Button>
+      </Group>
+      {groups.length === 0 ? (
+        <Text size="sm" c="dimmed" mt="sm">아직 이번 주에 적은 일이 없습니다.</Text>
+      ) : (
+        <Box mt="sm" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
+          <ScrollArea.Autosize mah={320} type="auto">
+            {groups.map((g) => (
+              <Group key={g.id ?? "none"} gap={12} wrap="nowrap" align="flex-start" py={8} px={8}
+                style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
+                <Text size="sm" fw={600} w={120} style={{ flexShrink: 0 }} truncate>{g.name}</Text>
+                <Stack gap={3} style={{ flex: 1, minWidth: 0 }}>
+                  {g.items.map(({ who, item }, i) => {
+                    const ongoing = item.progress !== null && item.progress < 100;
+                    return (
+                      <Group key={i} gap={6} wrap="nowrap" align="flex-start">
+                        <Badge variant="default" radius="sm" size="sm" fw={500} style={tagStyle}>{who}</Badge>
+                        <Badge variant="light" radius="sm" size="sm" color={ongoing ? "green" : "blue"} style={tagStyle}>
+                          {ongoing ? "진행" : "완료"}
+                        </Badge>
+                        <Text size="sm" lh="20px" style={{ wordBreak: "keep-all", overflowWrap: "anywhere" }}>
+                          {item.content}
+                          {ongoing && <Text span size="xs" c="dimmed" ml={4}>{item.progress}%</Text>}
+                        </Text>
+                      </Group>
+                    );
+                  })}
+                </Stack>
+              </Group>
+            ))}
+          </ScrollArea.Autosize>
+        </Box>
+      )}
+    </Panel>
+  );
+}

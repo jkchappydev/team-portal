@@ -126,6 +126,7 @@ const MENU_TITLES: Record<string, string> = {
   "/forms": "공유 보관함",
   "/monitoring": "모니터링",
   "/weekly-report": "주간보고",
+  "/weekly-report/write": "내 주간보고",
   "/members": "팀원 관리",
   "/favorites": "즐겨찾기",
   "/trash": "휴지통",
