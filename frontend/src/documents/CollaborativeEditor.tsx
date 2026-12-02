@@ -75,6 +75,7 @@ import { focusEditorEnd, isBelowLastBlock, isInFloatingUi, releaseBlockSelection
 import type { EndEditor, SelectionEditor } from "./editorEnd";
 import { userColor } from "./userColor";
 import { useChangeHighlight } from "./changeHighlight";
+import { PageOutline } from "./PageOutline";
 
 
 interface Props {
@@ -579,6 +580,8 @@ function EditorView({ session, documentId, user, editable, spaceId }: EditorView
     <Box ref={editorBoxRef} className="editor-drop-zone" onDragOver={onDragOver} onDropCapture={onDropCapture}
       onMouseDownCapture={onMouseDownCapture}>
       {dropError && <Alert color="red" mb="xs" withCloseButton onClose={() => setDropError(null)}>{dropError}</Alert>}
+      {/* 오른쪽 가장자리 목차 (제목 2개 이상, 넓은 화면) */}
+      <PageOutline editor={editor} />
       {/* 블록 손잡이(⠿) 메뉴는 노션식 메뉴로 교체, 표는 행·열 손잡이만 두고 칸 모서리 메뉴 버튼은 숨김 */}
       {scheduleError && (
         <Alert color="red" mb="xs" withCloseButton onClose={() => setScheduleError(null)}>{scheduleError}</Alert>
