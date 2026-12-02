@@ -24,8 +24,8 @@ public class DocumentBlockChangeService {
   static final int MAX_BLOCK_ID_LENGTH = 64;
   // 한 번에 돌려주는 변경 블록 수 (화면은 앞쪽 블록부터 표시)
   static final int MAX_UNREAD_BLOCKS = 500;
-  // 최근 수정으로 보는 범위: 문서의 마지막 수정 시각에서 이만큼 앞까지 (한 번에 이어서 고친 묶음)
-  static final long RECENT_WINDOW_SECONDS = 30 * 60;
+  // 마지막 수정으로 보는 범위: 마지막 수정 시각에서 이만큼 앞까지 (한 번 저장에 함께 바뀐 블록 묶음)
+  static final long RECENT_WINDOW_SECONDS = 2 * 60;
 
   private static final String UPSERT = "insert into document_block_change (document_id, block_id, changed_at, changed_by) "
     + "values (?, ?, ?, ?) on conflict (document_id, block_id) do update "
@@ -85,13 +85,16 @@ public class DocumentBlockChangeService {
       String.class, memberId, documentId, memberId, MAX_UNREAD_BLOCKS);
   }
 
-  // 읽음 여부와 상관없이 이 문서를 마지막으로 고친 무렵(마지막 수정 30분 전부터)에 바뀐 블록 ID (최근 수정순, 메인 최근 수정 목록에서 사용)
+  // 읽음 여부와 상관없이 마지막 수정만: 마지막으로 고친 사람이 그 직전(2분 안)에 바꾼 블록 ID (최근 수정순, 메인 최근 수정 목록에서 사용)
   @Transactional(readOnly = true)
   public List<String> findRecentChangedBlockIds(Long documentId) {
     documentService.getLiveDocument(documentId);
     return jdbcTemplate.queryForList(
-      "select c.block_id from document_block_change c where c.document_id = ? "
-        + "and c.changed_at >= (select max(m.changed_at) from document_block_change m where m.document_id = ?) - make_interval(secs => ?) "
+      "with last as (select changed_at, changed_by from document_block_change where document_id = ? "
+        + "order by changed_at desc limit 1) "
+        + "select c.block_id from document_block_change c, last where c.document_id = ? "
+        + "and c.changed_by is not distinct from last.changed_by "
+        + "and c.changed_at >= last.changed_at - make_interval(secs => ?) "
         + "order by c.changed_at desc limit ?",
       String.class, documentId, documentId, RECENT_WINDOW_SECONDS, MAX_UNREAD_BLOCKS);
   }

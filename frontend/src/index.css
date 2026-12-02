@@ -2406,3 +2406,7 @@ html[data-pointer-block-drag] .bn-side-menu {
 .notice-clear { font-size: 12px; color: var(--mantine-color-dimmed); padding: 2px 6px; border-radius: 4px; }
 .notice-clear:hover { color: var(--mantine-color-text); background: var(--mantine-color-default-hover); }
 .notice-clear:disabled { opacity: .5; cursor: default; }
+
+/* 본문 블록 사이 간격: 줄마다 조금 띄우고, 배경 있는 상자형 블록(코드)은 이웃 블록과 더 띄워 상자끼리 붙어 보이지 않게 */
+:root .bn-root .bn-block-group > .bn-block-outer:not(:first-child) { margin-top: 2px; }
+:root .bn-root .bn-block-content[data-content-type="codeBlock"] { margin: 6px 0; }

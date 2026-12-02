@@ -114,15 +114,16 @@ class DocumentBlockChangeServiceTest {
   }
 
   @Test
-  void findRecent_lastEditWindowRegardlessOfReadOrEditor_newestFirst() {
+  void findRecent_onlyLastEditorsLastEdit_regardlessOfRead_newestFirst() {
     Instant last = NOW.minusSeconds(60);
     documentReadRepository.upsert(me, docId, NOW);
     service.record(docId, List.of(
-      change("old", last.minusSeconds(31 * 60), other),
-      change("mine", last.minusSeconds(10 * 60), me),
+      change("earlier-edit", last.minusSeconds(10 * 60), other),
+      change("someone-else", last.minusSeconds(30), me),
+      change("same-save", last.minusSeconds(20), other),
       change("latest", last, other)), null);
 
-    assertThat(service.findRecentChangedBlockIds(docId)).containsExactly("latest", "mine");
+    assertThat(service.findRecentChangedBlockIds(docId)).containsExactly("latest", "same-save");
   }
 
   @Test
