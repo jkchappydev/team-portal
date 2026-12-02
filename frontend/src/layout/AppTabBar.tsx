@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import type { DragEvent, ReactElement } from "react";
-import { ActionIcon, Tooltip } from "@mantine/core";
+import { ActionIcon, Menu, Tooltip } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getDocument } from "../api/documents";
 import { listSpaces } from "../api/spaces";
 import { PageIcon } from "../documents/PageIconView";
 import {
-  activateTab, closeTab, MAX_TABS, moveTab, openTab, parseTabs, syncActivePath, TABS_STORAGE_KEY, tabTarget,
+  activateTab, closeAllTabs, closeOtherTabs, closeTab, closeTabsToRight, MAX_TABS, moveTab, openTab, parseTabs, syncActivePath, TABS_STORAGE_KEY, tabTarget,
 } from "./appTabs";
 import type { AppTab, AppTabsState } from "./appTabs";
 import {
@@ -97,6 +97,8 @@ export function AppTabBar() {
   // 끌고 있는 탭과 세로선을 그을 자리 (0 = 맨 앞, tabs.length = 맨 뒤)
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
+  // 탭을 오른쪽 클릭한 자리에 여는 닫기 메뉴 (브라우저 탭처럼 한 번에 닫기)
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
 
   useEffect(() => {
     try {
@@ -151,6 +153,10 @@ export function AppTabBar() {
         onAuxClick={(event) => {
           if (event.button === 1) apply(closeTab(state, tab.id));
         }}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          setMenu({ id: tab.id, x: event.clientX, y: event.clientY });
+        }}
         onDragStart={(event) => {
           event.dataTransfer.clearData();
           event.dataTransfer.setData(DRAG_TYPE, tab.id);
@@ -186,6 +192,7 @@ export function AppTabBar() {
   };
 
   const full = state.tabs.length >= MAX_TABS;
+  const menuIndex = menu ? state.tabs.findIndex((tab) => tab.id === menu.id) : -1;
   return (
     <div className="app-tab-bar">
       {/* 탭이 많으면 이 칸만 가로 스크롤 (새 탭 버튼은 오른쪽에 늘 보임) */}
@@ -195,6 +202,24 @@ export function AppTabBar() {
         }}>
         {state.tabs.map(renderTab)}
       </div>
+      {/* 오른쪽 클릭 메뉴: 누른 자리에 보이지 않는 기준점을 두고 그 아래에 엶 */}
+      <Menu opened={menu !== null && menuIndex >= 0} onChange={(opened) => { if (!opened) setMenu(null); }}
+        position="bottom-start" offset={2} shadow="md" width={180} withinPortal>
+        <Menu.Target>
+          <div aria-hidden style={{ position: "fixed", left: menu?.x ?? 0, top: menu?.y ?? 0, width: 0, height: 0 }} />
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item onClick={() => menu && apply(closeTab(state, menu.id))}>이 탭 닫기</Menu.Item>
+          <Menu.Item disabled={state.tabs.length < 2} onClick={() => menu && apply(closeOtherTabs(state, menu.id))}>
+            다른 탭 모두 닫기
+          </Menu.Item>
+          <Menu.Item disabled={menuIndex === state.tabs.length - 1} onClick={() => menu && apply(closeTabsToRight(state, menu.id))}>
+            오른쪽 탭 모두 닫기
+          </Menu.Item>
+          <Menu.Divider />
+          <Menu.Item color="red" onClick={() => apply(closeAllTabs())}>모든 탭 닫기</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
       <Tooltip label={full ? `탭은 ${MAX_TABS}개까지 열 수 있습니다` : "새 탭"} withArrow>
         <ActionIcon variant="subtle" color="gray" size="sm" aria-label="새 탭" disabled={full}
           onClick={() => apply(openTab(state))}>

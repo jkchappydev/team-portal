@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  activateTab, closeTab, initialTabs, MAX_TABS, moveTab, openTab, parseTabs, syncActivePath, tabTarget,
+  activateTab, closeAllTabs, closeOtherTabs, closeTab, closeTabsToRight, initialTabs, MAX_TABS, moveTab, openTab, parseTabs, syncActivePath, tabTarget,
 } from "./appTabs";
 import type { AppTabsState } from "./appTabs";
 
@@ -37,6 +37,19 @@ describe("appTabs", () => {
 
   it("마지막 탭을 닫으면 메인 탭 하나가 남는다", () => {
     expect(paths(closeTab(state(["/trash"]), "t0"))).toEqual(["/main"]);
+  });
+
+  it("한 번에 닫기: 다른 탭 모두, 오른쪽 탭 모두, 전부(메인 하나만 남음)", () => {
+    const s = state(["/a", "/b", "/c", "/d"], 3);
+    const others = closeOtherTabs(s, "t1");
+    expect(paths(others)).toEqual(["/b"]);
+    expect(activePath(others)).toBe("/b");
+    // 지금 탭(/d)이 닫히면 누른 탭으로, 남아 있으면 그대로
+    expect(activePath(closeTabsToRight(s, "t1"))).toBe("/b");
+    expect(paths(closeTabsToRight(s, "t1"))).toEqual(["/a", "/b"]);
+    expect(activePath(closeTabsToRight(state(["/a", "/b", "/c"], 0), "t1"))).toBe("/a");
+    expect(closeTabsToRight(s, "t3")).toBe(s);
+    expect(paths(closeAllTabs())).toEqual(["/main"]);
   });
 
   it("끌어 놓은 자리로 순서를 바꾼다", () => {

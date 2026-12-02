@@ -1710,7 +1710,14 @@ input:is([type="date"], [type="month"], [type="week"], [type="time"], [type="dat
   border-radius: 4px;
   background: rgba(35, 131, 226, 0.14);
   pointer-events: none;
-  z-index: 1;
+  /* 이미지·영상 위에도 표시가 덮이게 */
+  z-index: 3;
+}
+
+/* 이미지·영상은 옅은 표시가 그림에 묻혀 고른 줄 모르므로 더 진하게 칠하고 테두리를 둠 (노션과 같이 그림마다 표시) */
+.bn-editor .bn-block-outer[data-marquee-selected] > .bn-block:has(> .bn-block-content:is([data-content-type="image"], [data-content-type="video"]))::after {
+  background: rgba(35, 131, 226, 0.28);
+  box-shadow: inset 0 0 0 2px rgba(35, 131, 226, 0.65);
 }
 
 /* 블록을 고른 동안은 글자 선택 색을 감춰 블록 표시만 보이게 함 */
@@ -2299,8 +2306,8 @@ html[data-pointer-block-drag] .bn-side-menu {
   left: 0;
   top: 0;
   z-index: 1000;
-  max-width: 480px;
-  max-height: 160px;
+  /* 너비는 끄는 블록과 같게(pointerBlockDrag), 여러 블록이면 화면 절반 높이까지만 */
+  max-height: 50vh;
   overflow: hidden;
   pointer-events: none;
   opacity: 0.45;

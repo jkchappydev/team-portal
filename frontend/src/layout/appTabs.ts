@@ -84,6 +84,26 @@ export function closeTab(state: AppTabsState, id: string): AppTabsState {
   return { tabs, activeId: tabs[Math.min(index, tabs.length - 1)].id };
 }
 
+// 이 탭만 남기고 모두 닫음 (남긴 탭으로 옮김)
+export function closeOtherTabs(state: AppTabsState, id: string): AppTabsState {
+  const tab = state.tabs.find((t) => t.id === id);
+  if (!tab || state.tabs.length === 1) return state;
+  return { tabs: [tab], activeId: tab.id };
+}
+
+// 이 탭 오른쪽 탭을 모두 닫음 (지금 탭이 닫히면 이 탭으로 옮김)
+export function closeTabsToRight(state: AppTabsState, id: string): AppTabsState {
+  const index = state.tabs.findIndex((t) => t.id === id);
+  if (index < 0 || index === state.tabs.length - 1) return state;
+  const tabs = state.tabs.slice(0, index + 1);
+  return { tabs, activeId: tabs.some((t) => t.id === state.activeId) ? state.activeId : id };
+}
+
+// 모든 탭을 닫고 메인 탭 하나로 시작
+export function closeAllTabs(): AppTabsState {
+  return initialTabs(HOME_PATH);
+}
+
 // 끌어서 순서 변경 (to는 놓을 자리: 0 = 맨 앞, tabs.length = 맨 뒤)
 export function moveTab(state: AppTabsState, id: string, to: number): AppTabsState {
   const from = state.tabs.findIndex((tab) => tab.id === id);

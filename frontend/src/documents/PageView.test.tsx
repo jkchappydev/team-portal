@@ -62,7 +62,7 @@ describe("PageView", () => {
     expect(star.getAttribute("aria-pressed")).toBe("false");
 
     fireEvent.click(star);
-    const filled = await screen.findByRole("button", { name: "즐겨찾기에서 빼기" });
+    const filled = await screen.findByRole("button", { name: "즐겨찾기에서 제거" });
     expect(favorites.addFavorite.mock.calls[0][0]).toBe(7);
     expect(filled.getAttribute("aria-pressed")).toBe("true");
 

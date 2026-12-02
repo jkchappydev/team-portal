@@ -30,7 +30,7 @@ export function FavoriteButton({ documentId }: { documentId: number }) {
   });
   // 서버 응답을 기다리지 않고 누르자마자 별 모양을 바꿈 (실패하면 원래 모양으로)
   const favorite = toggle.isPending ? toggle.variables : saved;
-  const label = favorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 추가";
+  const label = favorite ? "즐겨찾기에서 제거" : "즐겨찾기에 추가";
   return (
     <Tooltip label={label} withArrow>
       <ActionIcon variant="subtle" color="gray" aria-label={label} aria-pressed={favorite}

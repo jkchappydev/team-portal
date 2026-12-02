@@ -11,6 +11,10 @@ import { POINTER_DRAG_ATTR } from "../../layout/dragAutoScroll";
 // 놓을 자리 계산·옮기기는 기존 노션식 계산(blockDrop)을 그대로 사용
 
 const HANDLE = ".bn-side-menu [draggable='true']";
+// 노션처럼 손잡이 없이 그림 자체를 끌어도 그 블록을 옮김 (이미지 블록의 그림)
+// 그림을 누른 뒤 이만큼(px) 움직여야 끌기로 봄 (살짝 흔들린 클릭은 그대로 클릭)
+const DRAG_THRESHOLD = 4;
+const MEDIA = ".bn-block-content[data-content-type='image'] img";
 
 export function isPointerBlockDragging(doc: Document = document): boolean {
   return doc.documentElement.hasAttribute(POINTER_DRAG_ATTR);
@@ -46,13 +50,39 @@ export const pointerBlockDragExtension = createExtension(({ editor }) => ({
     // 손잡이에서 기본 끌기가 시작되려 하면 막고 마우스 끌기로 바꿈 (BlockNote의 끌기 시작 처리보다 먼저 받음)
     document.addEventListener("dragstart", (event) => {
       const view = editor.prosemirrorView;
-      const handle = event.target instanceof Element ? event.target.closest(HANDLE) : null;
-      if (!view || !handle) return;
-      const block = editor.getExtension(SideMenuExtension)?.store.state?.block;
-      if (!block) return;
+      const element = event.target instanceof Element ? event.target : null;
+      if (!view || !element) return;
+      if (!element.closest(HANDLE)) return;
+      const id = editor.getExtension(SideMenuExtension)?.store.state?.block?.id;
+      if (!id) return;
       event.preventDefault();
       event.stopPropagation();
-      start(view, withMarqueeBlocks([block.id], marqueeSelection(editor)), event.clientX, event.clientY);
+      start(view, withMarqueeBlocks([id], marqueeSelection(editor)), event.clientX, event.clientY);
+    }, { capture: true, signal });
+
+    // 그림은 BlockNote가 draggable=false로 두어 끌기 이벤트가 없으므로, 그림을 누른 채 조금 움직이면 블록 끌기로 시작
+    // (움직이지 않고 떼면 평소처럼 그림 선택·도구 막대)
+    document.addEventListener("mousedown", (event) => {
+      const view = editor.prosemirrorView;
+      const element = event.target instanceof Element ? event.target : null;
+      if (!view || event.button !== 0 || !editor.isEditable || !element?.matches(MEDIA) || !view.dom.contains(element)) return;
+      const id = element.closest<HTMLElement>(".bn-block-outer[data-id]")?.dataset.id;
+      if (!id) return;
+      const doc = view.dom.ownerDocument;
+      const from = { x: event.clientX, y: event.clientY };
+      const cleanup = () => {
+        doc.removeEventListener("mousemove", onMove, true);
+        doc.removeEventListener("mouseup", cleanup, true);
+      };
+      const onMove = (e: MouseEvent) => {
+        if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_THRESHOLD) return;
+        cleanup();
+        e.preventDefault();
+        doc.getSelection()?.removeAllRanges();
+        start(view, withMarqueeBlocks([id], marqueeSelection(editor)), e.clientX, e.clientY);
+      };
+      doc.addEventListener("mousemove", onMove, true);
+      doc.addEventListener("mouseup", cleanup, true);
     }, { capture: true, signal });
 
     function start(view: NonNullable<typeof editor.prosemirrorView>, ids: string[], x: number, y: number) {
@@ -61,14 +91,20 @@ export const pointerBlockDragExtension = createExtension(({ editor }) => ({
       const pointer = { x, y };
       let target: DropTarget | null = null;
 
-      // 끄는 블록 미리보기 (흐리게, 마우스를 따라다님)
+      // 끄는 블록 미리보기 (흐리게): 노션처럼 잡은 자리 그대로 블록 크기로 따라다님 (커서가 블록의 잡은 지점에 계속 붙어 있음)
       const ghost = doc.createElement("div");
       ghost.className = "block-drag-ghost";
+      let origin: DOMRect | null = null;
       ids.forEach((id) => {
         const outer = view.dom.querySelector(`.bn-block-outer[data-id="${CSS.escape(id)}"]`);
         const content = outer && blockContentOf(outer);
-        if (content) ghost.appendChild(content.cloneNode(true));
+        if (!content) return;
+        origin ??= content.getBoundingClientRect();
+        ghost.appendChild(content.cloneNode(true));
       });
+      // 잡은 지점과 블록 왼쪽 위의 거리 (손잡이로 잡으면 블록 왼쪽 바깥이라 블록이 원래 자리에서 시작)
+      const grab = origin ? { x: x - (origin as DOMRect).left, y: y - (origin as DOMRect).top } : { x: -12, y: -8 };
+      if (origin) ghost.style.width = `${(origin as DOMRect).width}px`;
       const line = doc.createElement("div");
       line.className = "block-drop-line";
       doc.body.append(ghost, line);
@@ -76,7 +112,7 @@ export const pointerBlockDragExtension = createExtension(({ editor }) => ({
       ids.forEach((id) => view.dom.querySelector(`.bn-block-outer[data-id="${CSS.escape(id)}"]`)?.setAttribute("data-pointer-dragged", ""));
 
       const update = () => {
-        ghost.style.transform = `translate(${pointer.x + 12}px, ${pointer.y + 8}px)`;
+        ghost.style.transform = `translate(${pointer.x - grab.x}px, ${pointer.y - grab.y}px)`;
         target = dropTargetAt(editor, view, ids, pointer.x, pointer.y);
         markDropInto(view.dom, target?.placement === "intoPage" ? target.blockId : null);
         const rect = target && indicatorRect(view.dom, target);

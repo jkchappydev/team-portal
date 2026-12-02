@@ -44,6 +44,6 @@ describe("FavoriteButton", () => {
     expect(star.hasAttribute("data-pop")).toBe(true);
 
     resolve([favorite]);
-    await waitFor(() => expect(screen.getByLabelText("즐겨찾기에서 빼기").getAttribute("aria-pressed")).toBe("true"));
+    await waitFor(() => expect(screen.getByLabelText("즐겨찾기에서 제거").getAttribute("aria-pressed")).toBe("true"));
   });
 });
