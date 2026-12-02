@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActionIcon, Box, Group, Kbd, Menu, Text, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Box, Group, Kbd, Menu, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { useHotkeys } from "@mantine/hooks";
 import { Link as RouterLink } from "react-router-dom";
 import { logout } from "../api/auth";
@@ -33,17 +33,18 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
 
   return (
     <Group h="100%" px={{ base: "md", sm: "sm" }} gap="sm" wrap="nowrap">
-      {/* 좁은 화면 전용 사이드바 열기/닫기 (닫힘 ☰, 열림 «) */}
-      {mobile && (
-        <ActionIcon variant="subtle" color="gray" size="lg" onClick={onToggleNav} aria-label={navOpened ? "메뉴 닫기" : "메뉴 열기"}>
+      {/* 사이드바 열기/닫기: 좁은 화면은 서랍(닫힘 ☰, 열림 «), 넓은 화면은 접기·펼치기(Ctrl+\) */}
+      <Tooltip label={`${navOpened ? "사이드바 접기" : "사이드바 펼치기"} (Ctrl + \\)`} withArrow disabled={mobile}>
+        <ActionIcon variant="subtle" color="gray" size="lg" onClick={onToggleNav} aria-expanded={navOpened}
+          aria-label={mobile ? (navOpened ? "메뉴 닫기" : "메뉴 열기") : (navOpened ? "사이드바 접기" : "사이드바 펼치기")}>
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden fill="none" stroke="currentColor" strokeWidth={1.6}
             strokeLinecap="round" strokeLinejoin="round">
             <path d={navOpened ? "M10 5 5 10l5 5 M15 5l-5 5 5 5" : "M3.5 5.5h13 M3.5 10h13 M3.5 14.5h13"} />
           </svg>
         </ActionIcon>
-      )}
-      {/* 포털 이름을 누르면 메인으로 (넓은 화면은 사이드바 폭에 맞춰 검색창이 본문 위에서 시작) */}
-      <Box w={mobile ? undefined : 236} style={{ flex: mobile ? 1 : "none", minWidth: 0 }}>
+      </Tooltip>
+      {/* 포털 이름을 누르면 메인으로 (넓은 화면은 접기 버튼과 합쳐 사이드바 폭에 맞춰 검색창이 본문 위에서 시작) */}
+      <Box w={mobile ? undefined : 190} style={{ flex: mobile ? 1 : "none", minWidth: 0 }}>
         <Text fw={700} size={mobile ? "md" : "lg"} truncate component={RouterLink} to="/"
           style={{ display: "block", color: "inherit", textDecoration: "none" }}>
           개발팀

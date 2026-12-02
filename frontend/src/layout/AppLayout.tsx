@@ -1,6 +1,6 @@
 ﻿import { useEffect, useLayoutEffect, useRef } from "react";
 import { AppShell, Box, Overlay, Transition } from "@mantine/core";
-import { useDisclosure, useMediaQuery } from "@mantine/hooks";
+import { useDisclosure, useHotkeys, useLocalStorage, useMediaQuery } from "@mantine/hooks";
 import { Outlet, useLocation } from "react-router-dom";
 import { ImageLightbox } from "../documents/editor/ImageLightbox";
 import { useCurrentUser } from "../user/currentUser";
@@ -24,6 +24,10 @@ export function AppLayout() {
   const [navOpened, { toggle: toggleNav, close: closeNav }] = useDisclosure(false);
   // 좁은 화면은 사이드바를 서랍처럼 열고 닫고, 위쪽 줄에 메뉴 버튼을 둠
   const mobile = useMediaQuery("(max-width: 47.99em)") ?? false;
+  // 넓은 화면은 사이드바를 접어 본문을 넓게 쓸 수 있음 (접힘 여부는 이 브라우저에 기억)
+  const [desktopCollapsed, setDesktopCollapsed] = useLocalStorage({ key: "portal.sidebarCollapsed", defaultValue: false });
+  const toggleDesktopNav = () => setDesktopCollapsed((v) => !v);
+  useHotkeys([["mod+\\", () => { if (!mobile) toggleDesktopNav(); }]]);
   // 다른 화면으로 옮기면 열린 사이드바를 닫아 본문이 보이게 함
   useEffect(() => {
     closeNav();
@@ -48,11 +52,12 @@ export function AppLayout() {
   }, [pathname]);
   return <AppShell
     header={{ height: { base: 48, sm: 56 } }}
-    navbar={{ width: 260, breakpoint: "sm", collapsed: { mobile: !navOpened } }}
+    navbar={{ width: 260, breakpoint: "sm", collapsed: { mobile: !navOpened, desktop: desktopCollapsed } }}
     padding="md">
     {/* 화면 맨 위 한 줄: 포털 이름·검색·알림·내 정보 (좁은 화면은 사이드바 여는 메뉴 버튼 포함) */}
     <AppShell.Header>
-      <TopBar user={user} mobile={mobile} navOpened={navOpened} onToggleNav={toggleNav} />
+      <TopBar user={user} mobile={mobile} navOpened={mobile ? navOpened : !desktopCollapsed}
+        onToggleNav={mobile ? toggleNav : toggleDesktopNav} />
     </AppShell.Header>
     <AppShell.Navbar><Sidebar user={user} /></AppShell.Navbar>
     {/* 좁은 화면: 사이드바(80%, index.css)가 열리면 남은 본문을 어둡게 덮고, 누르면 닫음 (사이드바 z-index 101 바로 아래) */}
