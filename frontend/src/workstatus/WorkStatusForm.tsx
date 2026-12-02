@@ -48,7 +48,7 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
   const [startDate, setStartDate] = useState(editing?.startDate ?? defaultDate);
   const [endDate, setEndDate] = useState(editing?.endDate ?? defaultDate);
   const [halfDayPeriod, setHalfDayPeriod] = useState<HalfDayPeriod>(editing?.halfDayPeriod ?? "AM");
-  // 공가: 하루(기간) 또는 오전/오후 반나절
+  // 공가: 종일(기간) 또는 오전/오후 반나절
   const [teamPart, setTeamPart] = useState<"DAY" | HalfDayPeriod>(
     editing?.type === "OFFICIAL_LEAVE" && editing.halfDayPeriod ? editing.halfDayPeriod : "DAY",
   );
@@ -159,7 +159,7 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
         <Select
           label="구분"
           description="예비군·민방위·경조 등 연차에서 빼지 않는 휴가입니다. 연차 표에는 0으로 표시됩니다."
-          data={[{ value: "DAY", label: "하루(기간)" }, { value: "AM", label: "오전" }, { value: "PM", label: "오후" }]}
+          data={[{ value: "DAY", label: "종일" }, { value: "AM", label: "오전" }, { value: "PM", label: "오후" }]}
           value={teamPart}
           onChange={(v) => {
             if (!v) return;
