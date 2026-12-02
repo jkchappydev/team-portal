@@ -265,6 +265,8 @@ function EditorView({ session, documentId, user, editable, spaceId }: EditorView
       // 기본 블록 + 일정(WBS) 블록
       schema: editorSchema,
       dictionary: editorDictionary,
+      // 브라우저 맞춤법 검사의 빨간 밑줄은 한국어 본문에서 잘못 잡는 경우가 많아 끔
+      domAttributes: { editor: { spellcheck: "false" } },
       collaboration: {
         provider: { awareness: session.provider.awareness ?? undefined },
         fragment: session.doc.getXmlFragment(FRAGMENT_NAME),

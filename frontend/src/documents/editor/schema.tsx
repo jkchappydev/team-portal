@@ -29,7 +29,8 @@ export const createScheduleBlock = createReactBlockSpec(
 export const createPageBlock = createReactBlockSpec(
   {
     type: "page",
-    propSchema: { documentId: { default: 0 } },
+    // 노션처럼 블록 메뉴의 색으로 글자색·배경색을 바꿀 수 있음
+    propSchema: { documentId: { default: 0 }, textColor: defaultProps.textColor, backgroundColor: defaultProps.backgroundColor },
     content: "none",
   },
   {

@@ -142,6 +142,13 @@ function ownChild(block: Element, selector: string): Element | null {
   return block.querySelector(OWN_PATHS.map((path) => path + selector).join(", "));
 }
 
+// 토글(토글 목록·토글 제목)·콜아웃 안 블록도 바깥처럼 옆에 놓아 열로 나눌 수 있음 (일반 목록의 하위는 들여쓰기 단계라 제외)
+function sideParent(parent: Element): boolean {
+  if (parent.querySelector(":scope > .bn-toggle-frame")) return true;
+  const type = ownChild(parent, ".bn-block-content")?.getAttribute("data-content-type");
+  return type === "toggleListItem" || type === "callout";
+}
+
 // 편집 영역에서 보이는 블록 줄을 모음 (끄는 블록과 그 하위는 제외)
 export function collectDropRows(root: Element, excludedIds: ReadonlySet<string>): DropRow[] {
   const rows: DropRow[] = [];
@@ -174,7 +181,7 @@ export function collectDropRows(root: Element, excludedIds: ReadonlySet<string>)
       left: span.left,
       right: span.right,
       columnId: inColumn ? column!.dataset.id! : null,
-      sideAllowed: inColumn || !parent || !root.contains(parent),
+      sideAllowed: inColumn || !parent || !root.contains(parent) || sideParent(parent),
       page: own.getAttribute("data-content-type") === "page",
       nestable: NESTABLE_TYPES.has(own.getAttribute("data-content-type") ?? ""),
     });
