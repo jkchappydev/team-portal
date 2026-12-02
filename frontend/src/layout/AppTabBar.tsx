@@ -106,6 +106,11 @@ export function AppTabBar() {
     }
   }, [state]);
 
+  // 지금 탭이 탭 막대 밖에 있으면 보이는 곳으로 스크롤 (새 탭을 맨 끝에 열었을 때 등)
+  useEffect(() => {
+    document.querySelector<HTMLElement>(`.app-tab[data-tab-id="${state.activeId}"]`)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [state.activeId, state.tabs.length]);
+
   // 상태를 바꾸고, 지금 탭이 다른 주소면 그리로 이동
   const apply = (next: AppTabsState) => {
     setState(next);
@@ -129,7 +134,7 @@ export function AppTabBar() {
   const renderTab = (tab: AppTab, index: number) => {
     const active = tab.id === state.activeId;
     return (
-      <div key={tab.id} role="tab" aria-selected={active} tabIndex={0} className="app-tab"
+      <div key={tab.id} data-tab-id={tab.id} role="tab" aria-selected={active} tabIndex={0} className="app-tab"
         data-active={active || undefined} data-dragging={dragId === tab.id || undefined}
         data-drop-before={dropIndex === index || undefined}
         data-drop-after={(dropIndex === state.tabs.length && index === state.tabs.length - 1) || undefined}
@@ -181,11 +186,14 @@ export function AppTabBar() {
 
   const full = state.tabs.length >= MAX_TABS;
   return (
-    <div className="app-tab-bar" role="tablist" aria-label="열린 탭"
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropIndex(null);
-      }}>
-      {state.tabs.map(renderTab)}
+    <div className="app-tab-bar">
+      {/* 탭이 많으면 이 칸만 가로 스크롤 (새 탭 버튼은 오른쪽에 늘 보임) */}
+      <div className="app-tab-list" role="tablist" aria-label="열린 탭"
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropIndex(null);
+        }}>
+        {state.tabs.map(renderTab)}
+      </div>
       <Tooltip label={full ? `탭은 ${MAX_TABS}개까지 열 수 있습니다` : "새 탭"} withArrow>
         <ActionIcon variant="subtle" color="gray" size="sm" aria-label="새 탭" disabled={full}
           onClick={() => apply(openTab(state))}>
