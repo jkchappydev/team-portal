@@ -31,6 +31,22 @@ describe("insertColumns", () => {
     editor.unmount();
   });
 
+  it("하위 블록(이미지 등)이 있는 빈 줄에서 고르면 하위 블록을 잃지 않고 열 묶음 바로 뒤에 둔다", () => {
+    const editor = mount([{ type: "checkListItem", content: "할 일", children: [
+      { id: "a", type: "paragraph", content: "", children: [
+        { id: "img1", type: "image", props: { url: "https://example.com/1.png" } },
+        { id: "img2", type: "image", props: { url: "https://example.com/2.png" } },
+      ] },
+    ] }]);
+    editor.setTextCursorPosition("a", "end");
+    insertColumns(editor, 2);
+
+    const children = editor.document[0].children;
+    expect(children.map((block) => block.type)).toEqual(["columnList", "image", "image"]);
+    expect(children.slice(1).map((block) => block.id)).toEqual(["img1", "img2"]);
+    editor.unmount();
+  });
+
   it("글이 있는 줄에서는 아래에 세 열을 넣는다", () => {
     const editor = mount([{ id: "a", type: "paragraph", content: "글" }]);
     editor.setTextCursorPosition("a", "end");

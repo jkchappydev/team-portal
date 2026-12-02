@@ -2411,19 +2411,19 @@ html[data-pointer-block-drag] .bn-side-menu {
 :root .bn-root .bn-block-group > .bn-block-outer:not(:first-child) { margin-top: 2px; }
 :root .bn-root .bn-block-content[data-content-type="codeBlock"] { margin: 6px 0; }
 
-/* 본문 오른쪽 가장자리 목차 (노션처럼): 평소엔 제목마다 짧은 선, 마우스를 올리면 목차 카드로 펼침 */
-.page-outline { position: fixed; right: 12px; top: 160px; z-index: 90; }
+/* 본문 오른쪽 가장자리 목차 (노션처럼): 화면 세로 가운데에 제목마다 짧은 선, 마우스를 올리면 그 자리에서 목차 카드로 펼침 */
+.page-outline { position: fixed; right: 12px; top: 50%; transform: translateY(-50%); z-index: 90; }
 .page-outline-marks { display: flex; flex-direction: column; align-items: flex-end; gap: 9px; padding: 8px 4px; }
 .page-outline-marks span { display: block; height: 2px; border-radius: 1px; background: var(--mantine-color-gray-4); }
 .page-outline-marks span[data-active] { background: var(--mantine-color-text); }
 .page-outline-panel {
-  position: absolute; top: 0; right: 0; width: 240px; max-height: min(70vh, 560px); overflow-y: auto;
+  position: absolute; top: 50%; right: 0; width: 240px; max-height: min(70vh, 560px); overflow-y: auto;
   display: flex; flex-direction: column; gap: 1px; padding: 10px 8px;
   background: var(--mantine-color-body); border: 1px solid var(--mantine-color-default-border); border-radius: 12px;
   box-shadow: 0 4px 20px rgba(15, 15, 15, 0.08);
-  opacity: 0; visibility: hidden; transform: translateX(6px); transition: opacity 0.12s, transform 0.12s, visibility 0.12s;
+  opacity: 0; visibility: hidden; transform: translate(6px, -50%); transition: opacity 0.12s, transform 0.12s, visibility 0.12s;
 }
-.page-outline:hover .page-outline-panel, .page-outline:focus-within .page-outline-panel { opacity: 1; visibility: visible; transform: none; }
+.page-outline:hover .page-outline-panel, .page-outline:focus-within .page-outline-panel { opacity: 1; visibility: visible; transform: translate(0, -50%); }
 .page-outline:hover .page-outline-marks, .page-outline:focus-within .page-outline-marks { visibility: hidden; }
 .page-outline-panel button {
   display: block; width: 100%; padding-top: 4px; padding-bottom: 4px; padding-right: 8px; border: 0; border-radius: 6px;

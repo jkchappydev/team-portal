@@ -9,7 +9,7 @@ import { ko } from "@blocknote/core/locales";
 import { withCollaboration } from "@blocknote/core/yjs";
 import { BlockNoteView } from "@blocknote/mantine";
 import { useNavigate } from "react-router-dom";
-import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu } from "@blocknote/core";
+import { filterSuggestionItems } from "@blocknote/core";
 import { isOutsideTable, NEW_CALLOUT, withCalloutItem } from "./editor/calloutCommand";
 import { AlignedSideMenuController } from "./editor/AlignedSideMenuController";
 import { syntaxHighlighter } from "@blocknote/code-block";
@@ -51,7 +51,7 @@ import type { PageEditor } from "./editor/pageCommand";
 import { pageSlashItem } from "./editor/pageSlashItem";
 import { waitUntilSynced } from "./collabSession";
 import { openCreatedPage } from "./titleFocus";
-import { insertColumns, isInsideColumn } from "./editor/columnCommand";
+import { insertColumns, insertKeepingChildren, isInsideColumn } from "./editor/columnCommand";
 import { placeScheduleBlock } from "./editor/scheduleCommand";
 import type { ScheduleEditor } from "./editor/scheduleCommand";
 import { editorSchema } from "./editor/schema";
@@ -358,7 +358,8 @@ function EditorView({ session, documentId, user, editable, spaceId }: EditorView
     group: ko.slash_menu.quote.group,
     icon: <CalloutLineIcon size={18} />,
     onItemClick: () => {
-      const callout = insertOrUpdateBlockForSlashMenu(editor, NEW_CALLOUT);
+      // 하위 블록이 있는 빈 줄에서 골라도 하위 블록을 잃지 않게
+      const callout = insertKeepingChildren(editor, NEW_CALLOUT);
       if (callout.children[0]) editor.setTextCursorPosition(callout.children[0], "start");
     },
   };
