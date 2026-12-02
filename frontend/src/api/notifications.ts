@@ -48,3 +48,13 @@ export function listWorkStatusNotices(): Promise<WorkStatusNoticeListDto> {
 export function markWorkStatusNoticeRead(id: number): Promise<void> {
   return apiFetch<void>(`/api/notifications/work-status/${id}/read`, { method: "POST" });
 }
+
+// 근무 상황 변경 알림을 모두 확인 처리 (목록에서 모두 지움)
+export function markAllWorkStatusNoticesRead(): Promise<void> {
+  return apiFetch<void>("/api/notifications/work-status/read-all", { method: "POST" });
+}
+
+// 수정 알림을 모두 확인 처리 (목록에서 모두 지움)
+export function markAllDocumentUpdatesRead(): Promise<void> {
+  return apiFetch<void>("/api/notifications/document-updates/read-all", { method: "POST" });
+}

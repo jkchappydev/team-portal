@@ -2360,7 +2360,7 @@ html[data-pointer-block-drag] .bn-side-menu {
 .app-tab-bar {
   position: sticky; top: var(--app-shell-header-height, 0px); z-index: 50;
   display: flex; align-items: center; gap: 2px;
-  height: 36px; padding: 0 8px;
+  height: 37px; /* 아래 테두리 1px을 빼고 36px이라 28px 탭이 정수 픽셀에 놓임 (반 픽셀이면 아이콘이 흐려짐) */ padding: 0 8px;
   margin: calc(-1 * var(--app-shell-padding)) calc(-1 * var(--app-shell-padding)) var(--app-shell-padding);
   background: var(--mantine-color-body);
   border-bottom: 1px solid var(--mantine-color-default-border);
@@ -2401,3 +2401,8 @@ html[data-pointer-block-drag] .bn-side-menu {
 .app-tab-close { opacity: 0.45; }
 .app-tab:hover .app-tab-close, .app-tab[data-active] .app-tab-close { opacity: 0.8; }
 .app-tab-close:hover { opacity: 1; background: var(--mantine-color-default-border); }
+
+/* 알림 칸 제목 오른쪽 "모두 삭제" */
+.notice-clear { font-size: 12px; color: var(--mantine-color-dimmed); padding: 2px 6px; border-radius: 4px; }
+.notice-clear:hover { color: var(--mantine-color-text); background: var(--mantine-color-default-hover); }
+.notice-clear:disabled { opacity: .5; cursor: default; }

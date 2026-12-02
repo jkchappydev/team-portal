@@ -4,7 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DocumentUpdatesBell } from "./DocumentUpdatesBell";
-import { listDocumentUpdates, listUnreadChanges, listWorkStatusNotices, markWorkStatusNoticeRead } from "../api/notifications";
+import {
+  listDocumentUpdates, listUnreadChanges, listWorkStatusNotices, markAllDocumentUpdatesRead, markAllWorkStatusNoticesRead,
+  markWorkStatusNoticeRead,
+} from "../api/notifications";
 import { readHighlightIds } from "../documents/changeHighlight";
 import { formatRelative, isProjectHome, updatePath } from "./updateFormat";
 import type { SpaceDto } from "../api/spaces";
@@ -21,6 +24,8 @@ vi.mock("../api/notifications", () => ({
   listWorkStatusNotices: vi.fn(),
   listUnreadChanges: vi.fn(() => Promise.resolve([])),
   markWorkStatusNoticeRead: vi.fn(() => Promise.resolve()),
+  markAllWorkStatusNoticesRead: vi.fn(() => Promise.resolve()),
+  markAllDocumentUpdatesRead: vi.fn(() => Promise.resolve()),
 }));
 
 const notice = (id: number, label: string, action: "CREATED" | "UPDATED" | "DELETED" = "CREATED") => ({
@@ -99,8 +104,6 @@ describe("DocumentUpdatesBell", () => {
     fireEvent.click(screen.getByLabelText("수정 알림"));
     expect(await screen.findByText("최근 수정된 게시글")).toBeTruthy();
     expect(dot()).toBeNull();
-    // 모두 읽음 버튼은 없음
-    expect(screen.queryByText("모두 읽음")).toBeNull();
     expect(screen.getAllByText("스쿨북스 · 김동료 · 5분 전")).toHaveLength(2);
 
     fireEvent.click(screen.getByText(/배포 절차/));
@@ -208,13 +211,25 @@ describe("DocumentUpdatesBell", () => {
     await waitFor(() => expect(markWorkStatusNoticeRead).toHaveBeenCalledWith(5, expect.anything()));
   });
 
-  it("근무 상황 변경 칸에도 모두 읽음 버튼이 없다", async () => {
+  it("칸마다 모두 삭제로 그 칸 알림을 모두 확인 처리하고, 알림이 없으면 버튼을 두지 않는다", async () => {
     vi.mocked(listWorkStatusNotices).mockResolvedValue({ enabled: true, items: [notice(5, "홍길동 연차")] });
-    vi.mocked(listDocumentUpdates).mockResolvedValue([]);
+    vi.mocked(listDocumentUpdates).mockResolvedValue([update(11, "배포 절차")]);
     renderBell();
     fireEvent.click(await screen.findByLabelText("수정 알림"));
     await screen.findByText("홍길동 연차");
-    expect(screen.queryByText("모두 읽음")).toBeNull();
+    const [workClear, docClear] = screen.getAllByRole("button", { name: "모두 삭제", hidden: true });
+
+    vi.mocked(listWorkStatusNotices).mockResolvedValue({ enabled: true, items: [] });
+    fireEvent.click(workClear);
+    await waitFor(() => expect(markAllWorkStatusNoticesRead).toHaveBeenCalled());
+    expect(await screen.findByText("새로운 근무 상황 변경이 없습니다.")).toBeTruthy();
+    expect(markAllDocumentUpdatesRead).not.toHaveBeenCalled();
+
+    vi.mocked(listDocumentUpdates).mockResolvedValue([]);
+    fireEvent.click(docClear);
+    await waitFor(() => expect(markAllDocumentUpdatesRead).toHaveBeenCalled());
+    expect(await screen.findByText("최근 수정된 게시글이 없습니다.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "모두 삭제", hidden: true })).toBeNull();
   });
 
   it("알림 대상이 아니면 근무 상황 변경 칸을 보이지 않는다", async () => {

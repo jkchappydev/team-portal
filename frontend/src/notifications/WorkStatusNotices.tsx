@@ -1,7 +1,7 @@
 import { Badge, Group, ScrollArea, Stack, Text, UnstyledButton } from "@mantine/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { markWorkStatusNoticeRead } from "../api/notifications";
+import { markAllWorkStatusNoticesRead, markWorkStatusNoticeRead } from "../api/notifications";
 import type { WorkStatusNoticeAction, WorkStatusNoticeDto } from "../api/notifications";
 import { formatDateRange } from "../workstatus/calendar";
 import { formatRelative } from "./updateFormat";
@@ -20,15 +20,19 @@ export function WorkStatusNotices({ items, onNavigate }: { items: WorkStatusNoti
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: WORK_STATUS_NOTICES_KEY });
   const readOne = useMutation({ mutationFn: markWorkStatusNoticeRead, onSettled: refresh });
+  const readAll = useMutation({ mutationFn: markAllWorkStatusNoticesRead, onSettled: refresh });
 
   return (
     <>
-      <Group px="sm" py={8}
+      <Group px="sm" py={8} justify="space-between"
         style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
         <Text size="sm" fw={600}>근무 상황 변경</Text>
+        {items.length > 0 && (
+          <UnstyledButton className="notice-clear" disabled={readAll.isPending} onClick={() => readAll.mutate()}>모두 삭제</UnstyledButton>
+        )}
       </Group>
       {items.length === 0 ? (
-        <Text size="sm" c="dimmed" ta="center" py="md">새 근무 상황 변경이 없습니다.</Text>
+        <Text size="sm" c="dimmed" ta="center" py="md">새로운 근무 상황 변경이 없습니다.</Text>
       ) : (
         <ScrollArea.Autosize mah={240}>
           <Stack gap={0} p={4}>

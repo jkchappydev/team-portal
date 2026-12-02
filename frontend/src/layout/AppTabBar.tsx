@@ -177,8 +177,9 @@ export function AppTabBar() {
             event.stopPropagation();
             apply(closeTab(state, tab.id));
           }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2.2}
-            strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          {/* 두 선이 픽셀 한가운데(7.5)에서 만나게 (픽셀 경계에서 만나면 가운데 가로줄이 비어 끊겨 보임) */}
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden fill="none" stroke="currentColor" strokeWidth={1.5}
+            strokeLinecap="round"><path d="M4.5 4.5l6 6M10.5 4.5l-6 6" /></svg>
         </button>
       </div>
     );

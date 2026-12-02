@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { ActionIcon, Group, Indicator, Popover, ScrollArea, Stack, Text, UnstyledButton } from "@mantine/core";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { listDocumentUpdates, listWorkStatusNotices } from "../api/notifications";
+import { listDocumentUpdates, listWorkStatusNotices, markAllDocumentUpdatesRead } from "../api/notifications";
 import { WorkStatusNotices } from "./WorkStatusNotices";
 import { listSpaces } from "../api/spaces";
 import { PageIcon } from "../documents/PageIconView";
@@ -79,6 +79,9 @@ export function DocumentUpdatesBell() {
     setLastCount(count);
     if (lastCount !== null && count > lastCount) setRing(true);
   }
+  const queryClient = useQueryClient();
+  const readAllUpdates = useMutation({ mutationFn: markAllDocumentUpdatesRead,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: DOCUMENT_UPDATES_KEY }) });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
   // 지금 보이는 알림마다 키 (같은 페이지라도 다시 수정되면 새 알림, 가입 요청은 건수가 늘면 새 알림)
   const keys = [
@@ -114,10 +117,14 @@ export function DocumentUpdatesBell() {
         </UnstyledButton>}
         {workStatus?.enabled && <WorkStatusNotices items={workStatusItems} onNavigate={() => setOpened(false)} />}
         {/* 근무 상황 변경 칸이 위에 있으면 위쪽에도 구분선 */}
-        <Group px="sm" py={8}
+        <Group px="sm" py={8} justify="space-between"
           style={{ borderBottom: "1px solid var(--mantine-color-default-border)",
             borderTop: workStatus?.enabled ? "1px solid var(--mantine-color-default-border)" : undefined }}>
           <Text size="sm" fw={600}>최근 수정된 게시글</Text>
+          {updates.length > 0 && (
+            <UnstyledButton className="notice-clear" disabled={readAllUpdates.isPending}
+              onClick={() => readAllUpdates.mutate()}>모두 삭제</UnstyledButton>
+          )}
         </Group>
         {updates.length === 0 ? (
           <Text size="sm" c="dimmed" ta="center" py="md">최근 수정된 게시글이 없습니다.</Text>

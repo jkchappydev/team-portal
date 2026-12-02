@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ClipboardEvent, DragEvent, ReactNode } from "react";
 import { ImageLineIcon } from "./DefaultIcons";
 import { Alert, Box, Button, Group, Popover, Tabs, Text, UnstyledButton } from "@mantine/core";
@@ -30,6 +30,20 @@ type Pending = { kind: "file"; file: File; preview: string } | { kind: "url"; ur
 export function IconPicker({ target, hasIcon, onSelect, documentId }: Props) {
   const [opened, setOpened] = useState(false);
   const [tab, setTab] = useState<string | null>("emoji");
+  const targetRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  // 창 밖을 누르면 닫음: 본문 편집기가 누르기 이벤트 전파를 막으면 Popover 기본 동작이 못 받아 간헐적으로 안 닫혀,
+  // 전파가 막히기 전 단계(capture)에서 직접 확인
+  useEffect(() => {
+    if (!opened) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const node = event.target as Node;
+      if (dropdownRef.current?.contains(node) || targetRef.current?.contains(node)) return;
+      setOpened(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [opened]);
 
   const select = (icon: string | null) => {
     onSelect(icon);
@@ -38,8 +52,8 @@ export function IconPicker({ target, hasIcon, onSelect, documentId }: Props) {
 
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-start" width={360} shadow="md" withinPortal>
-      <Popover.Target>{target(() => setOpened((v) => !v))}</Popover.Target>
-      <Popover.Dropdown p={0}>
+      <Popover.Target ref={targetRef}>{target(() => setOpened((v) => !v))}</Popover.Target>
+      <Popover.Dropdown p={0} ref={dropdownRef}>
         <Tabs value={tab} onChange={setTab} keepMounted={false}>
           <Group justify="space-between" wrap="nowrap" px="xs" style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
             <Tabs.List style={{ borderBottom: 0 }}>
@@ -63,7 +77,7 @@ export function IconPicker({ target, hasIcon, onSelect, documentId }: Props) {
               resolveEmojiData={resolveEmojiData}
               onEmojiSelect={({ emoji }) => select(emoji)}
             >
-              <EmojiPicker.Search placeholder={ko.emoji_picker.search} autoFocus />
+              <EmojiSearch />
               <EmojiPicker.Viewport>
                 <EmojiPicker.Loading className="icon-emoji-status">{ko.emoji_picker.loading}</EmojiPicker.Loading>
                 <EmojiPicker.Empty className="icon-emoji-status">{ko.emoji_picker.search_no_results}</EmojiPicker.Empty>
@@ -91,6 +105,15 @@ export function IconPicker({ target, hasIcon, onSelect, documentId }: Props) {
       </Popover.Dropdown>
     </Popover>
   );
+}
+
+// 검색 칸에 바로 입력되게 포커스 (autoFocus는 창 위치가 정해지기 전 맨 위 자리로 포커스를 옮겨 본문이 위로 스크롤됨)
+function EmojiSearch() {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+  return <EmojiPicker.Search ref={ref} placeholder={ko.emoji_picker.search} />;
 }
 
 // 이미지 파일을 고르거나 끌어다 놓거나 Ctrl+V로 이미지·https 이미지 주소를 붙여넣고 저장 (아이콘·커버 공용, 결과는 att:{ID} 또는 https 주소)
