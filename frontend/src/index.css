@@ -1576,6 +1576,29 @@ tr:hover .member-drag-handle, .member-drag-handle:focus-visible { opacity: 1; }
   display: none;
 }
 
+/* 콜아웃 접기 버튼 (오른쪽 위, 첫 줄 높이에 맞춤): 평소 옅게, 콜아웃에 마우스를 올리거나 접혀 있으면 보임 */
+.bn-block:has(> .node-callout > .bn-block-content[data-content-type="callout"]) { position: relative; }
+.bn-block:has(> .node-callout .callout-fold) { padding-right: 36px; }
+.callout-fold {
+  position: absolute; right: 8px; top: 10px; z-index: 2;
+  display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px;
+  background: transparent; color: var(--mantine-color-dimmed); cursor: pointer;
+  opacity: 0; transition: opacity 120ms, background-color 120ms;
+}
+.callout-fold svg { transition: transform 150ms ease-out; }
+.callout-fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.bn-block:hover > .node-callout .callout-fold,
+.callout-fold:focus-visible,
+.callout-fold[aria-expanded="false"] { opacity: 1; }
+.callout-fold:hover { background: var(--mantine-color-default-hover); }
+@media (hover: none) { .callout-fold { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .callout-fold, .callout-fold svg { transition: none; } }
+/* 접힌 콜아웃: 첫 줄만 남기고 나머지 줄과 그 하위 블록을 숨김 */
+.bn-block:has(> .node-callout .callout-fold[aria-expanded="false"]) > .bn-block-group > .bn-block-outer:not(:first-child) { display: none; }
+/* 첫 줄이 하위 블록을 가졌으면 그것도 숨김 */
+.bn-block:has(> .node-callout .callout-fold[aria-expanded="false"]) > .bn-block-group > .bn-block-outer:first-child > .bn-block > .bn-block-group { display: none; }
+
 .callout-icon {
   font-size: 1.25em;
   line-height: 1.5;
@@ -2301,3 +2324,4 @@ html[data-pointer-block-drag] .bn-side-menu {
 [style*="--bn-ui-base-z-index"]:has(.bn-menu-dropdown) {
   z-index: 200 !important;
 }
+

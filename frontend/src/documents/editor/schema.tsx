@@ -54,6 +54,7 @@ export const createCalloutBlock = createReactBlockSpec(
   {
     render: ({ block, editor }) => (
       <CalloutBlockView
+        blockId={block.id}
         icon={block.props.icon}
         color={block.props.backgroundColor}
         editable={editor.isEditable}
