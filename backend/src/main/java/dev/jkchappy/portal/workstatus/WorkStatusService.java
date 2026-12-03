@@ -8,6 +8,7 @@ import dev.jkchappy.portal.member.MemberService;
 import dev.jkchappy.portal.member.Member;
 import dev.jkchappy.portal.workstatus.dto.WorkStatusRequest;
 import dev.jkchappy.portal.workstatus.dto.WorkStatusResponse;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.List;
@@ -47,7 +48,16 @@ public class WorkStatusService {
     validator.validate(request);
     requireCanManage(currentUserId, request.memberId());
     Member target = getActiveTarget(request.memberId());
-    rejectConflicting(request, null);
+    List<WorkStatus> overlapping = findOverlapping(request, null);
+    List<WorkStatus> mergeable = mergeableLeaves(request, overlapping);
+    rejectConflicting(request, overlapping, mergeable);
+    if (!mergeable.isEmpty()) {
+      // 겹치는 연차가 있으면 새로 만들지 않고 기존 연차를 합친 기간으로 늘림
+      WorkStatus kept = mergeable.get(0);
+      mergeInto(kept, request, mergeable);
+      publishChanged(WorkStatusAction.UPDATED, kept, target.getName(), currentUserId);
+      return WorkStatusResponse.from(kept, target.getName());
+    }
     WorkStatus saved = workStatusRepository.save(WorkStatus.create(request.memberId(), request.type(),
       request.startDate(), request.endDate(), request.halfDayPeriod(), request.startTime(),
       request.endTime(), request.place(), request.content(), currentUserId));
@@ -64,7 +74,15 @@ public class WorkStatusService {
     requireCanManage(currentUserId, request.memberId());
     validator.validate(request);
     Member target = getActiveTarget(request.memberId());
-    rejectConflicting(request, id);
+    List<WorkStatus> overlapping = findOverlapping(request, id);
+    List<WorkStatus> mergeable = mergeableLeaves(request, overlapping);
+    rejectConflicting(request, overlapping, mergeable);
+    keepOtherDays(ws, request, currentUserId);
+    if (!mergeable.isEmpty()) {
+      mergeInto(ws, request, mergeable);
+      publishChanged(WorkStatusAction.UPDATED, ws, target.getName(), currentUserId);
+      return WorkStatusResponse.from(ws, target.getName());
+    }
     ws.change(request.memberId(), request.type(), request.startDate(), request.endDate(),
       request.halfDayPeriod(), request.startTime(), request.endTime(), request.place(),
       request.content());
@@ -103,9 +121,9 @@ public class WorkStatusService {
 
   // 같은 날짜에 함께 둘 수 없는 근무 상황이면 거부 (기준은 WorkStatusConflict)
   // 예전에는 같은 날 연차를 두 번 넣으면 연차 표 사용 일수가 두 번 빠져 잔여가 음수로 보였음
-  private void rejectConflicting(WorkStatusRequest request, Long excludeId) {
-    workStatusRepository.findMemberOverlapping(request.memberId(), request.startDate(), request.endDate()).stream()
-      .filter(existing -> !existing.getId().equals(excludeId))
+  private void rejectConflicting(WorkStatusRequest request, List<WorkStatus> overlapping, List<WorkStatus> mergeable) {
+    overlapping.stream()
+      .filter(existing -> !mergeable.contains(existing))
       .filter(existing -> WorkStatusConflict.conflicts(request.type(), request.halfDayPeriod(),
         existing.getType(), existing.getHalfDayPeriod()))
       .findFirst()
@@ -114,6 +132,60 @@ public class WorkStatusService {
         throw new BusinessException(ErrorCode.WORK_STATUS_DUPLICATED, "같은 날짜에 이미 " + label
           + WorkStatusConflict.subjectParticle(label) + " 등록되어 있습니다.");
       });
+  }
+
+  // 여러 날짜 항목 중 하루만 다른 종류로 바꾸면 (예: 3일 연차 중 하루를 반차로) 나머지 날짜는 원래대로 남김
+  // 예전에는 기간 전체가 바꾼 하루로 줄어 나머지 날짜 연차가 사라졌음
+  private void keepOtherDays(WorkStatus ws, WorkStatusRequest request, Long currentUserId) {
+    LocalDate day = request.startDate();
+    boolean split = ws.getType() != request.type()
+      && ws.getStartDate().isBefore(ws.getEndDate())
+      && day.equals(request.endDate())
+      && !day.isBefore(ws.getStartDate()) && !day.isAfter(ws.getEndDate());
+    if (!split) return;
+    if (ws.getStartDate().isBefore(day)) {
+      workStatusRepository.save(copyOf(ws, ws.getStartDate(), day.minusDays(1), currentUserId));
+    }
+    if (ws.getEndDate().isAfter(day)) {
+      workStatusRepository.save(copyOf(ws, day.plusDays(1), ws.getEndDate(), currentUserId));
+    }
+  }
+
+  private static WorkStatus copyOf(WorkStatus ws, LocalDate start, LocalDate end, Long currentUserId) {
+    return WorkStatus.create(ws.getMemberId(), ws.getType(), start, end, ws.getHalfDayPeriod(), ws.getStartTime(),
+      ws.getEndTime(), ws.getPlace(), ws.getContent(), currentUserId);
+  }
+
+  // 연차를 넣을 때 막지 않고 합칠 항목 (합친 날은 한 번만 표시·차감)
+  // 날짜가 겹치는 연차, 그리고 연차 기간 안에 들어오는 반차·반반차·공가는 그 항목을 연차로 고친 것처럼 처리
+  private List<WorkStatus> mergeableLeaves(WorkStatusRequest request, List<WorkStatus> overlapping) {
+    if (request.type() != WorkStatusType.LEAVE) return List.of();
+    return overlapping.stream()
+      .filter(existing -> existing.getType() == WorkStatusType.LEAVE
+        || (existing.getType().isDayOff()
+          && !existing.getStartDate().isBefore(request.startDate())
+          && !existing.getEndDate().isAfter(request.endDate())))
+      .toList();
+  }
+
+  // 같은 팀원이 요청 기간에 이미 가진 근무 상황 (수정 중인 자기 자신은 뺌)
+  private List<WorkStatus> findOverlapping(WorkStatusRequest request, Long excludeId) {
+    return workStatusRepository.findMemberOverlapping(request.memberId(), request.startDate(), request.endDate()).stream()
+      .filter(existing -> !existing.getId().equals(excludeId))
+      .toList();
+  }
+
+  // 요청 기간과 합칠 연차들의 기간을 모두 덮도록 target을 바꾸고, target이 아닌 나머지 연차는 지움
+  private void mergeInto(WorkStatus target, WorkStatusRequest request, List<WorkStatus> others) {
+    LocalDate start = request.startDate();
+    LocalDate end = request.endDate();
+    for (WorkStatus other : others) {
+      if (other.getStartDate().isBefore(start)) start = other.getStartDate();
+      if (other.getEndDate().isAfter(end)) end = other.getEndDate();
+    }
+    workStatusRepository.deleteAll(others.stream().filter(other -> other != target).toList());
+    workStatusRepository.flush();
+    target.change(request.memberId(), WorkStatusType.LEAVE, start, end, null, null, null, null, null);
   }
 
   // 등록 대상 팀원이 없거나 비활성이면 입력 오류

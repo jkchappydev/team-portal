@@ -280,15 +280,84 @@ class WorkStatusServiceTest {
     });
   }
 
-  // 같은 날 연차를 두 번 넣으면 막음 (사용 일수가 두 번 빠져 잔여 연차가 음수로 보이던 문제)
-  @Test
-  void create_sameDayLeaveTwice_throwsConflictAndDoesNotSave() {
-    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
-    existing(entry(5, 1, WorkStatusType.LEAVE));
+  private static WorkStatus leave(long id, int startDay, int endDay) {
+    WorkStatus w = WorkStatus.create(1L, WorkStatusType.LEAVE, LocalDate.of(2026, 11, startDay),
+      LocalDate.of(2026, 11, endDay), null, null, null, null, null, 1L);
+    ReflectionTestUtils.setField(w, "id", id);
+    return w;
+  }
 
-    assertRejected(() -> service().create(leaveFor(1L), 1L), "같은 날짜에 이미 연차가 등록되어 있습니다.");
+  private static WorkStatusRequest leaveRange(int startDay, int endDay) {
+    return new WorkStatusRequest(1L, WorkStatusType.LEAVE, LocalDate.of(2026, 11, startDay),
+      LocalDate.of(2026, 11, endDay), null, null, null, null, null);
+  }
+
+  // 겹치는 연차를 넣으면 막지 않고 기존 연차와 합침 (겹친 날은 한 번만 남아 잔여 연차가 두 번 빠지지 않음)
+  @Test
+  void create_overlappingLeave_mergesIntoExistingWithoutNewRow() {
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    WorkStatus first = leave(5, 3, 5);
+    WorkStatus second = leave(6, 9, 10);
+    existing(first, second);
+
+    WorkStatusResponse response = service().create(leaveRange(5, 9), 1L);
+
+    assertThat(first.getStartDate()).isEqualTo(LocalDate.of(2026, 11, 3));
+    assertThat(first.getEndDate()).isEqualTo(LocalDate.of(2026, 11, 10));
+    assertThat(response.id()).isEqualTo(5L);
+    verify(workStatusRepository).deleteAll(List.of(second));
     verify(workStatusRepository, never()).save(any(WorkStatus.class));
-    verify(events, never()).publishEvent(any(Object.class));
+  }
+
+  // 수정으로 기간을 늘려 다른 연차와 겹치면 그 연차를 흡수
+  @Test
+  void update_overlappingLeave_absorbsOther() {
+    WorkStatus self = leave(3, 2, 2);
+    WorkStatus other = leave(4, 4, 6);
+    when(workStatusRepository.findById(3L)).thenReturn(Optional.of(self));
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    existing(self, other);
+
+    service().update(3L, leaveRange(2, 5), 1L);
+
+    assertThat(self.getEndDate()).isEqualTo(LocalDate.of(2026, 11, 6));
+    verify(workStatusRepository).deleteAll(List.of(other));
+  }
+
+  // 3일 연차 중 가운데 하루를 반차로 바꾸면 앞뒤 날짜 연차는 남음
+  @Test
+  void update_oneDayOfRangeToHalfDay_keepsOtherDays() {
+    WorkStatus self = leave(3, 2, 4);
+    when(workStatusRepository.findById(3L)).thenReturn(Optional.of(self));
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    existing(self);
+    org.mockito.ArgumentCaptor<WorkStatus> saved = org.mockito.ArgumentCaptor.forClass(WorkStatus.class);
+
+    service().update(3L, new WorkStatusRequest(1L, WorkStatusType.HALF_DAY, LocalDate.of(2026, 11, 3),
+      LocalDate.of(2026, 11, 3), HalfDayPeriod.AM, null, null, null, null), 1L);
+
+    assertThat(self.getType()).isEqualTo(WorkStatusType.HALF_DAY);
+    assertThat(self.getStartDate()).isEqualTo(LocalDate.of(2026, 11, 3));
+    verify(workStatusRepository, org.mockito.Mockito.times(2)).save(saved.capture());
+    assertThat(saved.getAllValues()).extracting(WorkStatus::getType, WorkStatus::getStartDate, WorkStatus::getEndDate)
+      .containsExactly(
+        org.assertj.core.groups.Tuple.tuple(WorkStatusType.LEAVE, LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 2)),
+        org.assertj.core.groups.Tuple.tuple(WorkStatusType.LEAVE, LocalDate.of(2026, 11, 4), LocalDate.of(2026, 11, 4)));
+  }
+
+  // 반반차가 있는 날에 연차를 등록하면 막지 않고 그 반반차를 연차로 바꿈
+  @Test
+  void create_leaveOnQuarterDay_turnsItIntoLeave() {
+    when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
+    WorkStatus quarter = halfDay(5, WorkStatusType.QUARTER_DAY, HalfDayPeriod.AM);
+    existing(quarter);
+
+    WorkStatusResponse response = service().create(leaveFor(1L), 1L);
+
+    assertThat(response.id()).isEqualTo(5L);
+    assertThat(quarter.getType()).isEqualTo(WorkStatusType.LEAVE);
+    assertThat(quarter.getHalfDayPeriod()).isNull();
+    verify(workStatusRepository, never()).save(any(WorkStatus.class));
   }
 
   // 반차(오전)가 있는 날 반반차(오전)·기타는? 반반차(오전)는 막고, 기타는 반나절 휴무와 함께 가능
@@ -328,13 +397,15 @@ class WorkStatusServiceTest {
     verify(workStatusRepository).findMemberOverlapping(1L, LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 2));
   }
 
+  // 연차가 아닌 항목을 다른 휴무가 있는 날로 옮기면 막음
   @Test
   void update_intoConflict_throwsConflict() {
-    when(workStatusRepository.findById(3L)).thenReturn(Optional.of(entry(3, 1, WorkStatusType.LEAVE)));
+    when(workStatusRepository.findById(3L)).thenReturn(Optional.of(entry(3, 1, WorkStatusType.OUTSIDE_WORK)));
     when(memberRepository.findForUpdateById(1L)).thenReturn(Optional.of(Member.create("홍길동")));
-    existing(entry(3, 1, WorkStatusType.LEAVE), halfDay(4, WorkStatusType.OFFICIAL_LEAVE, null));
+    existing(entry(3, 1, WorkStatusType.OUTSIDE_WORK), halfDay(4, WorkStatusType.OFFICIAL_LEAVE, null));
 
-    assertRejected(() -> service().update(3L, leaveFor(1L), 1L), "같은 날짜에 이미 공가가 등록되어 있습니다.");
+    assertRejected(() -> service().update(3L, request(WorkStatusType.OTHER, null, "생일반차"), 1L),
+      "같은 날짜에 이미 공가가 등록되어 있습니다.");
     verify(events, never()).publishEvent(any(Object.class));
   }
 }

@@ -88,7 +88,7 @@ function DayList({ days, byDate, holidaysByDate, today, canEdit, onCreate, onEdi
   today: string;
   canEdit: (item: WorkStatusDto) => boolean;
   onCreate: (date: string) => void;
-  onEdit: (item: WorkStatusDto) => void;
+  onEdit: (item: WorkStatusDto, date: string) => void;
 }) {
   const shown = days.filter((day) => day.inMonth);
   return (
@@ -113,7 +113,7 @@ function DayList({ days, byDate, holidaysByDate, today, canEdit, onCreate, onEdi
                 <Text key={holiday.name} c="red" fz="xs" fw={600} lh={1.2}>{holiday.name}</Text>
               ))}
               {byDate.get(day.date)?.map((item) => (
-                <StatusChip key={item.id} item={item} editable={canEdit(item)} onEdit={() => onEdit(item)} mb={0} />
+                <StatusChip key={item.id} item={item} editable={canEdit(item)} onEdit={() => onEdit(item, day.date)} mb={0} />
               ))}
             </Box>
           </Box>
@@ -191,8 +191,10 @@ export function WorkStatusPage() {
     setFormOpen(true);
   };
 
-  const openEdit = (item: WorkStatusDto) => {
+  // 누른 날짜도 함께 넘김 (여러 날짜 항목 중 그날만 반차 등으로 바꿀 때 사용)
+  const openEdit = (item: WorkStatusDto, date: string) => {
     setEditing(item);
+    setDefaultDate(date);
     setFormOpen(true);
   };
 
@@ -329,7 +331,7 @@ export function WorkStatusPage() {
                     </Text>
                   ))}
                   {day.inMonth && byDate.get(day.date)?.map((item) => (
-                    <StatusChip key={item.id} item={item} editable={canEdit(item)} onEdit={() => openEdit(item)} />
+                    <StatusChip key={item.id} item={item} editable={canEdit(item)} onEdit={() => openEdit(item, day.date)} />
                   ))}
                 </Box>
               );

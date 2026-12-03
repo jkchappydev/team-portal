@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Alert, Button, Group, Modal, Select, Stack, Text, TextInput } from "@mantine/core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listMembers } from "../api/members";
-import { createWorkStatus, deleteWorkStatus, updateWorkStatus } from "../api/workStatuses";
+import { createWorkStatus, deleteWorkStatus, listWorkStatuses, updateWorkStatus } from "../api/workStatuses";
 import type { HalfDayPeriod, WorkStatusDto, WorkStatusRequest, WorkStatusType } from "../api/workStatuses";
 import { TYPE_COLORS, TYPE_LABELS, TYPE_ORDER } from "./types";
+import { leaveChain } from "./leaveChain";
 import { DEFAULT_END_TIME, DEFAULT_START_TIME, buildTimeOptions } from "./timeOptions";
 
 // 종류별 입력 규칙 (백엔드 WorkStatusValidator와 동일)
@@ -17,11 +18,28 @@ export interface WorkStatusFormProps {
   onClose: () => void;
   // 수정 대상 (없으면 신규 등록)
   editing: WorkStatusDto | null;
-  // 신규 등록 시 기본 날짜
+  // 신규 등록 시 기본 날짜, 수정 시 누른 날짜
   defaultDate: string;
   currentUserId: number | null;
   // 관리자·개발자만 다른 팀원 근무 상황 등록 (팀원은 본인만)
   canManageOthers: boolean;
+}
+
+// 수정 중인 항목 앞뒤 달 (이어진 연차가 달을 넘어가도 찾도록)
+function monthsAround(item: WorkStatusDto | null): { year: number; month: number }[] {
+  if (!item) return [];
+  const keys = new Set<string>();
+  for (const date of [item.startDate, item.endDate]) {
+    const [y, m] = date.split("-").map(Number);
+    for (const offset of [-1, 0, 1]) {
+      const d = new Date(Date.UTC(y, m - 1 + offset, 1));
+      keys.add(`${d.getUTCFullYear()}-${d.getUTCMonth() + 1}`);
+    }
+  }
+  return [...keys].map((key) => {
+    const [year, month] = key.split("-").map(Number);
+    return { year, month };
+  });
 }
 
 function toTimeInput(value: string | null): string {
@@ -62,6 +80,16 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  // 여러 날짜 항목을 하루짜리 종류로 바꾸면 누른 날짜만 바꿈 (나머지 날짜는 서버에서 원래대로 남김)
+  const changeType = (next: WorkStatusType) => {
+    setType(next);
+    if (editing && editing.startDate !== editing.endDate && !RANGE_TYPES.includes(next)
+      && defaultDate >= editing.startDate && defaultDate <= editing.endDate) {
+      setStartDate(defaultDate);
+      setEndDate(defaultDate);
+    }
+  };
+
   const isRange = RANGE_TYPES.includes(type) && !(type === "OFFICIAL_LEAVE" && teamPart !== "DAY");
   const showTimes = TIME_TYPES.includes(type);
   const showPlace = PLACE_TYPES.includes(type);
@@ -78,8 +106,18 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
     onSuccess: onDone,
     onError,
   });
+  // 따로 등록했지만 날짜가 이어지는 같은 팀원의 연차 (삭제할 때 함께 지울지 고름)
+  const monthQueries = useQueries({
+    queries: monthsAround(editing).map(({ year, month }) => ({
+      queryKey: ["workStatuses", year, month],
+      queryFn: () => listWorkStatuses(year, month),
+    })),
+  });
+  const chain = editing ? leaveChain(editing, monthQueries.flatMap((q) => q.data ?? [])) : [];
   const remove = useMutation({
-    mutationFn: () => deleteWorkStatus(editing!.id),
+    mutationFn: async (ids: number[]) => {
+      for (const id of ids) await deleteWorkStatus(id);
+    },
     onSuccess: onDone,
     onError,
   });
@@ -124,7 +162,7 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
               px={0}
               color={TYPE_COLORS[t]}
               variant={type === t ? "filled" : "light"}
-              onClick={() => setType(t)}
+              onClick={() => changeType(t)}
             >
               {TYPE_LABELS[t]}
             </Button>
@@ -164,7 +202,12 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
           onChange={(v) => {
             if (!v) return;
             setTeamPart(v as "DAY" | HalfDayPeriod);
-            if (v !== "DAY") setEndDate(startDate);
+            if (v === "DAY") return;
+            // 여러 날짜 항목을 공가 반나절로 바꾸면 누른 날짜만 바꿈
+            const day = editing && editing.startDate !== editing.endDate
+              && defaultDate >= editing.startDate && defaultDate <= editing.endDate ? defaultDate : startDate;
+            setStartDate(day);
+            setEndDate(day);
           }}
           allowDeselect={false}
         />
@@ -203,8 +246,21 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
       {confirmDelete && (
         <Alert color="red" title="이 근무 상황을 삭제할까요?">
           <Text size="sm" mb="xs">삭제하면 되돌릴 수 없습니다.</Text>
+          {chain.length > 1 && (
+            <Text size="sm" mb="xs">
+              {chain[0].startDate} ~ {chain[chain.length - 1].endDate}에 이어진 연차가 {chain.length}건 있습니다.
+            </Text>
+          )}
           <Group gap="xs">
-            <Button size="xs" color="red" loading={remove.isPending} onClick={() => remove.mutate()}>삭제 확인</Button>
+            {chain.length > 1 && (
+              <Button size="xs" color="red" loading={remove.isPending} onClick={() => remove.mutate(chain.map((i) => i.id))}>
+                이어진 연차 {chain.length}건 모두 삭제
+              </Button>
+            )}
+            <Button size="xs" color="red" variant={chain.length > 1 ? "outline" : "filled"} loading={remove.isPending}
+              onClick={() => remove.mutate([editing!.id])}>
+              {chain.length > 1 ? "이 연차만 삭제" : "삭제 확인"}
+            </Button>
             <Button size="xs" variant="default" onClick={() => setConfirmDelete(false)}>아니오</Button>
           </Group>
         </Alert>
