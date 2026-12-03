@@ -165,24 +165,22 @@ class WeeklyReportServiceTest {
   }
 
   @Test
-  void findTeam_keepsFormerMembersOnlyInWeeksTheyWrote_andMarksTheirState() {
+  void findTeam_showsDeletedMembersUntilTheWeekTheyLeft_andInactiveOnlyWhenTheyWrote() {
     Long left = memberRepository.save(Member.create("퇴사자")).getId();
     Long paused = memberRepository.save(Member.create("휴직자")).getId();
-    Long leftWithoutReport = memberRepository.save(Member.create("조용한 퇴사자")).getId();
-    service.save(left, WEEK.minusWeeks(1), new WeeklyReportRequest(List.of(item("인수인계", 100)), List.of(), null, true));
     service.save(paused, WEEK.minusWeeks(1), new WeeklyReportRequest(List.of(item("자료 정리", 50)), List.of(), null, false));
-    memberRepository.findById(left).orElseThrow().markDeleted(WEEK.minusDays(1));
-    memberRepository.findById(leftWithoutReport).orElseThrow().markDeleted(WEEK.minusDays(1));
+    // 퇴사 처리한 날: 이번 주 일요일 (그 주 월~일에 속함)
+    memberRepository.findById(left).orElseThrow().markDeleted(WEEK.plusDays(6));
     memberRepository.findById(paused).orElseThrow().deactivate();
     memberRepository.flush();
 
-    // 쓴 주에는 퇴사·비활성 표시와 함께 남음
-    TeamWeeklyReport lastWeek = service.findTeam(WEEK.minusWeeks(1));
-    assertThat(lastWeek.members()).extracting(m -> m.name() + ":" + m.memberState() + ":" + m.status())
-      .contains("퇴사자:DELETED:SUBMITTED", "휴직자:INACTIVE:DRAFT", "나:ACTIVE:NONE")
-      .noneMatch(s -> s.startsWith("조용한 퇴사자"));
-    // 쓰지 않은 주에는 미제출로 잡지 않음
-    assertThat(service.findTeam(WEEK).members()).extracting(TeamWeeklyReport.MemberReport::name)
+    // 퇴사한 주와 그 전 주에는 쓰지 않았어도 일반 팀원처럼 미제출로 나옴
+    assertThat(service.findTeam(WEEK).members()).extracting(m -> m.name() + ":" + m.memberState() + ":" + m.status())
+      .containsExactlyInAnyOrder("나:ACTIVE:NONE", "동료:ACTIVE:NONE", "퇴사자:DELETED:NONE");
+    assertThat(service.findTeam(WEEK.minusWeeks(1)).members()).extracting(TeamWeeklyReport.MemberReport::name)
+      .containsExactlyInAnyOrder("나", "동료", "퇴사자", "휴직자");
+    // 다음 주부터는 나오지 않음
+    assertThat(service.findTeam(WEEK.plusWeeks(1)).members()).extracting(TeamWeeklyReport.MemberReport::name)
       .containsExactlyInAnyOrder("나", "동료");
   }
 

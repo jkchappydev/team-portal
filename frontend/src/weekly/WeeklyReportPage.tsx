@@ -186,15 +186,12 @@ export function WeeklyReportPage() {
                         <Group gap={6} wrap="nowrap" style={{ whiteSpace: "nowrap" }}>
                           <Text size="sm" fw={600}>{m.name}</Text>
                           {m.jobRank && <Text size="xs" c="dimmed">{JOB_RANKS.find((r) => r.value === m.jobRank)?.label}</Text>}
-                          {m.memberState !== "ACTIVE" && (
-                            <Badge size="sm" radius="sm" variant="light" color="gray" fw={500} style={{ textTransform: "none" }}>
-                              {m.memberState === "DELETED" ? "퇴사" : "비활성"}
-                            </Badge>
-                          )}
                         </Group>
                         {m.status !== "SUBMITTED" && (
-                          <ReminderBadge member={m} week={week} selfId={user?.id} canSend={!!user?.admin && m.memberState === "ACTIVE" && (m.memberId !== user.id || !!user.developer)
-                            && week <= currentWeek()} />
+                          // 알림은 재직 팀원에게만 (퇴사자는 퇴사한 주까지 표시만)
+                          <ReminderBadge member={m} week={week} selfId={user?.id}
+                            canSend={!!user?.admin && m.memberState === "ACTIVE" && (m.memberId !== user.id || !!user.developer)
+                              && week <= currentWeek()} />
                         )}
                       </Group>
                       {work && <Text size="xs" c="dimmed">{work}</Text>}

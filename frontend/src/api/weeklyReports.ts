@@ -46,7 +46,7 @@ export interface MemberWeeklyReport {
   memberId: number;
   name: string;
   jobRank: JobRank | null;
-  // ACTIVE: 재직 · INACTIVE: 비활성 · DELETED: 퇴사 (퇴사·비활성 팀원은 그 주에 쓴 보고가 있을 때만 포함)
+  // ACTIVE: 재직 · INACTIVE: 비활성 · DELETED: 퇴사 (재직 팀원에게만 알림 보내기, 퇴사자는 퇴사한 주까지만 포함)
   memberState: "ACTIVE" | "INACTIVE" | "DELETED";
   status: WeeklyReportStatus;
   submittedAt: string | null;

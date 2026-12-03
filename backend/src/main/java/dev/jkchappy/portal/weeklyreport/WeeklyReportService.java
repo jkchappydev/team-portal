@@ -135,16 +135,11 @@ public class WeeklyReportService {
   public TeamWeeklyReport findTeam(LocalDate weekStart) {
     requireMonday(weekStart);
     Map<Long, Report> current = reportsOfWeek(weekStart);
-    // 활성 팀원 전체 + 그 주에 쓴 보고가 있는 퇴사·비활성 팀원 (기록은 남기고, 쓰지 않은 주에는 미제출로 잡지 않음)
-    List<Member> working = memberRepository.findByDeletedOnIsNullOrderByNameAsc().stream().filter(Member::isActive).toList();
-    Set<Long> workingIds = new HashSet<>();
-    working.forEach(m -> workingIds.add(m.getId()));
-    List<Long> formerIds = current.keySet().stream().filter(id -> !workingIds.contains(id)).toList();
-    List<Member> all = new ArrayList<>(working);
-    if (!formerIds.isEmpty()) {
-      all.addAll(memberRepository.findAllById(formerIds));
-    }
-    List<Member> members = MemberOrder.sorted(all);
+    // 재직 팀원 + 퇴사 처리한 날이 속한 주(월~일)까지의 퇴사자 + 그 주에 쓴 보고가 있는 비활성 팀원
+    // (월요일 기준이라 deletedOn >= 그 주 월요일이면 퇴사한 주이거나 그 전 주)
+    List<Member> members = MemberOrder.sorted(memberRepository.findNotDeletedBefore(weekStart).stream()
+      .filter(m -> m.isActive() || m.isDeleted() || current.containsKey(m.getId()))
+      .toList());
     Map<Long, Report> previous = reportsOfWeek(weekStart.minusWeeks(1));
     List<Long> ids = new ArrayList<>();
     current.values().forEach(r -> ids.add(r.id()));
