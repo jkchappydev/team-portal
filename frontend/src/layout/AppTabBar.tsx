@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DragEvent, ReactElement } from "react";
 import { ActionIcon, Menu, Tooltip } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
@@ -40,6 +40,35 @@ function readStored(): string | null {
   }
 }
 
+// 탭 이름 글자: 탭 폭보다 길어 "…"로 잘렸을 때만 마우스를 올리면 전체 이름을 툴팁으로 보여 줌
+// (잘렸는지는 마우스를 올린 순간 재서 정하므로 툴팁 열림을 직접 제어)
+function TabLabel({ text }: { text: string }) {
+  const [opened, setOpened] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clear = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => clear, []);
+  return (
+    <Tooltip label={text} opened={opened} position="bottom" withArrow>
+      <span className="app-tab-title"
+        onMouseEnter={(event) => {
+          const el = event.currentTarget;
+          if (el.scrollWidth <= el.clientWidth) return;
+          clear();
+          timer.current = setTimeout(() => setOpened(true), 400);
+        }}
+        onMouseLeave={() => {
+          clear();
+          setOpened(false);
+        }}>
+        {text}
+      </span>
+    </Tooltip>
+  );
+}
+
 // 탭 이름: 메뉴 화면은 정해진 이름, 페이지·프로젝트는 이미 불러온 제목을 같이 씀 (같은 조회 키라 추가 요청이 거의 없음)
 function TabTitle({ path }: { path: string }) {
   const target = tabTarget(path);
@@ -57,7 +86,7 @@ function TabTitle({ path }: { path: string }) {
     return (
       <>
         {Icon && <span className="app-tab-icon"><Icon /></span>}
-        <span className="app-tab-title">{target.title}</span>
+        <TabLabel text={target.title} />
       </>
     );
   }
@@ -68,7 +97,7 @@ function TabTitle({ path }: { path: string }) {
         <span className="app-tab-icon">
           <PageIcon icon={doc?.icon} project={doc?.home} fallback={doc?.kind === "FILE" ? "file" : undefined} />
         </span>
-        <span className="app-tab-title">{title}</span>
+        <TabLabel text={title} />
       </>
     );
   }
@@ -77,11 +106,11 @@ function TabTitle({ path }: { path: string }) {
     return (
       <>
         <span className="app-tab-icon"><PageIcon icon={space?.icon} project /></span>
-        <span className="app-tab-title">{space?.name ?? "프로젝트"}</span>
+        <TabLabel text={space?.name ?? "프로젝트"} />
       </>
     );
   }
-  return <span className="app-tab-title">페이지</span>;
+  return <TabLabel text="페이지" />;
 }
 
 // 노션 데스크톱 앱처럼 위쪽 줄 아래에 탭 막대: 탭을 눌러 오가고, × 또는 가운데 클릭으로 닫고, + 로 새 탭, 끌어서 순서 변경
