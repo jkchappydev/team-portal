@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { markAllWeeklyReportRemindersRead, markWeeklyReportReminderRead } from "../api/notifications";
 import type { WeeklyReportReminderDto } from "../api/notifications";
-import { weekRange, weekTitle } from "../weekly/week";
+import { weekRange } from "../weekly/week";
 import { formatRelative } from "./updateFormat";
 import { WEEKLY_REPORT_REMINDERS_KEY } from "./useMarkDocumentRead";
 
@@ -36,7 +36,8 @@ export function WeeklyReportReminders({ items, onNavigate }: { items: WeeklyRepo
               navigate(`/weekly-report/write?week=${reminder.weekStart}`);
             }}
           >
-            <Text size="sm" truncate>{weekTitle(reminder.weekStart)} 주간업무를 작성해 주세요</Text>
+            {/* 두 달에 걸친 주는 주차 이름이 길어 잘리므로, 어느 주인지는 아래 줄의 날짜 범위로 표시 */}
+            <Text size="sm" truncate>주간업무를 작성해 주세요</Text>
             <Text size="xs" c="dimmed" truncate>
               {weekRange(reminder.weekStart, false)} · {reminder.senderName || "알 수 없음"} · {formatRelative(reminder.createdAt)}
             </Text>

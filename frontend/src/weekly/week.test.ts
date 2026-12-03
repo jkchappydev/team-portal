@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addWeeks, currentWeek, weekFromParam, weekRange, weekTitle } from "./week";
+import { addWeeks, currentWeek, weekFromParam, weekOfMonth, weekRange, weekTitle } from "./week";
 
 describe("주간보고 주 계산", () => {
   it("이번 주 월요일 (토요일은 지난 주, 일요일은 다가오는 주)", () => {
@@ -14,16 +14,30 @@ describe("주간보고 주 계산", () => {
     for (const bad of [null, "2026-11-24", "abc", "2026-02-30"]) expect(weekFromParam(bad, now)).toBe("2026-11-30");
   });
 
-  it("주 이름과 기간 (목요일이 속한 달 기준)", () => {
-    expect(weekTitle("2026-11-30")).toBe("12월 1주차");
-    expect(weekTitle("2026-12-28")).toBe("12월 5주차");
-    // 연도도 목요일 기준: 12.28–1.1 주는 2026년, 그다음 주는 2027년
-    expect(weekTitle("2026-12-28", true)).toBe("2026년 12월 5주차");
-    expect(weekTitle("2027-01-04", true)).toBe("2027년 1월 1주차");
-    // 목요일이 새해면 새해 1월 1주차
-    expect(weekTitle("2029-12-31", true)).toBe("2030년 1월 1주차");
+  it("주 이름은 근무 상황표와 같은 달력 기준이고, 두 달에 걸친 주는 두 주차를 함께 표시한다", () => {
+    expect(weekTitle("2026-12-07")).toBe("12월 2주차");
+    expect(weekTitle("2026-11-30")).toBe("11월 5주차 · 12월 1주차");
+    expect(weekTitle("2026-11-30", true)).toBe("2026년 11월 5주차 · 12월 1주차");
+    // 해가 바뀌는 주는 뒤쪽에도 연도
+    expect(weekTitle("2026-12-28", true)).toBe("2026년 12월 5주차 · 2027년 1월 1주차");
+    // 1월 1일(금)이 있는 주가 1주라 그다음 주는 2주차
+    expect(weekTitle("2027-01-04", true)).toBe("2027년 1월 2주차");
+    // 1일이 토요일이면 그 주말은 1주로 묶이고 평일이 시작되는 주가 1주
+    expect(weekTitle("2027-05-03")).toBe("5월 1주차");
     expect(weekRange("2026-11-30")).toBe("11.30(월) – 12.4(금)");
     expect(weekRange("2026-11-30", false)).toBe("11.30 – 12.4");
     expect(addWeeks("2026-11-30", -1)).toBe("2026-11-23");
+  });
+
+  it("월 주차는 연차 표(LeaveWeek)와 같다", () => {
+    // 2026-11: 1일 일요일 → 2일(월)이 있는 주가 1주
+    expect(weekOfMonth(new Date(2026, 10, 2))).toBe(1);
+    expect(weekOfMonth(new Date(2026, 10, 30))).toBe(5);
+    // 2026-12: 1일 화요일
+    expect(weekOfMonth(new Date(2026, 11, 4))).toBe(1);
+    expect(weekOfMonth(new Date(2026, 11, 31))).toBe(5);
+    // 2027-05: 1일 토요일 → 1·2일 주말은 1주로
+    expect(weekOfMonth(new Date(2027, 4, 1))).toBe(1);
+    expect(weekOfMonth(new Date(2027, 4, 3))).toBe(1);
   });
 });

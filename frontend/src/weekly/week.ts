@@ -26,12 +26,25 @@ export function addWeeks(week: string, count: number): string {
   return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + count * 7));
 }
 
-// "12월 1주차", withYear면 "2026년 12월 1주차" (그 주 목요일이 속한 연·월 기준, 연말·연초와 월말·월초에 걸친 주도 한 달로 셈)
+// 날짜가 속한 달의 주차 (근무 상황표 연차 표·백엔드 LeaveWeek.weekOfMonth와 같은 계산: 일요일 시작, 그 달 평일이 처음 나오는 주가 1주)
+export function weekOfMonth(date: Date): number {
+  const firstWeekday = new Date(date.getFullYear(), date.getMonth(), 1);
+  while (firstWeekday.getDay() === 0 || firstWeekday.getDay() === 6) firstWeekday.setDate(firstWeekday.getDate() + 1);
+  const firstSunday = new Date(firstWeekday.getFullYear(), firstWeekday.getMonth(), firstWeekday.getDate() - firstWeekday.getDay());
+  const sunday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay());
+  // 서머타임이 없어도 날짜 차이는 반올림해 주 수로 셈
+  const weeks = Math.round((sunday.getTime() - firstSunday.getTime()) / (7 * 86_400_000)) + 1;
+  return Math.max(1, weeks);
+}
+
+// 주 이름 (근무 상황표와 같은 달력 기준). 월~금이 두 달에 걸치면 두 주차를 함께 표시
+// "12월 2주차" · "11월 5주차 · 12월 1주차", withYear면 "2026년 11월 5주차 · 12월 1주차", 해가 바뀌면 뒤쪽에도 연도
 export function weekTitle(week: string, withYear = false): string {
-  const d = parse(week);
-  const thursday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3);
-  const title = `${thursday.getMonth() + 1}월 ${Math.ceil(thursday.getDate() / 7)}주차`;
-  return withYear ? `${thursday.getFullYear()}년 ${title}` : title;
+  const monday = parse(week);
+  const friday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 4);
+  const name = (d: Date, year: boolean) => `${year ? `${d.getFullYear()}년 ` : ""}${d.getMonth() + 1}월 ${weekOfMonth(d)}주차`;
+  if (monday.getMonth() === friday.getMonth()) return name(monday, withYear);
+  return `${name(monday, withYear)} · ${name(friday, withYear && friday.getFullYear() !== monday.getFullYear())}`;
 }
 
 // "11.30(월) – 12.4(금)"

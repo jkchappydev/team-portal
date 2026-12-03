@@ -263,7 +263,7 @@ describe("DocumentUpdatesBell", () => {
     expect(await screen.findByText("주간업무 작성 요청")).toBeTruthy();
     expect(screen.getByText("11.30 – 12.4 · 팀장 · 3분 전")).toBeTruthy();
 
-    fireEvent.click(screen.getByText("12월 1주차 주간업무를 작성해 주세요"));
+    fireEvent.click(screen.getByText("주간업무를 작성해 주세요"));
     expect(await screen.findByText("내 보고 작성 ?week=2026-11-30")).toBeTruthy();
     expect(vi.mocked(markWeeklyReportReminderRead).mock.calls[0][0]).toBe(7);
   });

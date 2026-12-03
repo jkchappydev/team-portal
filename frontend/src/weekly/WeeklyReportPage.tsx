@@ -127,10 +127,13 @@ export function WeeklyReportPage() {
       <Group justify="space-between" wrap="wrap" gap="sm">
         <Group gap="sm" wrap="wrap">
           <Title order={1} fz={24} fw={700}>주간업무 모아보기</Title>
-          <Group gap={6}>
+          {/* 화살표는 양 끝에 두고, 좁은 화면에서는 가운데 주 이름과 날짜만 줄바꿈 */}
+          <Group gap={6} wrap="nowrap">
             <ActionIcon variant="default" size={32} aria-label="지난주" onClick={() => goWeek(addWeeks(week, -1))}><ChevronIcon left /></ActionIcon>
-            <Text fw={600}>{weekTitle(week, true)}</Text>
-            <Text size="sm" c="dimmed">{weekRange(week, false)}</Text>
+            <Group gap={6} wrap="wrap" style={{ rowGap: 0, minWidth: 0 }}>
+              <Text fw={600}>{weekTitle(week, true)}</Text>
+              <Text size="sm" c="dimmed">{weekRange(week, false)}</Text>
+            </Group>
             <ActionIcon variant="default" size={32} aria-label="다음 주" onClick={() => goWeek(addWeeks(week, 1))}><ChevronIcon /></ActionIcon>
           </Group>
         </Group>
