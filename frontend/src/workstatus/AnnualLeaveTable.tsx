@@ -20,8 +20,12 @@ const BORDER = "1px solid var(--mantine-color-default-border)";
 const EVEN_MONTH_BG = "var(--mantine-color-default-hover)";
 
 // 가로 스크롤 없이 화면 폭에 맞추도록 고정 레이아웃 + 작은 글자
+// 테두리는 네 변을 따로 지정 (이번 주 칸이 한 변만 빨간 선으로 바꿨다 되돌릴 때 border 단축 속성과 섞이면 React가 경고하고 선이 꼬일 수 있음)
 const cell: CSSProperties = {
-  border: BORDER,
+  borderTop: BORDER,
+  borderRight: BORDER,
+  borderBottom: BORDER,
+  borderLeft: BORDER,
   padding: "3px 0",
   fontSize: 11,
   textAlign: "center",

@@ -9,7 +9,7 @@ import { Panel } from "./Panel";
 
 const tagStyle = { flexShrink: 0, textTransform: "none" } as const;
 
-// 메인 "이번 주 주간보고": 내 보고 상태와 팀 전체의 이번 주 한 일(프로젝트별)
+// 메인 "이번 주 주간업무": 내 상태와 팀 전체의 이번 주 한 일(프로젝트별)
 export function WeeklyReportPanel() {
   const week = currentWeek();
   const { user } = useCurrentUser();
@@ -25,8 +25,10 @@ export function WeeklyReportPanel() {
       items: members.flatMap((m) => m.done.filter((d) => d.spaceId === g.id).map((d) => ({ who: m.name, item: d }))),
     }))
     .filter((g) => g.items.length > 0);
-  const myStatus = !mine || mine.status === "NONE" ? "아직 쓰지 않음"
-    : mine.status === "DRAFT" ? "작성 중" : `저장함 · ${formatStamp(mine.submittedAt!)}`;
+  // 내 상태: 미작성(빨강) · 작성 중(회색, 예전 임시 저장분) · 작성 완료(초록, 저장 시각)
+  const myBadge = !mine || mine.status === "NONE" ? { label: "미작성", color: "red" }
+    : mine.status === "DRAFT" ? { label: "작성 중", color: "gray" } : { label: "작성 완료", color: "green" };
+  const submitted = mine?.status === "SUBMITTED";
 
   return (
     <Panel title="이번 주 주간업무" action={
@@ -37,10 +39,13 @@ export function WeeklyReportPanel() {
     }>
       {team.isError && <Text size="sm" c="red">주간업무를 불러오지 못했습니다.</Text>}
       <Group gap={10} wrap="nowrap" py={8} pl={12} pr={8} style={{ borderRadius: 8 }} bg="var(--mantine-color-default-hover)">
-        <Text size="sm" c="dimmed">내 주간업무</Text>
-        <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }} truncate>{myStatus}</Text>
-        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default" size="xs">
-          {mine?.status === "SUBMITTED" ? "보기" : "작성하기"}
+        <Text size="sm" c="dimmed" style={{ flexShrink: 0 }}>내 주간업무</Text>
+        <Group gap={8} wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+          <Badge variant="light" radius="sm" color={myBadge.color} style={tagStyle}>{myBadge.label}</Badge>
+          {submitted && <Text size="sm" c="dimmed" truncate>{formatStamp(mine.submittedAt!)}</Text>}
+        </Group>
+        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant={submitted ? "default" : "filled"} size="xs">
+          {submitted ? "수정하기" : "작성하기"}
         </Button>
       </Group>
       {groups.length === 0 ? (

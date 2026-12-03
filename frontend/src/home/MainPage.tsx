@@ -1,4 +1,4 @@
-import { Anchor, Badge, Box, Grid, Group, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Anchor, Box, Grid, Group, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { listNewCs } from "../api/cs";
@@ -110,7 +110,6 @@ function WeekStatuses() {
               }}>
               <Group gap={6} mb={6} wrap="nowrap">
                 <Text size="sm" fw={600} c={holiday ? "red" : undefined}>{weekDayLabel(day)}</Text>
-                {isToday && <Badge size="xs" variant="light">오늘</Badge>}
               </Group>
               {holiday && <Text size="xs" c="red" mb={4}>{holiday}</Text>}
               <Stack gap={4}>

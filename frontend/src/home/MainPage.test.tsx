@@ -13,6 +13,7 @@ import { listRecentChanges, listUnreadChanges } from "../api/notifications";
 import { getTeamWeeklyReport } from "../api/weeklyReports";
 import type { MemberWeeklyReport } from "../api/weeklyReports";
 import { readHighlightIds } from "../documents/changeHighlight";
+import { formatStamp } from "../weekly/week";
 import { MainPage } from "./MainPage";
 import { thisWeekDays } from "./thisWeek";
 
@@ -183,6 +184,26 @@ describe("MainPage", () => {
     expect(within(panel).getByText("편집기 수정")).toBeTruthy();
     expect(within(panel).getByText("진행")).toBeTruthy();
     expect(within(panel).getByText("80%")).toBeTruthy();
+  });
+
+  it("이번 주 주간업무의 내 상태는 미작성이면 빨간 배지와 작성하기, 저장했으면 작성 완료·시각과 수정하기를 보여준다", async () => {
+    const member = (memberId: number, extra: Partial<MemberWeeklyReport>): MemberWeeklyReport => ({
+      memberId, name: "나", jobRank: null, memberState: "ACTIVE", status: "NONE", submittedAt: null, done: [], plan: [], issue: null,
+      previousPlanCount: 0, previousPlanDone: 0, remindedAt: null, remindedToday: false, ...extra });
+    vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [member(1, {})] });
+    renderPage();
+    let panel = screen.getByRole("region", { name: "이번 주 주간업무" });
+    expect(await within(panel).findByText("미작성")).toBeTruthy();
+    expect(within(panel).getByRole("link", { name: "작성하기" })).toBeTruthy();
+    cleanup();
+
+    vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [
+      member(1, { status: "SUBMITTED", submittedAt: "2026-12-03T06:50:00Z" })] });
+    renderPage();
+    panel = screen.getByRole("region", { name: "이번 주 주간업무" });
+    expect(await within(panel).findByText("작성 완료")).toBeTruthy();
+    expect(within(panel).getByText(formatStamp("2026-12-03T06:50:00Z"))).toBeTruthy();
+    expect(within(panel).getByRole("link", { name: "수정하기" })).toBeTruthy();
   });
 
   it("모니터링은 서버마다 한 줄에 CPU·메모리·디스크 사용률 막대를 보여주고, 코어 수·용량은 마우스를 올리면 보인다", async () => {
