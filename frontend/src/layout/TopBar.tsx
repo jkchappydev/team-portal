@@ -71,7 +71,8 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
         <Menu position="bottom-end" width={160}>
           <Menu.Target>
             <UnstyledButton className="top-user" aria-label="내 정보">
-              <Text size="sm" truncate style={{ position: "relative", top: 1 }}>{user.name}</Text>
+              {/* 줄 높이를 정수로 두어 이름이 소수점 위치에 놓이지 않게 함 (브라우저마다 반올림이 달라 1px씩 어긋나던 문제) */}
+              <Text size="sm" truncate lh="20px">{user.name}</Text>
               {user.jobRank && <RankBadge rank={user.jobRank} style={{ cursor: "pointer", flexShrink: 0 }} />}
               <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2}
                 strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, opacity: 0.6 }}>
