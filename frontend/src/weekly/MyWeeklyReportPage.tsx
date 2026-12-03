@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
-  ActionIcon, Alert, Anchor, Badge, Box, Button, Group, Modal, NumberInput, Paper, Select, Stack, Text, Textarea, TextInput, Title,
+  ActionIcon, Alert, Anchor, Badge, Box, Button, Group, Modal, NumberInput, Paper, Select, Stack, Text, Textarea, TextInput,
+  ThemeIcon, Title, Tooltip,
 } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -9,6 +10,7 @@ import { listSpaces } from "../api/spaces";
 import type { SpaceDto } from "../api/spaces";
 import { getMyWeeklyReport, saveMyWeeklyReport } from "../api/weeklyReports";
 import type { MyWeeklyReport, WeeklyReportItem } from "../api/weeklyReports";
+import { useOverflowTooltip } from "../layout/useOverflowTooltip";
 import { WEEKLY_REPORT_REMINDERS_KEY } from "../notifications/useMarkDocumentRead";
 import { showToast } from "../toast/toastStore";
 import { currentWeek, formatStamp, weekFromParam, weekRange, weekTitle } from "./week";
@@ -28,9 +30,39 @@ const toItems = (rows: Row[]): WeeklyReportItem[] =>
 const sameItem = (a: { spaceId: number | null; content: string }, b: { spaceId: number | null; content: string }) =>
   a.spaceId === b.spaceId && a.content.trim() === b.content.trim();
 
+// 저장 확인 창 아이콘 (사이드바 주간업무 메뉴와 같은 클립보드 모양에 체크, lucide clipboard-check)
+function ClipboardCheckIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"
+      strokeLinejoin="round" aria-hidden>
+      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+      <path d="m9 14 2 2 4-4" />
+    </svg>
+  );
+}
+
+// 프로젝트 이름 배지: 긴 이름은 최대 폭에서 "…"로 줄이고, 줄었을 때만 마우스를 올리면 전체 이름 툴팁
 function ProjectTag({ spaceId, spaces }: { spaceId: number | null; spaces: SpaceDto[] }) {
   const name = spaces.find((s) => s.id === spaceId)?.name ?? "기타";
-  return <Badge variant="default" radius="sm" size="sm" fw={500} style={{ flexShrink: 0, textTransform: "none" }}>{name}</Badge>;
+  const tip = useOverflowTooltip();
+  return (
+    <Tooltip label={name} opened={tip.opened} withArrow>
+      <Badge variant="default" radius="sm" size="sm" fw={500} maw={120} onMouseEnter={tip.onMouseEnter} onMouseLeave={tip.onMouseLeave}
+        style={{ flexShrink: 0, textTransform: "none" }}>{name}</Badge>
+    </Tooltip>
+  );
+}
+
+// 오른쪽 목록의 이름 링크: 잘렸을 때만 마우스를 올리면 전체 이름 툴팁
+function SideLink({ to, text }: { to: string; text: string }) {
+  const tip = useOverflowTooltip();
+  return (
+    <Tooltip label={text} opened={tip.opened} withArrow>
+      <Anchor component={Link} to={to} size="sm" c="inherit" style={{ flex: 1, minWidth: 0 }} truncate
+        onMouseEnter={tip.onMouseEnter} onMouseLeave={tip.onMouseLeave}>{text}</Anchor>
+    </Tooltip>
+  );
 }
 
 function CloseIcon() {
@@ -89,9 +121,10 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   );
 }
 
-// 오른쪽 가져오기 목록 (일정 작업·수정한 페이지): 누르면 그 화면으로, "추가"는 이번 주 한 일에 넣음
+// 오른쪽 가져오기 목록 (일정 작업·수정한 페이지): 누르면 그 화면으로, "추가"는 이번 주 진행 사항에 넣음
 function SideList({ title, empty, entries, spaces, done, onAdd }: {
-  title: string; empty: string; entries: { key: number; to: string; item: WeeklyReportItem }[];
+  // hideTag: 프로젝트 본문 페이지처럼 이름이 프로젝트 이름과 같아 배지를 빼는 항목
+  title: string; empty: string; entries: { key: number; to: string; item: WeeklyReportItem; hideTag?: boolean }[];
   spaces: SpaceDto[]; done: Row[]; onAdd: (item: WeeklyReportItem) => void;
 }) {
   return (
@@ -102,16 +135,16 @@ function SideList({ title, empty, entries, spaces, done, onAdd }: {
       </Group>
       {entries.length === 0 ? <Text size="sm" c="dimmed">{empty}</Text> : (
         <Stack gap={0}>
-          {entries.map(({ key, to, item }, index) => {
+          {entries.map(({ key, to, item, hideTag }, index) => {
             const added = done.some((r) => sameItem(r, item));
             return (
               <Group key={key} gap={8} wrap="nowrap" py={6}
                 style={{ borderBottom: index < entries.length - 1 ? "1px solid var(--mantine-color-default-border)" : undefined }}>
-                <ProjectTag spaceId={item.spaceId} spaces={spaces} />
-                <Anchor component={Link} to={to} size="sm" c="inherit" style={{ flex: 1, minWidth: 0 }} truncate>{item.content}</Anchor>
+                {!hideTag && <ProjectTag spaceId={item.spaceId} spaces={spaces} />}
+                <SideLink to={to} text={item.content} />
                 {item.progress !== null && <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>{item.progress}%</Text>}
                 <Button variant="subtle" size="compact-sm" disabled={added}
-                  aria-label={added ? undefined : `${item.content}을 한 일에 추가`}
+                  aria-label={added ? undefined : `${item.content}을 이번 주 진행 사항에 추가`}
                   onClick={() => onAdd(item)}>{added ? "추가됨" : "추가"}</Button>
               </Group>
             );
@@ -167,31 +200,55 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
           <Text size="sm" c="dimmed">
             <Anchor component={Link} to={`/weekly-report?week=${week}`} size="sm" underline="never">주간업무</Anchor> › {weekTitle(week, true)}
           </Text>
-          <Title order={1} fz={26} fw={700}>내 주간업무 · {weekRange(week)}</Title>
+          <Title order={1} fz={26} fw={700}>주간업무 작성하기 · {weekRange(week)}</Title>
         </Stack>
         <Group gap={8}>
           <Text size="sm" c="dimmed">{status}</Text>
-          <Button onClick={() => setConfirming(true)}>저장하기</Button>
+          <Button onClick={() => setConfirming(true)}>저장</Button>
         </Group>
       </Group>
-      <Modal opened={confirming} onClose={() => !save.isPending && setConfirming(false)} title="주간업무 저장" centered>
-        <Stack>
-          <Text size="sm">{weekTitle(week, true)} 주간업무를 저장할까요? 저장하면 모아보기에 바로 반영됩니다.</Text>
-          <Group justify="flex-end" gap={8}>
-            <Button variant="default" disabled={save.isPending} onClick={() => setConfirming(false)}>취소</Button>
-            <Button loading={save.isPending} onClick={() => save.mutate()}>저장</Button>
-          </Group>
-        </Stack>
-      </Modal>
+      {/* 질문 제목을 Modal.Title로 두어 창 이름(aria-labelledby)으로 연결 */}
+      <Modal.Root opened={confirming} onClose={() => !save.isPending && setConfirming(false)} centered size={420} radius="md">
+        <Modal.Overlay />
+        <Modal.Content>
+          <Modal.Body p="lg">
+            <Stack gap="md">
+              {/* 질문과 안내는 따로 줄을 두고, 주차·기간·저장될 내용은 아래 칸에 한 줄씩 */}
+              <Group gap={12} wrap="nowrap" align="flex-start">
+                <ThemeIcon variant="light" size={40} radius="xl" style={{ flexShrink: 0 }}><ClipboardCheckIcon /></ThemeIcon>
+                <Stack gap={2} style={{ minWidth: 0 }}>
+                  <Modal.Title fz={17} fw={700}>주간업무를 저장할까요?</Modal.Title>
+                  <Text size="sm" c="dimmed">저장하면 모아보기에 바로 반영됩니다.</Text>
+                </Stack>
+              </Group>
+              <Paper radius="md" p="sm" bg="var(--mantine-color-default-hover)">
+                <Text size="sm" fw={600}>{weekTitle(week, true)}</Text>
+                <Text size="xs" c="dimmed">{weekRange(week)}</Text>
+                <Group gap={6} mt={10}>
+                  <Badge variant="default" radius="sm" fw={500} style={{ textTransform: "none" }}>진행 사항 {toItems(done).length}건</Badge>
+                  <Badge variant="default" radius="sm" fw={500} style={{ textTransform: "none" }}>예정 사항 {toItems(plan).length}건</Badge>
+                  <Badge variant="default" radius="sm" fw={500} style={{ textTransform: "none" }}>
+                    이슈·요청 {issue.trim() ? "있음" : "없음"}
+                  </Badge>
+                </Group>
+              </Paper>
+              <Group justify="flex-end" gap={8}>
+                <Button variant="default" disabled={save.isPending} onClick={() => setConfirming(false)}>취소</Button>
+                <Button loading={save.isPending} onClick={() => save.mutate()}>저장</Button>
+              </Group>
+            </Stack>
+          </Modal.Body>
+        </Modal.Content>
+      </Modal.Root>
       {save.isError && (
         <Alert color="red">{save.error instanceof ApiError ? save.error.message : "저장하지 못했습니다."}</Alert>
       )}
 
       <Group align="flex-start" gap={24} wrap="wrap">
         <Stack gap={16} style={{ flex: "999 1 640px", minWidth: 0 }}>
-          <Section title="지난주에 세운 계획" hint="이어서 할 일은 ‘추가’를 눌러 다음 주 계획으로 넘기세요.">
+          <Section title="지난주 진행 사항" hint="이어서 할 일은 ‘추가’를 눌러 다음 주 진행 예정 사항으로 넘기세요.">
             {report.previousPlan.length === 0 ? (
-              <Text size="sm" c="dimmed">지난주에 적은 계획이 없습니다.</Text>
+              <Text size="sm" c="dimmed">지난주 진행 사항이 없습니다.</Text>
             ) : (
               <Stack gap={0}>
                 {report.previousPlan.map((item, index) => {
@@ -202,7 +259,7 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
                       <ProjectTag spaceId={item.spaceId} spaces={spaces} />
                       <Text size="sm" style={{ flex: 1, minWidth: 0 }}>{item.content}</Text>
                       <Button variant="subtle" size="compact-sm" disabled={added}
-                        aria-label={added ? undefined : `${item.content}을 다음 주 계획에 추가`}
+                        aria-label={added ? undefined : `${item.content}을 다음 주 진행 예정 사항에 추가`}
                         onClick={() => setPlan((rows) => append(rows, { ...item, progress: null }))}>{added ? "추가됨" : "추가"}</Button>
                     </Group>
                   );
@@ -210,11 +267,11 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
               </Stack>
             )}
           </Section>
-          <Section title="이번 주 한 일" hint="오른쪽 목록에서 일정 작업이나 수정한 페이지를 바로 가져올 수 있습니다.">
-            <ItemRows label="한 일" rows={done} onChange={setDone} spaces={spaces} withProgress />
+          <Section title="이번 주 진행 사항" hint="오른쪽 목록에서 일정이나 수정한 페이지를 바로 가져올 수 있습니다.">
+            <ItemRows label="이번 주 진행 사항" rows={done} onChange={setDone} spaces={spaces} withProgress />
           </Section>
-          <Section title="다음 주 계획">
-            <ItemRows label="다음 주" rows={plan} onChange={setPlan} spaces={spaces} withProgress={false} />
+          <Section title="다음 주 진행 예정 사항">
+            <ItemRows label="다음 주 진행 예정 사항" rows={plan} onChange={setPlan} spaces={spaces} withProgress={false} />
           </Section>
           <Section title="이슈 · 요청">
             <Textarea rows={4} resize="vertical" maxLength={2000} aria-label="이슈 · 요청" value={issue}
@@ -224,13 +281,15 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
         </Stack>
 
         <Stack gap={12} style={{ flex: "1 1 320px", minWidth: 0 }}>
-          <SideList title="이번 주 내 일정 작업" empty="이번 주 기간에 걸친 내 담당 일정 작업이 없습니다." spaces={spaces} done={done}
+          <SideList title="이번 주 일정" empty="이번 주 기간에 걸친 내 담당 일정이 없습니다." spaces={spaces} done={done}
             entries={report.wbsTasks.map((task) => ({ key: task.id, to: `/wbs/${task.documentId}`,
               item: { spaceId: task.spaceId, content: task.name, progress: task.progress } }))}
             onAdd={(item) => setDone((rows) => append(rows, item))} />
           <SideList title="이번 주 수정한 페이지" empty="이번 주에 수정한 페이지가 없습니다." spaces={spaces} done={done}
             entries={report.editedPages.map((page) => ({ key: page.id, to: `/documents/${page.id}`,
-              item: { spaceId: page.spaceId, content: page.title || "제목 없음", progress: null } }))}
+              item: { spaceId: page.spaceId, content: page.title || "제목 없음", progress: null },
+              // 프로젝트 본문 페이지는 제목이 프로젝트 이름과 같아 배지를 빼고 한 번만 보여 줌
+              hideTag: spaces.some((s) => s.id === page.spaceId && s.homeDocumentId === page.id) }))}
             onAdd={(item) => setDone((rows) => append(rows, item))} />
         </Stack>
       </Group>

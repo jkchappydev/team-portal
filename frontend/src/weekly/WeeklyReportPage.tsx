@@ -126,7 +126,7 @@ export function WeeklyReportPage() {
     <Stack gap="md">
       <Group justify="space-between" wrap="wrap" gap="sm">
         <Group gap="sm" wrap="wrap">
-          <Title order={1} fz={24} fw={700}>주간업무 모아보기</Title>
+          <Title order={1} fz={24} fw={700}>주간업무</Title>
           {/* 화살표는 양 끝에 두고, 좁은 화면에서는 가운데 주 이름과 날짜만 줄바꿈 */}
           <Group gap={6} wrap="nowrap">
             <ActionIcon variant="default" size={32} aria-label="지난주" onClick={() => goWeek(addWeeks(week, -1))}><ChevronIcon left /></ActionIcon>
@@ -137,7 +137,7 @@ export function WeeklyReportPage() {
             <ActionIcon variant="default" size={32} aria-label="다음 주" onClick={() => goWeek(addWeeks(week, 1))}><ChevronIcon /></ActionIcon>
           </Group>
         </Group>
-        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default">작성하기</Button>
+        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default">주간업무 작성하기</Button>
       </Group>
 
       {team.isError && <Alert color="red">주간업무를 불러오지 못했습니다.</Alert>}

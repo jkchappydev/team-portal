@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { DragEvent, ReactElement } from "react";
 import { ActionIcon, Menu, Tooltip } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { getDocument } from "../api/documents";
 import { listSpaces } from "../api/spaces";
 import { PageIcon } from "../documents/PageIconView";
+import { useOverflowTooltip } from "./useOverflowTooltip";
 import {
   activateTab, closeAllTabs, closeOtherTabs, closeTab, closeTabsToRight, MAX_TABS, moveTab, openTab, parseTabs, syncActivePath, TABS_STORAGE_KEY, tabTarget,
 } from "./appTabs";
@@ -41,30 +42,11 @@ function readStored(): string | null {
 }
 
 // 탭 이름 글자: 탭 폭보다 길어 "…"로 잘렸을 때만 마우스를 올리면 전체 이름을 툴팁으로 보여 줌
-// (잘렸는지는 마우스를 올린 순간 재서 정하므로 툴팁 열림을 직접 제어)
 function TabLabel({ text }: { text: string }) {
-  const [opened, setOpened] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clear = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-  };
-  useEffect(() => clear, []);
+  const { opened, onMouseEnter, onMouseLeave } = useOverflowTooltip();
   return (
     <Tooltip label={text} opened={opened} position="bottom" withArrow>
-      <span className="app-tab-title"
-        onMouseEnter={(event) => {
-          const el = event.currentTarget;
-          if (el.scrollWidth <= el.clientWidth) return;
-          clear();
-          timer.current = setTimeout(() => setOpened(true), 400);
-        }}
-        onMouseLeave={() => {
-          clear();
-          setOpened(false);
-        }}>
-        {text}
-      </span>
+      <span className="app-tab-title" onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>{text}</span>
     </Tooltip>
   );
 }

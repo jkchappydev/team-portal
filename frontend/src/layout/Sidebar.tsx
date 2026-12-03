@@ -75,10 +75,10 @@ export function Sidebar({ user }: Props) {
             <SidebarMenuLink to="/contacts" label="외부 연락처" icon={<ContactBookIcon />} />
             {/* 팀이 함께 쓰는 양식·자료 파일 (올리기·미리보기·다운로드) */}
             <SidebarMenuLink to="/forms" label="공유 보관함" icon={<ArchiveIcon />} />
+            {/* 팀 주간업무 작성·모아보기 */}
+            <SidebarMenuLink to="/weekly-report" label="주간업무" icon={<ClipboardIcon />} />
             {/* 포털 서버 자원과 서버에서 도는 애플리케이션·DB 상태 */}
             <SidebarMenuLink to="/monitoring" label="모니터링" icon={<ActivityIcon />} />
-            {/* 팀 주간보고 (화면 내용은 추후 정함) */}
-            <SidebarMenuLink to="/weekly-report" label="주간업무" icon={<ClipboardIcon />} />
             {user?.admin && <SidebarMenuLink to="/members" label="팀원 관리 (관리자 전용)" icon={<UserCogIcon />} />}
           </Stack>
           {/* 내부 프로젝트·외부 프로젝트 칸 (각 칸에서 만들고, 칸 사이로 끌어 옮기면 구분이 바뀜) */}

@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { listSpaces } from "../api/spaces";
@@ -55,25 +55,26 @@ describe("MyWeeklyReportPage", () => {
     );
   }
 
-  it("지난주 계획과 수정한 페이지를 가져와 적은 내용을 저장하기로 제출한다 (빈 줄은 빼고, 임시 저장 버튼 없음)", async () => {
+  it("지난주 계획과 수정한 페이지를 가져와 적은 내용을 저장으로 제출한다 (빈 줄은 빼고, 임시 저장 버튼 없음)", async () => {
     renderPage();
-    expect(await screen.findByText("내 주간업무 · 11.30(월) – 12.4(금)")).toBeTruthy();
+    expect(await screen.findByText("주간업무 작성하기 · 11.30(월) – 12.4(금)")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "회귀 테스트을 다음 주 계획에 추가" }));
-    fireEvent.click(screen.getByRole("button", { name: "배포 체크리스트을 한 일에 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "회귀 테스트을 다음 주 진행 예정 사항에 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "배포 체크리스트을 이번 주 진행 사항에 추가" }));
     // 일정 작업은 진행률까지 가져옴
-    fireEvent.click(screen.getByRole("button", { name: "주간보고 기획을 한 일에 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "주간보고 기획을 이번 주 진행 사항에 추가" }));
     expect(screen.getAllByRole("button", { name: "추가됨" })).toHaveLength(3);
-    fireEvent.change(screen.getByLabelText("한 일 1번 진행률"), { target: { value: "80" } });
+    fireEvent.change(screen.getByLabelText("이번 주 진행 사항 1번 진행률"), { target: { value: "80" } });
     fireEvent.click(screen.getAllByRole("button", { name: "+ 항목 추가" })[0]);
     fireEvent.change(screen.getByRole("textbox", { name: "이슈 · 요청" }), { target: { value: "서버 증설 필요" } });
 
     expect(screen.queryByRole("button", { name: "임시 저장" })).toBeNull();
-    // 저장하기를 누르면 확인 창을 띄우고, 저장을 눌러야 저장
-    fireEvent.click(screen.getByRole("button", { name: "저장하기" }));
-    expect(await screen.findByText(/주간업무를 저장할까요\?/)).toBeTruthy();
-    expect(saveMyWeeklyReport).not.toHaveBeenCalled();
+    // 저장을 누르면 확인 창을 띄우고, 확인 창의 저장을 눌러야 저장
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/주간업무를 저장할까요\?/)).toBeTruthy();
+    expect(saveMyWeeklyReport).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
     await waitFor(() => expect(saveMyWeeklyReport).toHaveBeenCalledWith("2026-11-30", {
       done: [{ spaceId: 3, content: "배포 체크리스트", progress: 80 }, { spaceId: 3, content: "주간보고 기획", progress: 40 }],
       plan: [{ spaceId: 3, content: "회귀 테스트", progress: null }],
@@ -85,12 +86,24 @@ describe("MyWeeklyReportPage", () => {
     expect(showToast).toHaveBeenCalledWith("주간업무를 저장했습니다.");
   });
 
+  it("수정한 페이지가 프로젝트 본문이면 프로젝트 배지를 빼고 이름만 보여 준다", async () => {
+    vi.mocked(listSpaces).mockResolvedValue([{ id: 3, name: "팀 포털", description: null, documentCount: 0, homeDocumentId: 9,
+      kind: "PROJECT", section: "INTERNAL", icon: null, cover: null }]);
+    vi.mocked(getMyWeeklyReport).mockResolvedValue(report({ wbsTasks: [], previousPlan: [],
+      editedPages: [{ id: 9, title: "팀 포털", icon: null, spaceId: 3 }, { id: 10, title: "배포 체크리스트", icon: null, spaceId: 3 }] }));
+    renderPage();
+    const list = await screen.findByRole("region", { name: "이번 주 수정한 페이지" });
+    await within(list).findByText("배포 체크리스트");
+    // 본문 페이지 줄은 이름 한 번, 일반 페이지 줄은 배지 + 이름
+    expect(within(list).getAllByText("팀 포털")).toHaveLength(2);
+  });
+
   it("확인 창에서 취소하면 저장하지 않고 그대로 머문다", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "저장하기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "저장" }));
     fireEvent.click(await screen.findByRole("button", { name: "취소" }));
     await waitFor(() => expect(screen.queryByText(/주간업무를 저장할까요\?/)).toBeNull());
     expect(saveMyWeeklyReport).not.toHaveBeenCalled();
-    expect(screen.getByText("내 주간업무 · 11.30(월) – 12.4(금)")).toBeTruthy();
+    expect(screen.getByText("주간업무 작성하기 · 11.30(월) – 12.4(금)")).toBeTruthy();
   });
 });

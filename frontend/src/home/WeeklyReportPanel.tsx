@@ -49,7 +49,7 @@ export function WeeklyReportPanel() {
         </Button>
       </Group>
       {groups.length === 0 ? (
-        <Text size="sm" c="dimmed" mt="sm">아직 이번 주에 적은 일이 없습니다.</Text>
+        <Text size="sm" c="dimmed" mt="sm">아직 이번 주에 작성한 내용이 없습니다.</Text>
       ) : (
         <Box mt="sm" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
           <ScrollArea.Autosize mah={320} type="auto">
