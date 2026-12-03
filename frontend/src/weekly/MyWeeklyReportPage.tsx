@@ -1,16 +1,17 @@
 import { useState } from "react";
 import {
-  ActionIcon, Alert, Anchor, Badge, Box, Button, Group, NumberInput, Paper, Select, Stack, Text, Textarea, TextInput, Title,
+  ActionIcon, Alert, Anchor, Badge, Box, Button, Group, Modal, NumberInput, Paper, Select, Stack, Text, Textarea, TextInput, Title,
 } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { listSpaces } from "../api/spaces";
 import type { SpaceDto } from "../api/spaces";
 import { getMyWeeklyReport, saveMyWeeklyReport } from "../api/weeklyReports";
 import type { MyWeeklyReport, WeeklyReportItem } from "../api/weeklyReports";
 import { WEEKLY_REPORT_REMINDERS_KEY } from "../notifications/useMarkDocumentRead";
-import { formatStamp, weekFromParam, weekRange, weekTitle } from "./week";
+import { showToast } from "../toast/toastStore";
+import { currentWeek, formatStamp, weekFromParam, weekRange, weekTitle } from "./week";
 
 // 화면에서 고치는 한 줄 (key는 줄을 지우거나 더해도 입력 칸이 섞이지 않게)
 interface Row extends WeeklyReportItem {
@@ -124,6 +125,9 @@ function SideList({ title, empty, entries, spaces, done, onAdd }: {
 // 받아 온 보고로 입력 칸을 채운 편집 화면 (주가 바뀌면 상위에서 key로 다시 만듦)
 function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyReport; spaces: SpaceDto[] }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  // 저장 전 확인 창
+  const [confirming, setConfirming] = useState(false);
   // 처음 쓰는 보고는 빈 줄 하나씩
   const [done, setDone] = useState<Row[]>(() => (report.done.length > 0 ? toRows(report.done) : [emptyRow()]));
   const [plan, setPlan] = useState<Row[]>(() => (report.plan.length > 0 ? toRows(report.plan) : [emptyRow()]));
@@ -138,7 +142,12 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
       void queryClient.invalidateQueries({ queryKey: ["weeklyReport", "team", week] });
       // 저장하면 그 주 작성 요청 알림이 빠지므로 종 목록도 다시 불러옴
       void queryClient.invalidateQueries({ queryKey: WEEKLY_REPORT_REMINDERS_KEY });
+      // 저장됐음을 알리고 그 주 모아보기로 이동
+      showToast("주간업무를 저장했습니다.");
+      navigate(week === currentWeek() ? "/weekly-report" : `/weekly-report?week=${week}`);
     },
+    // 실패하면 확인 창을 닫고 화면 위 오류 안내로 보여 줌
+    onError: () => setConfirming(false),
   });
   // 빈 줄을 하나 남겨 둔 채로 가져온 항목은 그 빈 줄 자리에 채움
   const append = (rows: Row[], item: WeeklyReportItem) => {
@@ -162,9 +171,18 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
         </Stack>
         <Group gap={8}>
           <Text size="sm" c="dimmed">{status}</Text>
-          <Button loading={save.isPending} onClick={() => save.mutate()}>저장하기</Button>
+          <Button onClick={() => setConfirming(true)}>저장하기</Button>
         </Group>
       </Group>
+      <Modal opened={confirming} onClose={() => !save.isPending && setConfirming(false)} title="주간업무 저장" centered>
+        <Stack>
+          <Text size="sm">{weekTitle(week, true)} 주간업무를 저장할까요? 저장하면 모아보기에 바로 반영됩니다.</Text>
+          <Group justify="flex-end" gap={8}>
+            <Button variant="default" disabled={save.isPending} onClick={() => setConfirming(false)}>취소</Button>
+            <Button loading={save.isPending} onClick={() => save.mutate()}>저장</Button>
+          </Group>
+        </Stack>
+      </Modal>
       {save.isError && (
         <Alert color="red">{save.error instanceof ApiError ? save.error.message : "저장하지 못했습니다."}</Alert>
       )}

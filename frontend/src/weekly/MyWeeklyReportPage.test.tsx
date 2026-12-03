@@ -6,10 +6,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { listSpaces } from "../api/spaces";
 import { getMyWeeklyReport, saveMyWeeklyReport } from "../api/weeklyReports";
 import type { MyWeeklyReport } from "../api/weeklyReports";
+import { showToast } from "../toast/toastStore";
 import { MyWeeklyReportPage } from "./MyWeeklyReportPage";
 
 vi.mock("../api/spaces", () => ({ listSpaces: vi.fn() }));
 vi.mock("../api/weeklyReports", () => ({ getMyWeeklyReport: vi.fn(), saveMyWeeklyReport: vi.fn() }));
+vi.mock("../toast/toastStore", () => ({ showToast: vi.fn() }));
 
 const report = (extra: Partial<MyWeeklyReport> = {}): MyWeeklyReport => ({
   weekStart: "2026-11-30", status: "NONE", submittedAt: null, updatedAt: null, done: [], plan: [], issue: null,
@@ -43,7 +45,10 @@ describe("MyWeeklyReportPage", () => {
       <MantineProvider>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
           <MemoryRouter initialEntries={["/weekly-report/write?week=2026-11-30"]}>
-            <Routes><Route path="/weekly-report/write" element={<MyWeeklyReportPage />} /></Routes>
+            <Routes>
+              <Route path="/weekly-report/write" element={<MyWeeklyReportPage />} />
+              <Route path="/weekly-report" element={<div>모아보기 화면</div>} />
+            </Routes>
           </MemoryRouter>
         </QueryClientProvider>
       </MantineProvider>,
@@ -64,15 +69,28 @@ describe("MyWeeklyReportPage", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "이슈 · 요청" }), { target: { value: "서버 증설 필요" } });
 
     expect(screen.queryByRole("button", { name: "임시 저장" })).toBeNull();
+    // 저장하기를 누르면 확인 창을 띄우고, 저장을 눌러야 저장
     fireEvent.click(screen.getByRole("button", { name: "저장하기" }));
+    expect(await screen.findByText(/주간업무를 저장할까요\?/)).toBeTruthy();
+    expect(saveMyWeeklyReport).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
     await waitFor(() => expect(saveMyWeeklyReport).toHaveBeenCalledWith("2026-11-30", {
       done: [{ spaceId: 3, content: "배포 체크리스트", progress: 80 }, { spaceId: 3, content: "주간보고 기획", progress: 40 }],
       plan: [{ spaceId: 3, content: "회귀 테스트", progress: null }],
       issue: "서버 증설 필요",
       submit: true,
     }));
-    // 저장한 뒤에도 같은 버튼으로 고쳐 다시 저장
-    expect(await screen.findByText(/^저장함 · /)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "저장하기" })).toBeTruthy();
+    // 저장되면 알림을 띄우고 모아보기로 이동
+    expect(await screen.findByText("모아보기 화면")).toBeTruthy();
+    expect(showToast).toHaveBeenCalledWith("주간업무를 저장했습니다.");
+  });
+
+  it("확인 창에서 취소하면 저장하지 않고 그대로 머문다", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "저장하기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "취소" }));
+    await waitFor(() => expect(screen.queryByText(/주간업무를 저장할까요\?/)).toBeNull());
+    expect(saveMyWeeklyReport).not.toHaveBeenCalled();
+    expect(screen.getByText("내 주간업무 · 11.30(월) – 12.4(금)")).toBeTruthy();
   });
 });
