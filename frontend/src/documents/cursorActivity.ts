@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 
-// 이름표를 보여주는 시간 (BlockNote 기본과 같은 2초)
-export const CURSOR_ACTIVE_MS = 2000;
+// 편집이 멈춘 뒤 이름표를 보여주는 시간
+export const CURSOR_ACTIVE_MS = 1500;
 
 // 협업 커서에 싣는 사용자 정보 (memberId로 커서 요소와 실제 편집자를 맞춤)
 export interface CursorUser {
