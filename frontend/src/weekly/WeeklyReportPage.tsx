@@ -2,18 +2,22 @@ import { useState } from "react";
 import {
   ActionIcon, Alert, Badge, Box, Button, Group, Paper, Progress, ScrollArea, Stack, Table, Text, Title, UnstyledButton,
 } from "@mantine/core";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ApiError } from "../api/client";
 import { JOB_RANKS } from "../api/members";
 import { listSpaces } from "../api/spaces";
 import type { SpaceDto } from "../api/spaces";
-import { getTeamWeeklyReport } from "../api/weeklyReports";
+import { getTeamWeeklyReport, sendWeeklyReportReminder } from "../api/weeklyReports";
+import { WEEKLY_REPORT_REMINDERS_KEY } from "../notifications/useMarkDocumentRead";
+import { showToast } from "../toast/toastStore";
+import { useCurrentUser } from "../user/currentUser";
 import type { MemberWeeklyReport, WeeklyReportItem } from "../api/weeklyReports";
 import { listWorkStatuses } from "../api/workStatuses";
 import type { WorkStatusDto } from "../api/workStatuses";
 import { monthsOf } from "../home/thisWeek";
 import { TYPE_LABELS } from "../workstatus/types";
-import { addWeeks, currentWeek, weekDays, weekFromParam, weekRange, weekTitle } from "./week";
+import { addWeeks, currentWeek, formatStamp, weekDays, weekFromParam, weekRange, weekTitle } from "./week";
 
 // 프로젝트를 고르지 않은 항목을 모으는 칸
 const NO_PROJECT = 0;
@@ -42,6 +46,40 @@ function ItemText({ item }: { item: WeeklyReportItem }) {
   );
 }
 
+// 제출하지 않은 팀원 표시: 관리자에게는 마우스를 올리면 "알림 보내기" 버튼, 보낸 뒤에는 "알림 보냄"
+function ReminderBadge({ member, week, canSend, selfId }: {
+  member: MemberWeeklyReport; week: string; canSend: boolean; selfId: number | undefined;
+}) {
+  const queryClient = useQueryClient();
+  const send = useMutation({
+    mutationFn: () => sendWeeklyReportReminder(week, member.memberId),
+    onSuccess: () => showToast(`${member.name}님에게 작성 요청 알림을 보냈습니다.`),
+    onError: (error) => showToast(error instanceof ApiError ? error.message : "알림을 보내지 못했습니다."),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["weeklyReport", "team", week] });
+      // 본인에게 보낸 경우(개발자 확인용) 종의 빨간 점이 바로 뜨도록 다시 불러옴 (다른 팀원은 종의 30초 주기 조회로 받음)
+      if (member.memberId === selfId) void queryClient.invalidateQueries({ queryKey: WEEKLY_REPORT_REMINDERS_KEY });
+    },
+  });
+  const label = member.status === "DRAFT" ? "작성 중" : "미제출";
+  // 오늘 보냈으면 내일까지 "알림 보냄", 전에 보낸 적이 있으면 마지막으로 보낸 시각을 마우스 설명으로
+  const lastSent = member.remindedAt ? `마지막 알림 ${formatStamp(member.remindedAt)}` : undefined;
+  if (canSend && member.remindedToday) {
+    return <span className="wr-nudge" data-sent role="status" title={`${lastSent} · 내일 다시 보낼 수 있습니다`}>알림 보냄</span>;
+  }
+  if (canSend) {
+    return (
+      <button type="button" className="wr-nudge" data-draft={member.status === "DRAFT" || undefined}
+        disabled={send.isPending} onClick={() => send.mutate()} title={lastSent}
+        aria-label={`${label}, ${member.name}에게 작성 알림 보내기`}>
+        <span className="wr-nudge-off">{label}</span><span className="wr-nudge-on">알림 보내기</span>
+      </button>
+    );
+  }
+  // 보낼 수 없는 경우(관리자가 아님·본인·아직 오지 않은 주)도 버튼과 같은 크기의 표시만
+  return <span className="wr-nudge" data-draft={member.status === "DRAFT" || undefined}>{label}</span>;
+}
+
 // 팀원 이름 아래 그 주 근무 상황 ("12.3 연차")
 function workLine(statuses: WorkStatusDto[]): string {
   return statuses.map((s) => {
@@ -58,6 +96,7 @@ export function WeeklyReportPage() {
   const navigate = useNavigate();
   const week = weekFromParam(params.get("week"));
   const [selected, setSelected] = useState<number | null>(null);
+  const { user } = useCurrentUser();
   const team = useQuery({ queryKey: ["weeklyReport", "team", week], queryFn: () => getTeamWeeklyReport(week) });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
   const days = weekDays(week);
@@ -109,7 +148,7 @@ export function WeeklyReportPage() {
         </Group>
       </Paper>
 
-      <Paper withBorder radius={10} style={{ overflow: "hidden" }}>
+      <Paper withBorder radius={10} className="wr-team-wrap" style={{ overflow: "hidden" }}>
         <ScrollArea type="auto">
           {/* 팀원 열은 왼쪽, 지난주·다음 주 계획 열은 오른쪽에 고정하고 프로젝트 열만 가로로 스크롤 */}
           <Table withColumnBorders verticalSpacing={8} horizontalSpacing={10} className="wr-team-table"
@@ -139,13 +178,14 @@ export function WeeklyReportPage() {
                 return (
                   <Table.Tr key={m.memberId} style={{ verticalAlign: "top" }}>
                     <Table.Td className="wr-pin-left">
-                      <Group gap={6} wrap="nowrap">
-                        <Text size="sm" fw={600}>{m.name}</Text>
-                        {m.jobRank && <Text size="xs" c="dimmed">{JOB_RANKS.find((r) => r.value === m.jobRank)?.label}</Text>}
+                      {/* 이름·직급은 줄바꿈하지 않고, 칸이 좁으면 배지만 다음 줄로 */}
+                      <Group gap={6} wrap="wrap" style={{ rowGap: 4 }}>
+                        <Group gap={6} wrap="nowrap" style={{ whiteSpace: "nowrap" }}>
+                          <Text size="sm" fw={600}>{m.name}</Text>
+                          {m.jobRank && <Text size="xs" c="dimmed">{JOB_RANKS.find((r) => r.value === m.jobRank)?.label}</Text>}
+                        </Group>
                         {m.status !== "SUBMITTED" && (
-                          <Badge size="sm" radius="sm" variant="light" color={m.status === "DRAFT" ? "gray" : "red"}>
-                            {m.status === "DRAFT" ? "작성 중" : "미제출"}
-                          </Badge>
+                          <ReminderBadge member={m} week={week} selfId={user?.id} canSend={!!user?.admin && (m.memberId !== user.id || !!user.developer) && week <= currentWeek()} />
                         )}
                       </Group>
                       {work && <Text size="xs" c="dimmed">{work}</Text>}

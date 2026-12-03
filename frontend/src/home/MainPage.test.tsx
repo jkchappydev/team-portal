@@ -167,7 +167,7 @@ describe("MainPage", () => {
   it("이번 주 주간보고는 내 보고 상태와 팀원이 적은 한 일을 프로젝트별로 보여준다", async () => {
     const member = (memberId: number, name: string, extra: Partial<MemberWeeklyReport>): MemberWeeklyReport => ({
       memberId, name, jobRank: null, status: "NONE", submittedAt: null, done: [], plan: [], issue: null,
-      previousPlanCount: 0, previousPlanDone: 0, ...extra });
+      previousPlanCount: 0, previousPlanDone: 0, remindedAt: null, remindedToday: false, ...extra });
     vi.mocked(listSpaces).mockResolvedValue([{ id: 3, name: "팀 포털", description: null, documentCount: 0, homeDocumentId: null,
       kind: "PROJECT", section: "INTERNAL", icon: null, cover: null }]);
     vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [

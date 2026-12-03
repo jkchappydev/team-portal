@@ -93,7 +93,7 @@ public class WeeklyReportService {
   public MyWeeklyReport save(Long memberId, LocalDate weekStart, WeeklyReportRequest request) {
     requireMonday(weekStart);
     // 다음 주보다 먼 미래 보고는 받지 않음
-    if (weekStart.isAfter(mondayOf(LocalDate.now(clock.withZone(SEOUL))).plusWeeks(1))) {
+    if (weekStart.isAfter(currentReportWeek(clock).plusWeeks(1))) {
       throw new BusinessException(ErrorCode.INVALID_INPUT, "아직 쓸 수 없는 주입니다.");
     }
     List<WeeklyReportItem> done = clean(request.done(), true);
@@ -122,6 +122,11 @@ public class WeeklyReportService {
       jdbcTemplate.batchUpdate("insert into weekly_report_item (report_id, section, space_id, content, progress, sort_order) "
         + "values (?, ?, ?, ?, ?, ?)", inserts);
     }
+    // 제출하면 그 주에 받은 작성 요청 알림은 확인한 것으로 처리
+    if (submitted) {
+      jdbcTemplate.update("update weekly_report_reminder set read_at = ? where recipient_id = ? and week_start = ? "
+        + "and read_at is null", Timestamp.from(now), memberId, weekStart);
+    }
     return findMine(memberId, weekStart);
   }
 
@@ -137,8 +142,10 @@ public class WeeklyReportService {
     current.values().forEach(r -> ids.add(r.id()));
     previous.values().forEach(r -> ids.add(r.id()));
     Map<Long, List<Row>> rows = loadItems(ids);
+    Map<Long, Reminded> reminded = remindersOfWeek(weekStart);
     List<TeamWeeklyReport.MemberReport> result = members.stream().map(m -> {
       Report report = current.get(m.getId());
+      Reminded reminder = reminded.get(m.getId());
       List<WeeklyReportItem> done = section(rows, report, DONE);
       List<WeeklyReportItem> previousPlan = section(rows, previous.get(m.getId()), PLAN);
       Set<String> finished = new HashSet<>();
@@ -147,9 +154,24 @@ public class WeeklyReportService {
       return new TeamWeeklyReport.MemberReport(m.getId(), m.getName(), m.getJobRank(),
         report == null ? "NONE" : report.status(), report == null ? null : report.submittedAt(),
         done, section(rows, report, PLAN), report == null ? null : report.issue(),
-        previousPlan.size(), previousDone);
+        previousPlan.size(), previousDone, reminder == null ? null : reminder.lastAt(),
+        reminder != null && reminder.today());
     }).toList();
     return new TeamWeeklyReport(weekStart, result);
+  }
+
+  private record Reminded(Instant lastAt, boolean today) {
+  }
+
+  // 한 주에 작성 요청 알림을 받은 팀원별 마지막으로 보낸 시각과 오늘 보냈는지
+  private Map<Long, Reminded> remindersOfWeek(LocalDate weekStart) {
+    Map<Long, Reminded> map = new HashMap<>();
+    LocalDate today = LocalDate.now(clock.withZone(SEOUL));
+    jdbcTemplate.query("select recipient_id, max(created_at) as last_at, bool_or(sent_on = ?) as today "
+        + "from weekly_report_reminder where week_start = ? group by recipient_id",
+      (rs, i) -> map.put(rs.getLong("recipient_id"),
+        new Reminded(rs.getTimestamp("last_at").toInstant(), rs.getBoolean("today"))), today, weekStart);
+    return map;
   }
 
   // 지난주 계획과 이번 주 한 일을 같은 일로 보는 기준: 프로젝트와 내용(앞뒤 공백 제외)이 같음
@@ -269,6 +291,16 @@ public class WeeklyReportService {
 
   static LocalDate mondayOf(LocalDate date) {
     return date.with(DayOfWeek.MONDAY);
+  }
+
+  // 지금 보고할 주의 월요일 (화면과 같은 기준: 토요일은 지난 월~금, 일요일은 다가오는 주)
+  static LocalDate reportWeekOf(LocalDate date) {
+    return date.getDayOfWeek() == DayOfWeek.SUNDAY ? date.plusDays(1) : mondayOf(date);
+  }
+
+  // 서울 시각 기준 지금 보고할 주
+  static LocalDate currentReportWeek(Clock clock) {
+    return reportWeekOf(LocalDate.now(clock.withZone(SEOUL)));
   }
 
   private static Instant startOf(LocalDate date) {

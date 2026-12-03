@@ -5,6 +5,8 @@ import { markDocumentRead } from "../api/notifications";
 export const DOCUMENT_UPDATES_KEY = ["documentUpdates"];
 // 종 목록이 다시 불러오는 근무 상황 변경 알림 키
 export const WORK_STATUS_NOTICES_KEY = ["notifications", "work-status"];
+// 종 목록이 다시 불러오는 주간보고 작성 요청 알림 키 (보고를 제출하면 다시 불러옴)
+export const WEEKLY_REPORT_REMINDERS_KEY = ["notifications", "weekly-report"];
 
 // 페이지를 열 때와 떠날 때 확인 처리 (보는 동안 들어온 수정도 알림에 남지 않게 함)
 // 탭을 닫거나 새로고침·주소 이동으로 떠나도 요청이 끝까지 가도록 keepalive로 보냄

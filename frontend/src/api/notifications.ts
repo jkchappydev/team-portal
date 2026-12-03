@@ -59,6 +59,27 @@ export function markAllWorkStatusNoticesRead(): Promise<void> {
   return apiFetch<void>("/api/notifications/work-status/read-all", { method: "POST" });
 }
 
+// 받은 주간보고 작성 요청 알림 한 건 (weekStart: 작성할 주의 월요일)
+export interface WeeklyReportReminderDto {
+  id: number;
+  weekStart: string;
+  senderName: string;
+  createdAt: string;
+}
+
+// 아직 확인하지 않은 주간보고 작성 요청 (최근순, 그 주 보고를 제출하면 빠짐)
+export function listWeeklyReportReminders(): Promise<WeeklyReportReminderDto[]> {
+  return apiFetch<WeeklyReportReminderDto[]>("/api/notifications/weekly-report");
+}
+
+export function markWeeklyReportReminderRead(id: number): Promise<void> {
+  return apiFetch<void>(`/api/notifications/weekly-report/${id}/read`, { method: "POST" });
+}
+
+export function markAllWeeklyReportRemindersRead(): Promise<void> {
+  return apiFetch<void>("/api/notifications/weekly-report/read-all", { method: "POST" });
+}
+
 // 수정 알림을 모두 확인 처리 (목록에서 모두 지움)
 export function markAllDocumentUpdatesRead(): Promise<void> {
   return apiFetch<void>("/api/notifications/document-updates/read-all", { method: "POST" });

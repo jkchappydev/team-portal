@@ -2458,3 +2458,34 @@ html[data-pointer-block-drag] .bn-side-menu {
 .wr-team-table .wr-pin-left { left: 0; box-shadow: inset -1px 0 var(--mantine-color-gray-5); }
 .wr-team-table .wr-pin-plan { right: 0; width: 280px; min-width: 280px; }
 .wr-team-table .wr-pin-carry { right: 280px; width: 96px; min-width: 96px; box-shadow: inset 1px 0 var(--mantine-color-gray-5); }
+/* 미제출 표시: 관리자가 마우스를 올리거나 키보드로 가면 "알림 보내기" 버튼으로 바뀜, 보낸 뒤에는 회색 "알림 보냄" */
+.wr-nudge {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 74px; height: 22px; padding: 0 8px;
+  border: 1px solid var(--mantine-color-red-2); border-radius: 4px; background: var(--mantine-color-red-0);
+  color: var(--mantine-color-red-8); font: inherit; font-size: 12px; font-weight: 500; line-height: 1;
+  white-space: nowrap; flex-shrink: 0; box-sizing: border-box;
+}
+button.wr-nudge { cursor: pointer; }
+/* 작성 중(임시 저장)은 회색 */
+.wr-nudge[data-draft] {
+  border-color: var(--mantine-color-default-border); background: var(--mantine-color-default-hover); color: var(--mantine-color-text);
+}
+.wr-nudge .wr-nudge-on { display: none; }
+.wr-nudge:is(button):not(:disabled):is(:hover, :focus-visible) {
+  background: var(--mantine-color-red-8); border-color: var(--mantine-color-red-8); color: var(--mantine-color-white); outline: none;
+}
+.wr-nudge:is(button):not(:disabled):is(:hover, :focus-visible) .wr-nudge-off { display: none; }
+.wr-nudge:is(button):not(:disabled):is(:hover, :focus-visible) .wr-nudge-on { display: inline; }
+.wr-nudge:disabled { opacity: .6; cursor: default; }
+.wr-nudge[data-sent] {
+  border-color: var(--mantine-color-default-border); background: var(--mantine-color-default-hover);
+  color: var(--mantine-color-dimmed); cursor: default;
+}
+[data-mantine-color-scheme="dark"] .wr-nudge:not([data-sent], [data-draft]) {
+  border-color: var(--mantine-color-red-9); background: rgba(250, 82, 82, .12); color: var(--mantine-color-red-4);
+}
+/* 표 영역이 고정 열(544px)과 프로젝트 열 하나(200px)를 다 담지 못하면 오른쪽 고정을 풀어 표 전체를 가로 스크롤 */
+.wr-team-wrap { container-type: inline-size; }
+@container (max-width: 760px) {
+  .wr-team-table .wr-pin-carry, .wr-team-table .wr-pin-plan { position: static; }
+}

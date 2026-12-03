@@ -9,6 +9,7 @@ import { listSpaces } from "../api/spaces";
 import type { SpaceDto } from "../api/spaces";
 import { getMyWeeklyReport, saveMyWeeklyReport } from "../api/weeklyReports";
 import type { MyWeeklyReport, WeeklyReportItem } from "../api/weeklyReports";
+import { WEEKLY_REPORT_REMINDERS_KEY } from "../notifications/useMarkDocumentRead";
 import { formatStamp, weekFromParam, weekRange, weekTitle } from "./week";
 
 // 화면에서 고치는 한 줄 (key는 줄을 지우거나 더해도 입력 칸이 섞이지 않게)
@@ -134,6 +135,8 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
       setSaved(next);
       queryClient.setQueryData(["weeklyReport", "me", week], next);
       void queryClient.invalidateQueries({ queryKey: ["weeklyReport", "team", week] });
+      // 제출하면 그 주 작성 요청 알림이 빠지므로 종 목록도 다시 불러옴
+      void queryClient.invalidateQueries({ queryKey: WEEKLY_REPORT_REMINDERS_KEY });
     },
   });
   // 빈 줄을 하나 남겨 둔 채로 가져온 항목은 그 빈 줄 자리에 채움

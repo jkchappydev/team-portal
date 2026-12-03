@@ -54,6 +54,10 @@ export interface MemberWeeklyReport {
   // 지난주 계획 수와 그중 이번 주에 100%로 마친 수
   previousPlanCount: number;
   previousPlanDone: number;
+  // 그 주에 마지막으로 작성 요청 알림을 보낸 시각 (보내지 않았으면 null)
+  remindedAt: string | null;
+  // 오늘 이미 보내 내일까지 다시 보낼 수 없는지 (하루에 한 번)
+  remindedToday: boolean;
 }
 
 export interface TeamWeeklyReport {
@@ -75,6 +79,11 @@ export function getTeamWeeklyReport(week: string): Promise<TeamWeeklyReport> {
 
 export function getMyWeeklyReport(week: string): Promise<MyWeeklyReport> {
   return apiFetch<MyWeeklyReport>(`/api/weekly-reports/me?week=${week}`);
+}
+
+// 미제출 팀원에게 작성 요청 알림 보내기 (관리자만, 같은 팀원에게 하루에 한 번)
+export function sendWeeklyReportReminder(week: string, memberId: number): Promise<void> {
+  return apiFetch<void>(`/api/weekly-reports/reminders?week=${week}&memberId=${memberId}`, { method: "POST" });
 }
 
 export function saveMyWeeklyReport(week: string, body: WeeklyReportRequest): Promise<MyWeeklyReport> {
