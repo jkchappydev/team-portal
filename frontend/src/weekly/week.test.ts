@@ -17,6 +17,11 @@ describe("주간보고 주 계산", () => {
   it("주 이름과 기간 (목요일이 속한 달 기준)", () => {
     expect(weekTitle("2026-11-30")).toBe("12월 1주차");
     expect(weekTitle("2026-12-28")).toBe("12월 5주차");
+    // 연도도 목요일 기준: 12.28–1.1 주는 2026년, 그다음 주는 2027년
+    expect(weekTitle("2026-12-28", true)).toBe("2026년 12월 5주차");
+    expect(weekTitle("2027-01-04", true)).toBe("2027년 1월 1주차");
+    // 목요일이 새해면 새해 1월 1주차
+    expect(weekTitle("2029-12-31", true)).toBe("2030년 1월 1주차");
     expect(weekRange("2026-11-30")).toBe("11.30(월) – 12.4(금)");
     expect(weekRange("2026-11-30", false)).toBe("11.30 – 12.4");
     expect(addWeeks("2026-11-30", -1)).toBe("2026-11-23");

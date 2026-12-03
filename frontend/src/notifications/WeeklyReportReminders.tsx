@@ -20,7 +20,7 @@ export function WeeklyReportReminders({ items, onNavigate }: { items: WeeklyRepo
     <>
       <Group px="sm" py={8} justify="space-between"
         style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
-        <Text size="sm" fw={600}>주간보고 작성 요청</Text>
+        <Text size="sm" fw={600}>주간업무 작성 요청</Text>
         <UnstyledButton className="notice-clear" disabled={readAll.isPending} onClick={() => readAll.mutate()}>모두 삭제</UnstyledButton>
       </Group>
       <Stack gap={0} p={4}>
@@ -36,7 +36,7 @@ export function WeeklyReportReminders({ items, onNavigate }: { items: WeeklyRepo
               navigate(`/weekly-report/write?week=${reminder.weekStart}`);
             }}
           >
-            <Text size="sm" truncate>{weekTitle(reminder.weekStart)} 주간보고를 작성해 주세요</Text>
+            <Text size="sm" truncate>{weekTitle(reminder.weekStart)} 주간업무를 작성해 주세요</Text>
             <Text size="xs" c="dimmed" truncate>
               {weekRange(reminder.weekStart, false)} · {reminder.senderName || "알 수 없음"} · {formatRelative(reminder.createdAt)}
             </Text>

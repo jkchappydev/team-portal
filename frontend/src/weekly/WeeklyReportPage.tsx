@@ -126,10 +126,10 @@ export function WeeklyReportPage() {
     <Stack gap="md">
       <Group justify="space-between" wrap="wrap" gap="sm">
         <Group gap="sm" wrap="wrap">
-          <Title order={1} fz={24} fw={700}>주간업무보고 모아보기</Title>
+          <Title order={1} fz={24} fw={700}>주간업무 모아보기</Title>
           <Group gap={6}>
             <ActionIcon variant="default" size={32} aria-label="지난주" onClick={() => goWeek(addWeeks(week, -1))}><ChevronIcon left /></ActionIcon>
-            <Text fw={600}>{weekTitle(week)}</Text>
+            <Text fw={600}>{weekTitle(week, true)}</Text>
             <Text size="sm" c="dimmed">{weekRange(week, false)}</Text>
             <ActionIcon variant="default" size={32} aria-label="다음 주" onClick={() => goWeek(addWeeks(week, 1))}><ChevronIcon /></ActionIcon>
           </Group>
@@ -137,7 +137,7 @@ export function WeeklyReportPage() {
         <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default">내 보고 쓰기</Button>
       </Group>
 
-      {team.isError && <Alert color="red">주간보고를 불러오지 못했습니다.</Alert>}
+      {team.isError && <Alert color="red">주간업무를 불러오지 못했습니다.</Alert>}
 
       <Paper withBorder radius={10} px={18} py={12}>
         <Group gap={10}>

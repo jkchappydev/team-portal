@@ -156,9 +156,9 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
       <Group justify="space-between" align="flex-end" wrap="wrap" gap="md">
         <Stack gap={6}>
           <Text size="sm" c="dimmed">
-            <Anchor component={Link} to={`/weekly-report?week=${week}`} size="sm" underline="never">주간보고</Anchor> › {weekTitle(week)}
+            <Anchor component={Link} to={`/weekly-report?week=${week}`} size="sm" underline="never">주간업무</Anchor> › {weekTitle(week, true)}
           </Text>
-          <Title order={1} fz={26} fw={700}>내 주간보고 · {weekRange(week)}</Title>
+          <Title order={1} fz={26} fw={700}>내 주간업무 · {weekRange(week)}</Title>
         </Stack>
         <Group gap={8}>
           <Text size="sm" c="dimmed">{status}</Text>
@@ -226,7 +226,7 @@ export function MyWeeklyReportPage() {
   const week = weekFromParam(params.get("week"));
   const report = useQuery({ queryKey: ["weeklyReport", "me", week], queryFn: () => getMyWeeklyReport(week) });
   const spaces = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
-  if (report.isError) return <Alert color="red">주간보고를 불러오지 못했습니다.</Alert>;
+  if (report.isError) return <Alert color="red">주간업무를 불러오지 못했습니다.</Alert>;
   if (!report.data || !spaces.data) return <Text size="sm" c="dimmed">불러오는 중…</Text>;
   return <ReportForm key={week} week={week} report={report.data} spaces={spaces.data} />;
 }

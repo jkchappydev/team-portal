@@ -29,13 +29,13 @@ export function WeeklyReportPanel() {
     : mine.status === "DRAFT" ? "작성 중" : `저장함 · ${formatStamp(mine.submittedAt!)}`;
 
   return (
-    <Panel title="이번 주 주간보고" action={
+    <Panel title="이번 주 주간업무" action={
       <Group gap={12}>
         {issues > 0 && <Anchor component={Link} to="/weekly-report" size="sm">이슈·요청 {issues}건</Anchor>}
         <Anchor component={Link} to="/weekly-report" size="sm">모아보기</Anchor>
       </Group>
     }>
-      {team.isError && <Text size="sm" c="red">주간보고를 불러오지 못했습니다.</Text>}
+      {team.isError && <Text size="sm" c="red">주간업무를 불러오지 못했습니다.</Text>}
       <Group gap={10} wrap="nowrap" py={8} pl={12} pr={8} style={{ borderRadius: 8 }} bg="var(--mantine-color-default-hover)">
         <Text size="sm" c="dimmed">내 보고</Text>
         <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }} truncate>{myStatus}</Text>

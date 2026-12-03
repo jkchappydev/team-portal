@@ -26,11 +26,12 @@ export function addWeeks(week: string, count: number): string {
   return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + count * 7));
 }
 
-// "12월 1주차" (그 주 목요일이 속한 달 기준, 월초·월말에 걸친 주도 한 달로 셈)
-export function weekTitle(week: string): string {
+// "12월 1주차", withYear면 "2026년 12월 1주차" (그 주 목요일이 속한 연·월 기준, 연말·연초와 월말·월초에 걸친 주도 한 달로 셈)
+export function weekTitle(week: string, withYear = false): string {
   const d = parse(week);
   const thursday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3);
-  return `${thursday.getMonth() + 1}월 ${Math.ceil(thursday.getDate() / 7)}주차`;
+  const title = `${thursday.getMonth() + 1}월 ${Math.ceil(thursday.getDate() / 7)}주차`;
+  return withYear ? `${thursday.getFullYear()}년 ${title}` : title;
 }
 
 // "11.30(월) – 12.4(금)"

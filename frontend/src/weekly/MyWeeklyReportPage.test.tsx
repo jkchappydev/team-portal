@@ -52,7 +52,7 @@ describe("MyWeeklyReportPage", () => {
 
   it("지난주 계획과 수정한 페이지를 가져와 적은 내용을 저장하기로 제출한다 (빈 줄은 빼고, 임시 저장 버튼 없음)", async () => {
     renderPage();
-    expect(await screen.findByText("내 주간보고 · 11.30(월) – 12.4(금)")).toBeTruthy();
+    expect(await screen.findByText("내 주간업무 · 11.30(월) – 12.4(금)")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "회귀 테스트을 다음 주 계획에 추가" }));
     fireEvent.click(screen.getByRole("button", { name: "배포 체크리스트을 한 일에 추가" }));

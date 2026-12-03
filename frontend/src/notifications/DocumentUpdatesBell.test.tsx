@@ -251,7 +251,7 @@ describe("DocumentUpdatesBell", () => {
     expect(screen.queryByText("근무 상황 변경")).toBeNull();
   });
 
-  it("주간보고 작성 요청은 맨 위 칸에 보이고, 누르면 확인 처리하고 그 주 내 보고 작성 화면으로 간다", async () => {
+  it("주간업무 작성 요청은 맨 위 칸에 보이고, 누르면 확인 처리하고 그 주 내 보고 작성 화면으로 간다", async () => {
     vi.mocked(listDocumentUpdates).mockResolvedValue([]);
     vi.mocked(listWeeklyReportReminders).mockResolvedValue([
       { id: 7, weekStart: "2026-11-30", senderName: "팀장", createdAt: new Date(Date.now() - 3 * 60_000).toISOString() },
@@ -260,20 +260,20 @@ describe("DocumentUpdatesBell", () => {
 
     await waitFor(() => expect(dot()).not.toBeNull());
     fireEvent.click(screen.getByLabelText("수정 알림"));
-    expect(await screen.findByText("주간보고 작성 요청")).toBeTruthy();
+    expect(await screen.findByText("주간업무 작성 요청")).toBeTruthy();
     expect(screen.getByText("11.30 – 12.4 · 팀장 · 3분 전")).toBeTruthy();
 
-    fireEvent.click(screen.getByText("12월 1주차 주간보고를 작성해 주세요"));
+    fireEvent.click(screen.getByText("12월 1주차 주간업무를 작성해 주세요"));
     expect(await screen.findByText("내 보고 작성 ?week=2026-11-30")).toBeTruthy();
     expect(vi.mocked(markWeeklyReportReminderRead).mock.calls[0][0]).toBe(7);
   });
 
-  it("받은 작성 요청이 없으면 주간보고 칸을 보이지 않고, 있으면 모두 삭제로 지운다", async () => {
+  it("받은 작성 요청이 없으면 주간업무 칸을 보이지 않고, 있으면 모두 삭제로 지운다", async () => {
     vi.mocked(listDocumentUpdates).mockResolvedValue([]);
     renderBell();
     fireEvent.click(await screen.findByLabelText("수정 알림"));
     expect(await screen.findByText("최근 수정된 게시글")).toBeTruthy();
-    expect(screen.queryByText("주간보고 작성 요청")).toBeNull();
+    expect(screen.queryByText("주간업무 작성 요청")).toBeNull();
     cleanup();
 
     vi.mocked(listWeeklyReportReminders).mockResolvedValue([
@@ -281,7 +281,7 @@ describe("DocumentUpdatesBell", () => {
     ]);
     renderBell();
     fireEvent.click(await screen.findByLabelText("수정 알림"));
-    expect(await screen.findByText("주간보고 작성 요청")).toBeTruthy();
+    expect(await screen.findByText("주간업무 작성 요청")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "모두 삭제", hidden: true }));
     await waitFor(() => expect(markAllWeeklyReportRemindersRead).toHaveBeenCalled());
   });

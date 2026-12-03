@@ -164,7 +164,7 @@ describe("MainPage", () => {
     expect(await within(screen.getByRole("region", { name: "신규 CS" })).findByText("신규 CS를 불러오지 못했습니다.")).toBeTruthy();
   });
 
-  it("이번 주 주간보고는 내 보고 상태와 팀원이 적은 한 일을 프로젝트별로 보여준다", async () => {
+  it("이번 주 주간업무는 내 보고 상태와 팀원이 적은 한 일을 프로젝트별로 보여준다", async () => {
     const member = (memberId: number, name: string, extra: Partial<MemberWeeklyReport>): MemberWeeklyReport => ({
       memberId, name, jobRank: null, status: "NONE", submittedAt: null, done: [], plan: [], issue: null,
       previousPlanCount: 0, previousPlanDone: 0, remindedAt: null, remindedToday: false, ...extra });
@@ -175,7 +175,7 @@ describe("MainPage", () => {
       member(2, "홍길동", { status: "SUBMITTED", done: [{ spaceId: 3, content: "회귀 테스트", progress: 80 }], issue: "서버 증설 필요" }),
     ] });
     renderPage();
-    const panel = screen.getByRole("region", { name: "이번 주 주간보고" });
+    const panel = screen.getByRole("region", { name: "이번 주 주간업무" });
     expect(await within(panel).findByText("작성 중")).toBeTruthy();
     expect(within(panel).getByRole("link", { name: "쓰기" })).toBeTruthy();
     expect(within(panel).getByText("이슈·요청 1건")).toBeTruthy();
@@ -271,7 +271,7 @@ describe("MainPage", () => {
       expect(within(monday).getByText("월")).toBeTruthy();
       expect(within(monday).queryByText("없음")).toBeNull();
       // 준비 중 칸도 넓은 화면과 같이 보임
-      expect(screen.getByRole("region", { name: "이번 주 주간보고" })).toBeTruthy();
+      expect(screen.getByRole("region", { name: "이번 주 주간업무" })).toBeTruthy();
       expect(screen.getByRole("region", { name: "모니터링" })).toBeTruthy();
     } finally {
       window.matchMedia = original;
