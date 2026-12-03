@@ -129,13 +129,14 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
   const [plan, setPlan] = useState<Row[]>(() => (report.plan.length > 0 ? toRows(report.plan) : [emptyRow()]));
   const [issue, setIssue] = useState(report.issue ?? "");
   const [saved, setSaved] = useState(report);
+  // 저장하기 = 제출 (임시 저장 없이 저장하면 바로 모아보기에 제출로 반영, 저장한 뒤에도 고쳐 다시 저장 가능)
   const save = useMutation({
-    mutationFn: (submit: boolean) => saveMyWeeklyReport(week, { done: toItems(done), plan: toItems(plan), issue: issue.trim() || null, submit }),
+    mutationFn: () => saveMyWeeklyReport(week, { done: toItems(done), plan: toItems(plan), issue: issue.trim() || null, submit: true }),
     onSuccess: (next) => {
       setSaved(next);
       queryClient.setQueryData(["weeklyReport", "me", week], next);
       void queryClient.invalidateQueries({ queryKey: ["weeklyReport", "team", week] });
-      // 제출하면 그 주 작성 요청 알림이 빠지므로 종 목록도 다시 불러옴
+      // 저장하면 그 주 작성 요청 알림이 빠지므로 종 목록도 다시 불러옴
       void queryClient.invalidateQueries({ queryKey: WEEKLY_REPORT_REMINDERS_KEY });
     },
   });
@@ -145,9 +146,10 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
     if (blank < 0) return [...rows, { ...item, key: nextKey++ }];
     return rows.map((r, i) => (i === blank ? { ...item, key: r.key } : r));
   };
+  // DRAFT는 임시 저장 버튼이 있던 때 저장한 보고만 해당
   const status = saved.status === "SUBMITTED"
-    ? `제출함 · ${formatStamp(saved.submittedAt!)}`
-    : saved.status === "DRAFT" ? `임시 저장됨 · ${formatStamp(saved.updatedAt!)}` : "아직 저장하지 않음";
+    ? `저장함 · ${formatStamp(saved.submittedAt!)}`
+    : saved.status === "DRAFT" ? `작성 중 · ${formatStamp(saved.updatedAt!)}` : "아직 저장하지 않음";
 
   return (
     <Stack gap={20}>
@@ -160,10 +162,7 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
         </Stack>
         <Group gap={8}>
           <Text size="sm" c="dimmed">{status}</Text>
-          <Button variant="default" loading={save.isPending && save.variables === false} disabled={save.isPending}
-            onClick={() => save.mutate(false)}>임시 저장</Button>
-          <Button loading={save.isPending && save.variables === true} disabled={save.isPending}
-            onClick={() => save.mutate(true)}>{saved.status === "SUBMITTED" ? "다시 제출" : "제출하기"}</Button>
+          <Button loading={save.isPending} onClick={() => save.mutate()}>저장하기</Button>
         </Group>
       </Group>
       {save.isError && (

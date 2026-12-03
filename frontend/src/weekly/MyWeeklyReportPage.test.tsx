@@ -50,7 +50,7 @@ describe("MyWeeklyReportPage", () => {
     );
   }
 
-  it("지난주 계획과 수정한 페이지를 가져와 적은 내용을 제출한다 (빈 줄은 빼고)", async () => {
+  it("지난주 계획과 수정한 페이지를 가져와 적은 내용을 저장하기로 제출한다 (빈 줄은 빼고, 임시 저장 버튼 없음)", async () => {
     renderPage();
     expect(await screen.findByText("내 주간보고 · 11.30(월) – 12.4(금)")).toBeTruthy();
 
@@ -63,13 +63,16 @@ describe("MyWeeklyReportPage", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "+ 항목 추가" })[0]);
     fireEvent.change(screen.getByRole("textbox", { name: "이슈 · 요청" }), { target: { value: "서버 증설 필요" } });
 
-    fireEvent.click(screen.getByRole("button", { name: "제출하기" }));
+    expect(screen.queryByRole("button", { name: "임시 저장" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "저장하기" }));
     await waitFor(() => expect(saveMyWeeklyReport).toHaveBeenCalledWith("2026-11-30", {
       done: [{ spaceId: 3, content: "배포 체크리스트", progress: 80 }, { spaceId: 3, content: "주간보고 기획", progress: 40 }],
       plan: [{ spaceId: 3, content: "회귀 테스트", progress: null }],
       issue: "서버 증설 필요",
       submit: true,
     }));
-    expect(await screen.findByRole("button", { name: "다시 제출" })).toBeTruthy();
+    // 저장한 뒤에도 같은 버튼으로 고쳐 다시 저장
+    expect(await screen.findByText(/^저장함 · /)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "저장하기" })).toBeTruthy();
   });
 });

@@ -26,7 +26,7 @@ export function WeeklyReportPanel() {
     }))
     .filter((g) => g.items.length > 0);
   const myStatus = !mine || mine.status === "NONE" ? "아직 쓰지 않음"
-    : mine.status === "DRAFT" ? "작성 중" : `제출함 · ${formatStamp(mine.submittedAt!)}`;
+    : mine.status === "DRAFT" ? "작성 중" : `저장함 · ${formatStamp(mine.submittedAt!)}`;
 
   return (
     <Panel title="이번 주 주간보고" action={
