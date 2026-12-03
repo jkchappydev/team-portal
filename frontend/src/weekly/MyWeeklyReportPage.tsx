@@ -173,7 +173,7 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
         <Stack gap={16} style={{ flex: "999 1 640px", minWidth: 0 }}>
           <Section title="지난주에 세운 계획" hint="이어서 할 일은 ‘추가’를 눌러 다음 주 계획으로 넘기세요.">
             {report.previousPlan.length === 0 ? (
-              <Text size="sm" c="dimmed">지난주 보고에 적은 계획이 없습니다.</Text>
+              <Text size="sm" c="dimmed">지난주에 적은 계획이 없습니다.</Text>
             ) : (
               <Stack gap={0}>
                 {report.previousPlan.map((item, index) => {

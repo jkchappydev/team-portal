@@ -137,7 +137,7 @@ export function WeeklyReportPage() {
             <ActionIcon variant="default" size={32} aria-label="다음 주" onClick={() => goWeek(addWeeks(week, 1))}><ChevronIcon /></ActionIcon>
           </Group>
         </Group>
-        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default">내 보고 쓰기</Button>
+        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default">작성하기</Button>
       </Group>
 
       {team.isError && <Alert color="red">주간업무를 불러오지 못했습니다.</Alert>}

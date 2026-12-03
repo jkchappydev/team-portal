@@ -37,7 +37,7 @@ export function WeeklyReportPanel() {
     }>
       {team.isError && <Text size="sm" c="red">주간업무를 불러오지 못했습니다.</Text>}
       <Group gap={10} wrap="nowrap" py={8} pl={12} pr={8} style={{ borderRadius: 8 }} bg="var(--mantine-color-default-hover)">
-        <Text size="sm" c="dimmed">내 보고</Text>
+        <Text size="sm" c="dimmed">내 주간업무</Text>
         <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }} truncate>{myStatus}</Text>
         <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default" size="xs">
           {mine?.status === "SUBMITTED" ? "보기" : "쓰기"}
