@@ -134,9 +134,17 @@ public class WeeklyReportService {
   @Transactional(readOnly = true)
   public TeamWeeklyReport findTeam(LocalDate weekStart) {
     requireMonday(weekStart);
-    List<Member> members = MemberOrder.sorted(memberRepository.findByDeletedOnIsNullOrderByNameAsc().stream()
-      .filter(Member::isActive).toList());
     Map<Long, Report> current = reportsOfWeek(weekStart);
+    // 활성 팀원 전체 + 그 주에 쓴 보고가 있는 퇴사·비활성 팀원 (기록은 남기고, 쓰지 않은 주에는 미제출로 잡지 않음)
+    List<Member> working = memberRepository.findByDeletedOnIsNullOrderByNameAsc().stream().filter(Member::isActive).toList();
+    Set<Long> workingIds = new HashSet<>();
+    working.forEach(m -> workingIds.add(m.getId()));
+    List<Long> formerIds = current.keySet().stream().filter(id -> !workingIds.contains(id)).toList();
+    List<Member> all = new ArrayList<>(working);
+    if (!formerIds.isEmpty()) {
+      all.addAll(memberRepository.findAllById(formerIds));
+    }
+    List<Member> members = MemberOrder.sorted(all);
     Map<Long, Report> previous = reportsOfWeek(weekStart.minusWeeks(1));
     List<Long> ids = new ArrayList<>();
     current.values().forEach(r -> ids.add(r.id()));
@@ -151,7 +159,7 @@ public class WeeklyReportService {
       Set<String> finished = new HashSet<>();
       done.stream().filter(d -> d.progress() == null || d.progress() >= 100).forEach(d -> finished.add(key(d)));
       int previousDone = (int) previousPlan.stream().filter(p -> finished.contains(key(p))).count();
-      return new TeamWeeklyReport.MemberReport(m.getId(), m.getName(), m.getJobRank(),
+      return new TeamWeeklyReport.MemberReport(m.getId(), m.getName(), m.getJobRank(), memberState(m),
         report == null ? "NONE" : report.status(), report == null ? null : report.submittedAt(),
         done, section(rows, report, PLAN), report == null ? null : report.issue(),
         previousPlan.size(), previousDone, reminder == null ? null : reminder.lastAt(),
@@ -161,6 +169,14 @@ public class WeeklyReportService {
   }
 
   private record Reminded(Instant lastAt, boolean today) {
+  }
+
+  // 팀원 상태: ACTIVE(재직) · INACTIVE(비활성) · DELETED(퇴사로 삭제)
+  private static String memberState(Member member) {
+    if (member.isDeleted()) {
+      return "DELETED";
+    }
+    return member.isActive() ? "ACTIVE" : "INACTIVE";
   }
 
   // 한 주에 작성 요청 알림을 받은 팀원별 마지막으로 보낸 시각과 오늘 보냈는지

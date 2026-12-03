@@ -166,7 +166,7 @@ describe("MainPage", () => {
 
   it("이번 주 주간업무는 내 보고 상태와 팀원이 적은 한 일을 프로젝트별로 보여준다", async () => {
     const member = (memberId: number, name: string, extra: Partial<MemberWeeklyReport>): MemberWeeklyReport => ({
-      memberId, name, jobRank: null, status: "NONE", submittedAt: null, done: [], plan: [], issue: null,
+      memberId, name, jobRank: null, memberState: "ACTIVE", status: "NONE", submittedAt: null, done: [], plan: [], issue: null,
       previousPlanCount: 0, previousPlanDone: 0, remindedAt: null, remindedToday: false, ...extra });
     vi.mocked(listSpaces).mockResolvedValue([{ id: 3, name: "팀 포털", description: null, documentCount: 0, homeDocumentId: null,
       kind: "PROJECT", section: "INTERNAL", icon: null, cover: null }]);
@@ -177,7 +177,7 @@ describe("MainPage", () => {
     renderPage();
     const panel = screen.getByRole("region", { name: "이번 주 주간업무" });
     expect(await within(panel).findByText("작성 중")).toBeTruthy();
-    expect(within(panel).getByRole("link", { name: "쓰기" })).toBeTruthy();
+    expect(within(panel).getByRole("link", { name: "작성하기" })).toBeTruthy();
     expect(within(panel).getByText("이슈·요청 1건")).toBeTruthy();
     expect(within(panel).getByText("팀 포털")).toBeTruthy();
     expect(within(panel).getByText("편집기 수정")).toBeTruthy();

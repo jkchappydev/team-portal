@@ -101,9 +101,11 @@ function WeekStatuses() {
           const isToday = day.date === today;
           return (
             <Box key={day.date} p="xs" data-today={isToday || undefined} aria-label={weekDayLabel(day)}
+              // 오늘은 근무 상황표 달력처럼 노란 배경으로 강조
               style={{
                 borderRadius: 8,
-                border: `1px solid ${isToday ? "var(--mantine-primary-color-filled)" : "var(--mantine-color-default-border)"}`,
+                border: "1px solid var(--mantine-color-default-border)",
+                background: isToday ? CURRENT_HIGHLIGHT_BACKGROUND : undefined,
                 minHeight: 96,
               }}>
               <Group gap={6} mb={6} wrap="nowrap">

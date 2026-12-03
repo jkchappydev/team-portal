@@ -40,7 +40,7 @@ export function WeeklyReportPanel() {
         <Text size="sm" c="dimmed">내 주간업무</Text>
         <Text size="sm" fw={600} style={{ flex: 1, minWidth: 0 }} truncate>{myStatus}</Text>
         <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default" size="xs">
-          {mine?.status === "SUBMITTED" ? "보기" : "쓰기"}
+          {mine?.status === "SUBMITTED" ? "보기" : "작성하기"}
         </Button>
       </Group>
       {groups.length === 0 ? (

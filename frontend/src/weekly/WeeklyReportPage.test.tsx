@@ -22,7 +22,7 @@ vi.mock("../toast/toastStore", () => ({ showToast: vi.fn() }));
 const WEEK = "2026-11-30";
 
 const member = (memberId: number, name: string, extra: Partial<MemberWeeklyReport> = {}): MemberWeeklyReport => ({
-  memberId, name, jobRank: null, status: "NONE", submittedAt: null, done: [], plan: [], issue: null,
+  memberId, name, jobRank: null, memberState: "ACTIVE", status: "NONE", submittedAt: null, done: [], plan: [], issue: null,
   previousPlanCount: 0, previousPlanDone: 0, remindedAt: null, remindedToday: false, ...extra,
 });
 
@@ -47,6 +47,8 @@ describe("WeeklyReportPage 미제출 알림", () => {
       member(2, "오태윤"),
       member(3, "한지우", { status: "DRAFT" }),
       member(4, "정민재", { remindedAt: "2026-12-02T03:00:00Z", remindedToday: true }),
+      // 그 주에 쓴 보고가 있어 남은 퇴사자: 표시만, 알림 버튼 없음
+      member(7, "퇴사자", { memberState: "DELETED", status: "DRAFT" }),
       // 어제 보낸 팀원은 오늘 다시 보낼 수 있음
       member(6, "윤서아", { remindedAt: "2026-12-01T03:00:00Z" }),
       member(5, "임채원", { status: "SUBMITTED", submittedAt: "2026-12-02T03:00:00Z" }),
@@ -77,6 +79,8 @@ describe("WeeklyReportPage 미제출 알림", () => {
     expect(screen.getByRole("status").textContent).toBe("알림 보냄");
     expect(screen.getByRole("button", { name: "미제출, 윤서아에게 작성 알림 보내기" }).getAttribute("title"))
       .toBe(`마지막 알림 ${formatStamp("2026-12-01T03:00:00Z")}`);
+    expect(screen.getByText("퇴사")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /퇴사자에게/ })).toBeNull();
     // 본인과 제출한 팀원에게는 버튼 없음
     expect(screen.queryByRole("button", { name: /팀장에게/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /임채원에게/ })).toBeNull();

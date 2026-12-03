@@ -165,6 +165,28 @@ class WeeklyReportServiceTest {
   }
 
   @Test
+  void findTeam_keepsFormerMembersOnlyInWeeksTheyWrote_andMarksTheirState() {
+    Long left = memberRepository.save(Member.create("퇴사자")).getId();
+    Long paused = memberRepository.save(Member.create("휴직자")).getId();
+    Long leftWithoutReport = memberRepository.save(Member.create("조용한 퇴사자")).getId();
+    service.save(left, WEEK.minusWeeks(1), new WeeklyReportRequest(List.of(item("인수인계", 100)), List.of(), null, true));
+    service.save(paused, WEEK.minusWeeks(1), new WeeklyReportRequest(List.of(item("자료 정리", 50)), List.of(), null, false));
+    memberRepository.findById(left).orElseThrow().markDeleted(WEEK.minusDays(1));
+    memberRepository.findById(leftWithoutReport).orElseThrow().markDeleted(WEEK.minusDays(1));
+    memberRepository.findById(paused).orElseThrow().deactivate();
+    memberRepository.flush();
+
+    // 쓴 주에는 퇴사·비활성 표시와 함께 남음
+    TeamWeeklyReport lastWeek = service.findTeam(WEEK.minusWeeks(1));
+    assertThat(lastWeek.members()).extracting(m -> m.name() + ":" + m.memberState() + ":" + m.status())
+      .contains("퇴사자:DELETED:SUBMITTED", "휴직자:INACTIVE:DRAFT", "나:ACTIVE:NONE")
+      .noneMatch(s -> s.startsWith("조용한 퇴사자"));
+    // 쓰지 않은 주에는 미제출로 잡지 않음
+    assertThat(service.findTeam(WEEK).members()).extracting(TeamWeeklyReport.MemberReport::name)
+      .containsExactlyInAnyOrder("나", "동료");
+  }
+
+  @Test
   void save_rejectsInvalidInput() {
     WeeklyReportRequest ok = new WeeklyReportRequest(List.of(item("일", 100)), List.of(), null, false);
     // 월요일이 아닌 날, 다다음 주
