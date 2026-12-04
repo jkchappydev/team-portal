@@ -42,7 +42,8 @@ import org.springframework.transaction.annotation.Transactional;
 // 실제 DB 제약(하위 작업·담당자 연쇄 삭제) 아래에서 WBS 작업 조작을 검증
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({TestcontainersConfig.class, WbsService.class, DocumentService.class, TrashService.class, ClockConfig.class})
+@Import({TestcontainersConfig.class, WbsService.class, DocumentService.class, TrashService.class, ClockConfig.class,
+  dev.jkchappy.portal.member.TeamService.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class WbsServiceTest {
 
@@ -89,7 +90,8 @@ class WbsServiceTest {
   }
 
   private Long wbs() {
-    Space space = spaceRepository.save(Space.create("개발", null, 1L));
+    Space space = spaceRepository.save(Space.create("개발", null, dev.jkchappy.portal.space.SpaceKind.PAGE,
+      dev.jkchappy.portal.space.SpaceSection.INTERNAL, 1L, "개발팀"));
     Document home = documentRepository.save(Document.create(space.getId(), "개발", 1L));
     space.assignHomeDocument(home.getId());
     spaceRepository.save(space);
@@ -143,7 +145,7 @@ class WbsServiceTest {
     // 사이드바 트리에는 페이지만 보이고 WBS는 숨김
     assertThat(documentService.findBySpace(spaceId)).extracting(s -> s.id()).containsExactly(pageId);
     // 작업명으로 찾으면 일정이 들어 있는 페이지가 나오고 WBS 자체는 나오지 않음
-    assertThat(documentRepository.search("%착수보고%")).extracting(Document::getId)
+    assertThat(documentRepository.search("%착수보고%", "개발팀")).extracting(Document::getId)
       .contains(pageId).doesNotContain(scheduleId, wbsId);
   }
 

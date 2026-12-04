@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jkchappy.portal.TestcontainersConfig;
 import dev.jkchappy.portal.space.Space;
+import dev.jkchappy.portal.space.SpaceKind;
+import dev.jkchappy.portal.space.SpaceSection;
 import dev.jkchappy.portal.space.SpaceRepository;
 import java.time.Instant;
 import java.util.List;
@@ -33,6 +35,11 @@ class DocumentRepositoryTest {
   @Autowired
   private PlatformTransactionManager transactionManager;
 
+  // 팀 프로젝트 (검색·휴지통·알림은 그 팀 프로젝트의 문서만)
+  private static Space teamSpace(String name, String team) {
+    return Space.create(name, null, SpaceKind.PAGE, SpaceSection.INTERNAL, 1L, team);
+  }
+
   private Document save(Long spaceId, String title, String plainText) {
     Document doc = Document.create(spaceId, title, 1L);
     ReflectionTestUtils.setField(doc, "plainText", plainText);
@@ -41,15 +48,18 @@ class DocumentRepositoryTest {
 
   @Test
   void search_matchesTitleAndPlainText_excludesDeleted() {
-    Space space = spaceRepository.save(Space.create("개발", null, 1L));
+    Space space = spaceRepository.save(teamSpace("개발", "개발팀"));
     save(space.getId(), "배포 절차", "");
     save(space.getId(), "회의록", "오늘 배포 일정 논의");
     Document deleted = save(space.getId(), "배포 삭제본", "");
     deleted.softDelete();
     documentRepository.saveAndFlush(deleted);
     save(space.getId(), "무관한 문서", "내용 없음");
+    // 다른 팀 프로젝트 문서는 같은 말이 있어도 빠짐
+    Space other = spaceRepository.save(teamSpace("운영", "운영팀"));
+    save(other.getId(), "운영팀 배포", "");
 
-    List<Document> result = documentRepository.search("%배포%");
+    List<Document> result = documentRepository.search("%배포%", "개발팀");
 
     assertThat(result).extracting(Document::getTitle)
       .containsExactlyInAnyOrder("배포 절차", "회의록");
@@ -57,31 +67,34 @@ class DocumentRepositoryTest {
 
   @Test
   void search_excludesDocumentsInDeletedSpace() {
-    Space space = spaceRepository.save(Space.create("보관", null, 1L));
+    Space space = spaceRepository.save(teamSpace("보관", "개발팀"));
     save(space.getId(), "배포 문서", "");
     space.softDelete();
     spaceRepository.saveAndFlush(space);
 
-    assertThat(documentRepository.search("%배포%")).isEmpty();
+    assertThat(documentRepository.search("%배포%", "개발팀")).isEmpty();
   }
 
   @Test
   void search_literalPercent_matchesOnlyLiteral() {
-    Space space = spaceRepository.save(Space.create("개발", null, 1L));
+    Space space = spaceRepository.save(teamSpace("개발", "개발팀"));
     save(space.getId(), "할인 100% 적용", "");
     save(space.getId(), "할인 1000 적용", "");
 
-    List<Document> result = documentRepository.search("%100\\%%");
+    List<Document> result = documentRepository.search("%100\\%%", "개발팀");
 
     assertThat(result).extracting(Document::getTitle).containsExactly("할인 100% 적용");
   }
 
-  // 메인 화면 최근 수정된 게시글: 수정 시각 최신순(먼저 만들었어도 나중에 고친 글이 위), WBS·삭제된 문서·삭제된 공간의 문서 제외, 개수 제한
+  // 메인 화면 최근 수정된 게시글: 그 팀 프로젝트만, 수정 시각 최신순(먼저 만들었어도 나중에 고친 글이 위), WBS·삭제된 문서·삭제된 공간의 문서 제외, 개수 제한
   @Test
   void findRecentlyUpdated_newestFirst_excludesWbsAndDeleted() {
-    Space space = spaceRepository.save(Space.create("개발", null, 1L));
-    Space removedSpace = spaceRepository.save(Space.create("보관", null, 1L));
+    Space space = spaceRepository.save(Space.create("개발", null, SpaceKind.PAGE, SpaceSection.INTERNAL, 1L, "개발팀"));
+    Space removedSpace = spaceRepository.save(Space.create("보관", null, SpaceKind.PAGE, SpaceSection.INTERNAL, 1L, "개발팀"));
+    Space otherTeam = spaceRepository.save(Space.create("운영", null, SpaceKind.PAGE, SpaceSection.INTERNAL, 1L, "운영팀"));
     Instant base = Instant.parse("2999-01-01T00:00:00Z");
+    // 다른 팀 프로젝트 글은 가장 나중에 고쳐도 빠짐
+    updatedAt(Document.create(otherTeam.getId(), "운영팀 글", 1L), base.plusSeconds(300));
     // 먼저 만들었지만 가장 나중에 고친 글
     Document edited = updatedAt(Document.create(space.getId(), "고친 예전 글", 1L), base.plusSeconds(90));
     Document newer = updatedAt(Document.create(space.getId(), "새 글", 1L), base.plusSeconds(60));
@@ -94,7 +107,7 @@ class DocumentRepositoryTest {
     removedSpace.softDelete();
     spaceRepository.saveAndFlush(removedSpace);
 
-    assertThat(documentRepository.findRecentlyUpdated(2)).extracting(Document::getId)
+    assertThat(documentRepository.findRecentlyUpdated("개발팀", 2)).extracting(Document::getId)
       .containsExactly(edited.getId(), newer.getId());
   }
 
@@ -117,7 +130,7 @@ class DocumentRepositoryTest {
   // 삭제된 하위·WBS만 있는 상위와 삭제된 프로젝트는 제외, 가져가기는 한 번만 1을 돌려줌
   @Test
   void pageBlockBackfill_seedsParentsWithLiveChildren_andClaimsOnce() throws Exception {
-    Space space = spaceRepository.save(Space.create("개발", null, 1L));
+    Space space = spaceRepository.save(teamSpace("개발", "개발팀"));
     Document home = documentRepository.saveAndFlush(Document.create(space.getId(), "개발", 1L));
     space.assignHomeDocument(home.getId());
     spaceRepository.saveAndFlush(space);
@@ -134,7 +147,7 @@ class DocumentRepositoryTest {
     gone.placeUnder(onlyDeleted.getId());
     gone.softDelete();
     documentRepository.saveAndFlush(gone);
-    Space empty = spaceRepository.save(Space.create("빈 프로젝트", null, 1L));
+    Space empty = spaceRepository.save(teamSpace("빈 프로젝트", "개발팀"));
     Document emptyHome = documentRepository.saveAndFlush(Document.create(empty.getId(), "빈 프로젝트", 1L));
     empty.assignHomeDocument(emptyHome.getId());
     spaceRepository.saveAndFlush(empty);
@@ -156,8 +169,8 @@ class DocumentRepositoryTest {
 
   @Test
   void findTrashed_returnsDeletedDocsOnlyInLiveSpaces() {
-    Space live = spaceRepository.save(Space.create("살아있음", null, 1L));
-    Space dead = spaceRepository.save(Space.create("삭제됨", null, 1L));
+    Space live = spaceRepository.save(teamSpace("살아있음", "개발팀"));
+    Space dead = spaceRepository.save(teamSpace("삭제됨", "개발팀"));
     Document trashed = save(live.getId(), "휴지통 문서", "");
     trashed.softDelete();
     Document inDead = save(dead.getId(), "삭제 공간 문서", "");
@@ -166,15 +179,20 @@ class DocumentRepositoryTest {
     dead.softDelete();
     documentRepository.saveAllAndFlush(List.of(trashed, inDead));
     spaceRepository.saveAndFlush(dead);
+    // 다른 팀 프로젝트의 휴지통 문서는 빠짐
+    Space other = spaceRepository.save(teamSpace("운영", "운영팀"));
+    Document otherTrashed = save(other.getId(), "운영팀 휴지통 문서", "");
+    otherTrashed.softDelete();
+    documentRepository.saveAndFlush(otherTrashed);
 
-    assertThat(documentRepository.findTrashed()).extracting(Document::getTitle)
+    assertThat(documentRepository.findTrashed("개발팀")).extracting(Document::getTitle)
       .containsExactly("휴지통 문서");
   }
 
   @Test
   void countLiveBySpaceIds_countsOnlyLiveDocuments() {
-    Space a = spaceRepository.save(Space.create("A", null, 1L));
-    Space b = spaceRepository.save(Space.create("B", null, 1L));
+    Space a = spaceRepository.save(teamSpace("A", "개발팀"));
+    Space b = spaceRepository.save(teamSpace("B", "개발팀"));
     save(a.getId(), "1", "");
     save(a.getId(), "2", "");
     Document gone = save(a.getId(), "3", "");
@@ -193,7 +211,7 @@ class DocumentRepositoryTest {
   // 프로젝트 본문 페이지는 하위 페이지 수에서 제외
   @Test
   void countLiveBySpaceIds_excludesHomeDocument() {
-    Space space = spaceRepository.save(Space.create("A", null, 1L));
+    Space space = spaceRepository.save(teamSpace("A", "개발팀"));
     Document home = save(space.getId(), "A", "");
     save(space.getId(), "하위", "");
     space.assignHomeDocument(home.getId());
@@ -207,7 +225,7 @@ class DocumentRepositoryTest {
   @Test
   // 나중에 만든 페이지를 더 최근에 고쳐도 먼저 만든 페이지가 위
   void listBySpace_orderedByCreatedAt() {
-    Space space = spaceRepository.save(Space.create("개발", null, 1L));
+    Space space = spaceRepository.save(teamSpace("개발", "개발팀"));
     Document first = save(space.getId(), "테스트1", "");
     Document second = save(space.getId(), "테스트2", "");
     ReflectionTestUtils.setField(first, "createdAt", Instant.parse("2026-11-01T00:00:00Z"));
@@ -226,7 +244,7 @@ class DocumentRepositoryTest {
   private Long commitDocument(Long[] spaceHolder) {
     TransactionTemplate tx = new TransactionTemplate(transactionManager);
     return tx.execute(status -> {
-      Space space = spaceRepository.save(Space.create("동시성", null, 1L));
+      Space space = spaceRepository.save(teamSpace("동시성", "개발팀"));
       spaceHolder[0] = space.getId();
       Document doc = documentRepository.save(Document.create(space.getId(), "원래 제목", 1L));
       doc.updateContent(new byte[] {1}, "원래 본문", 1L);

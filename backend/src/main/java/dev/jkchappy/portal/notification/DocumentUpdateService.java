@@ -30,9 +30,14 @@ public class DocumentUpdateService {
   private final Clock clock;
 
   @Transactional(readOnly = true)
-  public List<DocumentUpdateResponse> findUnread(Long memberId) {
+  public List<DocumentUpdateResponse> findUnread(Long memberId, String requestedTeam) {
+    // 볼 팀 프로젝트의 알림만 (팀이 없으면 빈 목록)
+    String team = documentService.resolveTeam(memberId, requestedTeam);
+    if (team == null) {
+      return List.of();
+    }
     Instant since = clock.instant().minus(LOOKBACK);
-    List<Document> docs = documentRepository.findUnreadUpdates(memberId, since, MAX_ITEMS);
+    List<Document> docs = documentRepository.findUnreadUpdates(memberId, since, MAX_ITEMS, team);
     // 아직 확인하지 않은 @언급이 있는 페이지는 화면에 언급 표시
     Set<Long> mentioned = docs.isEmpty() ? Set.of() : new HashSet<>(documentMentionRepository
       .findUnreadMentionedDocumentIds(memberId, docs.stream().map(Document::getId).toList()));
@@ -48,11 +53,15 @@ public class DocumentUpdateService {
     documentReadRepository.upsert(memberId, documentId, clock.instant());
   }
 
-  // 지금 보이는 알림을 모두 확인 처리
+  // 지금 보이는 알림(볼 팀 것)을 모두 확인 처리
   @Transactional
-  public void markAllRead(Long memberId) {
+  public void markAllRead(Long memberId, String requestedTeam) {
+    String team = documentService.resolveTeam(memberId, requestedTeam);
+    if (team == null) {
+      return;
+    }
     Instant now = clock.instant();
-    documentRepository.findUnreadUpdates(memberId, now.minus(LOOKBACK), MAX_ITEMS)
+    documentRepository.findUnreadUpdates(memberId, now.minus(LOOKBACK), MAX_ITEMS, team)
       .forEach(doc -> documentReadRepository.upsert(memberId, doc.getId(), now));
   }
 }

@@ -23,6 +23,9 @@ public interface SpaceRepository extends JpaRepository<Space, Long> {
 
   List<Space> findByDeletedAtIsNotNullOrderByDeletedAtDesc();
 
+  // 그 팀의 휴지통 프로젝트 (최근 삭제순)
+  List<Space> findByDeletedAtIsNotNullAndTeamOrderByDeletedAtDesc(String team);
+
   // 사이드바에 보이는 공간: 삭제되지 않은 그 팀의 공간 (프로젝트는 팀끼리만 공유)
   @Query("select s from Space s where s.deletedAt is null and s.team = :team "
     + "order by s.sortOrder asc, s.name asc, s.id asc")

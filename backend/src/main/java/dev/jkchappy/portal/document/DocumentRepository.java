@@ -31,11 +31,11 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
   // 프로젝트 안의 삭제되지 않은 페이지를 표시 순서로 조회 (같은 순서면 먼저 만든 페이지가 위)
   List<Document> findBySpaceIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAscIdAsc(Long spaceId);
 
-  // 삭제된 문서 (소속 공간이 살아 있는 것만) 최근 삭제순
+  // 그 팀 프로젝트의 삭제된 문서 (소속 공간이 살아 있는 것만) 최근 삭제순
   @Query("select d from Document d where d.deletedAt is not null "
-    + "and d.spaceId in (select s.id from Space s where s.deletedAt is null) "
+    + "and d.spaceId in (select s.id from Space s where s.deletedAt is null and s.team = :team) "
     + "order by d.deletedAt desc")
-  List<Document> findTrashed();
+  List<Document> findTrashed(@Param("team") String team);
 
   // 공간별 삭제되지 않은 하위 페이지 수 (프로젝트 본문 페이지 제외)
   @Query("select d.spaceId, count(d) from Document d where d.deletedAt is null "
@@ -48,13 +48,13 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
   // 제목, 본문 평문 또는 본문에 넣은 일정(바로 아래 WBS)의 작업명에 pattern(LIKE 패턴, 이스케이프 문자 \)이 포함된 페이지
   // WBS 항목 자체와 삭제된 문서·삭제된 공간 제외
   @Query(value = "select d.* from document d join space s on s.id = d.space_id "
-    + "where d.deleted_at is null and s.deleted_at is null and d.kind <> 'WBS' "
+    + "where d.deleted_at is null and s.deleted_at is null and d.kind <> 'WBS' and s.team = :team "
     + "and (d.title ilike :pattern escape '\\' or d.plain_text ilike :pattern escape '\\' "
     + "or exists (select 1 from document w join wbs_task t on t.document_id = w.id "
     + "where w.parent_id = d.id and w.kind = 'WBS' and w.deleted_at is null "
     + "and t.name ilike :pattern escape '\\')) "
     + "order by d.updated_at desc limit 50", nativeQuery = true)
-  List<Document> search(@Param("pattern") String pattern);
+  List<Document> search(@Param("pattern") String pattern, @Param("team") String team);
 
   // memberId가 아직 확인하지 않은 알림 대상 문서, 최근순 (본문 블록 저장소인 WBS 항목 제외)
   // 프로젝트 알림 설정(없으면 ALL)에 따라 ALL은 since 이후 다른 사람의 수정, ALL·MENTION은 since 이후 다른 사람의 @언급
@@ -65,19 +65,19 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     + "left join document_mention m on m.document_id = d.id and m.member_id = :memberId "
     + "and m.mentioned_by <> :memberId and m.mentioned_at > :since "
     + "and (r.read_at is null or r.read_at < m.mentioned_at) "
-    + "where d.deleted_at is null and s.deleted_at is null and d.kind <> 'WBS' "
+    + "where d.deleted_at is null and s.deleted_at is null and d.kind <> 'WBS' and s.team = :team "
     + "and coalesce(ns.level, 'ALL') <> 'OFF' "
     + "and ((coalesce(ns.level, 'ALL') = 'ALL' and d.updated_by <> :memberId and d.updated_at > :since "
     + "and (r.read_at is null or r.read_at < d.updated_at)) or m.member_id is not null) "
     + "order by greatest(d.updated_at, m.mentioned_at) desc limit :limit", nativeQuery = true)
   List<Document> findUnreadUpdates(@Param("memberId") Long memberId, @Param("since") Instant since,
-    @Param("limit") int limit);
+    @Param("limit") int limit, @Param("team") String team);
 
-  // 최근에 수정한 페이지·파일 (메인 화면 최근 수정된 게시글), 수정 시각 최신순 (WBS 항목·삭제된 문서·삭제된 공간 제외)
+  // 그 팀 프로젝트에서 최근에 수정한 페이지·파일 (메인 화면 최근 수정된 게시글), 수정 시각 최신순 (WBS 항목·삭제된 문서·삭제된 공간 제외)
   @Query(value = "select d.* from document d join space s on s.id = d.space_id "
-    + "where d.deleted_at is null and s.deleted_at is null and d.kind <> 'WBS' "
+    + "where d.deleted_at is null and s.deleted_at is null and d.kind <> 'WBS' and s.team = :team "
     + "order by d.updated_at desc, d.id desc limit :limit", nativeQuery = true)
-  List<Document> findRecentlyUpdated(@Param("limit") int limit);
+  List<Document> findRecentlyUpdated(@Param("team") String team, @Param("limit") int limit);
 
   // 기존 하위 항목을 본문에 페이지 블록으로 붙일 대상에서 이 문서를 빼고 뺀 행 수를 돌려줌 (1이면 처음 가져감)
   // 동시에 두 번 불려도 한 쪽만 1을 받음

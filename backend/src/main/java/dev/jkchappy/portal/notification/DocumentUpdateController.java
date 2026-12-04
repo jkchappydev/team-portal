@@ -1,6 +1,8 @@
 package dev.jkchappy.portal.notification;
 
 import dev.jkchappy.portal.common.ApiResponse;
+import org.springframework.web.bind.annotation.RequestHeader;
+import dev.jkchappy.portal.common.TeamHeader;
 import dev.jkchappy.portal.notification.dto.DocumentUpdateResponse;
 import dev.jkchappy.portal.member.CurrentUser;
 import java.util.List;
@@ -18,13 +20,13 @@ public class DocumentUpdateController {
   private final DocumentBlockChangeService documentBlockChangeService;
 
   @GetMapping("/api/notifications/document-updates")
-  public ApiResponse<List<DocumentUpdateResponse>> unread(@CurrentUser Long userId) {
-    return ApiResponse.ok(documentUpdateService.findUnread(userId));
+  public ApiResponse<List<DocumentUpdateResponse>> unread(@CurrentUser Long userId, @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    return ApiResponse.ok(documentUpdateService.findUnread(userId, TeamHeader.decode(team)));
   }
 
   @PostMapping("/api/notifications/document-updates/read-all")
-  public ApiResponse<Void> readAll(@CurrentUser Long userId) {
-    documentUpdateService.markAllRead(userId);
+  public ApiResponse<Void> readAll(@CurrentUser Long userId, @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    documentUpdateService.markAllRead(userId, TeamHeader.decode(team));
     return ApiResponse.ok(null);
   }
 

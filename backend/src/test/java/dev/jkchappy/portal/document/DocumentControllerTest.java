@@ -154,18 +154,18 @@ class DocumentControllerTest {
   // 메인 화면 최근 수정된 게시글은 10개까지 (주소 recent가 문서 번호 자리로 해석되지 않음)
   @Test
   void recent_returnsLatestTen() throws Exception {
-    when(documentService.findRecent(10)).thenReturn(List.of());
+    when(documentService.findRecent(10, 1L, "운영팀")).thenReturn(List.of());
 
-    mockMvc.perform(get("/api/documents/recent"))
+    mockMvc.perform(get("/api/documents/recent").with(loginAs(1L)).header("X-Portal-Team", "%EC%9A%B4%EC%98%81%ED%8C%80"))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.success").value(true));
   }
 
   @Test
   void search_returnsApiResponse() throws Exception {
-    when(documentService.search("배포")).thenReturn(List.of());
+    when(documentService.search(org.mockito.ArgumentMatchers.eq("배포"), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(List.of());
 
-    mockMvc.perform(get("/api/documents/search").param("q", "배포"))
+    mockMvc.perform(get("/api/documents/search").param("q", "배포").with(loginAs(1L)))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.success").value(true));
   }
@@ -205,7 +205,7 @@ class DocumentControllerTest {
   // 휴지통 목록은 페이지·프로젝트와 공유 보관함 파일을 최근 삭제순으로 합침
   @Test
   void trash_mergesFormsByDeletedAt() throws Exception {
-    when(documentService.findTrash()).thenReturn(new dev.jkchappy.portal.document.dto.TrashResponse(List.of(
+    when(documentService.findTrash(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(new dev.jkchappy.portal.document.dto.TrashResponse(List.of(
       new dev.jkchappy.portal.document.dto.TrashItem("document", 3L, "회의록", null, null, "운영", null, null,
         java.time.OffsetDateTime.parse("2026-11-18T00:00:00Z"), List.of()))));
     when(formService.findTrash()).thenReturn(List.of(

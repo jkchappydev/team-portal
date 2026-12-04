@@ -27,16 +27,17 @@ function CardPreview({ space }: { space: SpaceDto }) {
 // 메인 화면 프로젝트 패널 (사이드바처럼 내부·외부 프로젝트 칸을 나눠 칸마다 사이드바 순서 상위 10개)
 export function ProjectGallery() {
   // 사이드바와 같은 조회 키라 순서·아이콘·이름이 같이 바뀜
-  const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
+  const { data: spaces = [], isPending } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
+  // 받기 전에는 "없습니다"가 잠깐 비치지 않도록 그리지 않음
+  if (isPending) return null;
   // 메인 화면에는 프로젝트만 (최상위 페이지는 사이드바에만)
   const projects = spaces.filter((space) => space.kind === "PROJECT");
-  if (projects.length === 0) return null;
+  // 프로젝트가 없어도 칸은 남기고 비어 있다고 안내 (팀마다 프로젝트가 달라 없는 팀도 있음)
   return (
     <Panel title="프로젝트">
       <Stack gap="md">
         {SPACE_SECTIONS.map(({ value, label }) => {
           const inSection = projects.filter((space) => sectionOf(space) === value);
-          if (inSection.length === 0) return null;
           return <ProjectCards key={value} title={label} projects={inSection} />;
         })}
       </Stack>
@@ -48,6 +49,7 @@ function ProjectCards({ title, projects }: { title: string; projects: SpaceDto[]
   return (
     <section aria-label={title}>
       <Text size="xs" c="dimmed" mb={8}>{title}</Text>
+      {projects.length === 0 && <Text size="sm" c="dimmed">프로젝트가 없습니다.</Text>}
       {/* 시안처럼 작은 카드: 칸 폭에 따라 한 줄 2~7개 */}
       <SimpleGrid type="container" cols={{ base: 2, "420px": 3, "600px": 4, "780px": 5, "960px": 6, "1140px": 7 }} spacing="xs">
         {projects.slice(0, GALLERY_LIMIT).map((space) => (

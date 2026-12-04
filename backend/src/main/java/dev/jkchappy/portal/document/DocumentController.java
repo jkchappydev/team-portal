@@ -1,6 +1,7 @@
 package dev.jkchappy.portal.document;
 
 import dev.jkchappy.portal.common.ApiResponse;
+import dev.jkchappy.portal.common.TeamHeader;
 import dev.jkchappy.portal.document.dto.DocumentCoverRequest;
 import dev.jkchappy.portal.document.dto.DocumentCreateRequest;
 import dev.jkchappy.portal.document.dto.DocumentDetail;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -48,13 +50,15 @@ public class DocumentController {
 
   // 메인 화면 최근 수정된 게시글 (최근 수정한 페이지·파일 10개)
   @GetMapping("/api/documents/recent")
-  public ApiResponse<List<RecentDocument>> recent() {
-    return ApiResponse.ok(documentService.findRecent(RECENT_LIMIT));
+  public ApiResponse<List<RecentDocument>> recent(@CurrentUser Long userId,
+    @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    return ApiResponse.ok(documentService.findRecent(RECENT_LIMIT, userId, TeamHeader.decode(team)));
   }
 
   @GetMapping("/api/documents/search")
-  public ApiResponse<List<DocumentSummary>> search(@RequestParam(defaultValue = "") String q) {
-    return ApiResponse.ok(documentService.search(q));
+  public ApiResponse<List<DocumentSummary>> search(@RequestParam(defaultValue = "") String q, @CurrentUser Long userId,
+    @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    return ApiResponse.ok(documentService.search(q, userId, TeamHeader.decode(team)));
   }
 
   @GetMapping("/api/documents/{id}")

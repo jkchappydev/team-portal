@@ -52,7 +52,8 @@ class DocumentReadRepositoryTest {
   void setUp() {
     me = memberRepository.save(Member.create("나")).getId();
     other = memberRepository.save(Member.create("동료")).getId();
-    spaceId = spaceRepository.save(Space.create("개발", null, other)).getId();
+    spaceId = spaceRepository.save(Space.create("개발", null, dev.jkchappy.portal.space.SpaceKind.PAGE,
+      dev.jkchappy.portal.space.SpaceSection.INTERNAL, other, "개발팀")).getId();
   }
 
   private Document saveEdited(String title, Long updatedBy, Instant updatedAt) {
@@ -62,7 +63,20 @@ class DocumentReadRepositoryTest {
   }
 
   private List<String> unreadTitles() {
-    return documentRepository.findUnreadUpdates(me, since, 30).stream().map(Document::getTitle).toList();
+    return documentRepository.findUnreadUpdates(me, since, 30, "개발팀").stream().map(Document::getTitle).toList();
+  }
+
+  // 다른 팀 프로젝트의 수정은 알림에 없음
+  @Test
+  void findUnreadUpdates_otherTeamProject_hidden() {
+    Long otherTeamSpace = spaceRepository.save(Space.create("운영", null, dev.jkchappy.portal.space.SpaceKind.PAGE,
+      dev.jkchappy.portal.space.SpaceSection.INTERNAL, other, "운영팀")).getId();
+    Document doc = Document.create(otherTeamSpace, "운영팀 문서", other);
+    ReflectionTestUtils.setField(doc, "updatedAt", Instant.now().minusSeconds(60));
+    documentRepository.saveAndFlush(doc);
+    saveEdited("개발팀 문서", other, Instant.now().minusSeconds(30));
+
+    assertThat(unreadTitles()).containsExactly("개발팀 문서");
   }
 
   @Test

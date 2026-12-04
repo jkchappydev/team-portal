@@ -59,10 +59,11 @@ class DocumentUpdateServiceTest {
   @Test
   void findUnread_looksBackFourteenDays() {
     List<Document> docs = List.of(document(1L));
+    when(documentService.resolveTeam(1L, null)).thenReturn("개발팀");
     when(documentRepository.findUnreadUpdates(1L, NOW.minus(DocumentUpdateService.LOOKBACK),
-      DocumentUpdateService.MAX_ITEMS)).thenReturn(docs);
+      DocumentUpdateService.MAX_ITEMS, "개발팀")).thenReturn(docs);
 
-    service().findUnread(1L);
+    service().findUnread(1L, null);
 
     verify(documentService).summarizeVisible(docs);
   }
@@ -70,11 +71,12 @@ class DocumentUpdateServiceTest {
   @Test
   void findUnread_marksUnreadMentions() {
     List<Document> docs = List.of(document(1L), document(2L));
-    when(documentRepository.findUnreadUpdates(eq(1L), any(), eq(DocumentUpdateService.MAX_ITEMS))).thenReturn(docs);
+    when(documentService.resolveTeam(1L, null)).thenReturn("개발팀");
+    when(documentRepository.findUnreadUpdates(eq(1L), any(), eq(DocumentUpdateService.MAX_ITEMS), eq("개발팀"))).thenReturn(docs);
     when(documentMentionRepository.findUnreadMentionedDocumentIds(1L, List.of(1L, 2L))).thenReturn(List.of(2L));
     when(documentService.summarizeVisible(docs)).thenReturn(List.of(summary(1L), summary(2L)));
 
-    List<DocumentUpdateResponse> result = service().findUnread(1L);
+    List<DocumentUpdateResponse> result = service().findUnread(1L, null);
 
     assertThat(result).extracting(DocumentUpdateResponse::id, DocumentUpdateResponse::mentioned)
       .containsExactly(tuple(1L, false), tuple(2L, true));
@@ -82,10 +84,21 @@ class DocumentUpdateServiceTest {
 
   @Test
   void findUnread_noDocuments_skipsMentionLookup() {
-    when(documentRepository.findUnreadUpdates(eq(1L), any(), eq(DocumentUpdateService.MAX_ITEMS))).thenReturn(List.of());
+    when(documentService.resolveTeam(1L, null)).thenReturn("개발팀");
+    when(documentRepository.findUnreadUpdates(eq(1L), any(), eq(DocumentUpdateService.MAX_ITEMS), eq("개발팀"))).thenReturn(List.of());
 
-    assertThat(service().findUnread(1L)).isEmpty();
+    assertThat(service().findUnread(1L, null)).isEmpty();
     verify(documentMentionRepository, never()).findUnreadMentionedDocumentIds(anyLong(), any());
+  }
+
+  // 팀이 정해지지 않은 사람은 알림이 없고 모두 읽음도 아무것도 하지 않음
+  @Test
+  void findUnread_withoutTeam_returnsEmpty() {
+    when(documentService.resolveTeam(1L, null)).thenReturn(null);
+
+    assertThat(service().findUnread(1L, null)).isEmpty();
+    service().markAllRead(1L, null);
+    verify(documentRepository, never()).findUnreadUpdates(anyLong(), any(), org.mockito.ArgumentMatchers.anyInt(), any());
   }
 
   private DocumentSummary summary(Long id) {
@@ -111,10 +124,11 @@ class DocumentUpdateServiceTest {
 
   @Test
   void markAllRead_marksEveryUnreadDocument() {
-    when(documentRepository.findUnreadUpdates(eq(1L), any(), eq(DocumentUpdateService.MAX_ITEMS)))
+    when(documentService.resolveTeam(1L, null)).thenReturn("개발팀");
+    when(documentRepository.findUnreadUpdates(eq(1L), any(), eq(DocumentUpdateService.MAX_ITEMS), eq("개발팀")))
       .thenReturn(List.of(document(3L), document(4L)));
 
-    service().markAllRead(1L);
+    service().markAllRead(1L, null);
 
     verify(documentReadRepository).upsert(1L, 3L, NOW);
     verify(documentReadRepository).upsert(1L, 4L, NOW);

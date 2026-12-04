@@ -20,8 +20,10 @@ import { Toaster } from "./toast/Toaster";
 import { AuthGate, LoginRoute } from "./user/AuthGate";
 import { ProfileSetupPreview } from "./user/ProfileSetup";
 import { NotFoundPage } from "./layout/NotFoundPage";
+import { resetQueriesOnTeamChange } from "./teamScope";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+if (typeof window !== "undefined") resetQueriesOnTeamChange(queryClient);
 
 export default function App() {
   return (

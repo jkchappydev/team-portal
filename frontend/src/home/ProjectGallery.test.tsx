@@ -82,13 +82,21 @@ describe("ProjectGallery", () => {
     expect(screen.queryByText("메모 페이지")).toBeNull();
   });
 
-  it("프로젝트가 없으면 영역을 그리지 않는다", async () => {
+  it("프로젝트가 없어도 칸은 남기고 칸마다 없다고 안내한다", async () => {
+    spaces.listSpaces.mockResolvedValue([project(1)]);
+    renderGallery();
+    const panel = await screen.findByRole("region", { name: "프로젝트" });
+    expect(within(panel).getByRole("region", { name: "외부 프로젝트" })).toBeTruthy();
+    // 칸 제목에 이미 내부·외부가 있어 안내는 "프로젝트가 없습니다."만
+    expect(within(within(panel).getByRole("region", { name: "외부 프로젝트" })).getByText("프로젝트가 없습니다.")).toBeTruthy();
+    expect(within(within(panel).getByRole("region", { name: "내부 프로젝트" })).queryByText("프로젝트가 없습니다.")).toBeNull();
+  });
+
+  it("어느 칸에도 프로젝트가 없어도 프로젝트 영역은 그린다", async () => {
     spaces.listSpaces.mockResolvedValue([]);
     renderGallery();
-    await Promise.resolve();
-    expect(screen.queryByRole("region", { name: "내부 프로젝트" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "외부 프로젝트" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "프로젝트" })).toBeNull();
+    const panel = await screen.findByRole("region", { name: "프로젝트" });
+    expect(within(panel).getAllByText("프로젝트가 없습니다.")).toHaveLength(2);
   });
 
   it("내부·외부 프로젝트 칸을 프로젝트 칸 하나에 함께 담는다", async () => {
@@ -100,7 +108,7 @@ describe("ProjectGallery", () => {
     expect(within(panel).getByRole("region", { name: "외부 프로젝트" })).toBeTruthy();
   });
 
-  it("사이드바처럼 내부·외부 프로젝트 칸을 나눠 보이고, 비어 있는 칸은 그리지 않는다", async () => {
+  it("사이드바처럼 내부·외부 프로젝트 칸을 나눠 보이고, 비어 있는 칸은 없다고 안내한다", async () => {
     spaces.listSpaces.mockResolvedValue([
       project(1, { name: "가 프로젝트" }),
       project(2, { name: "나 프로젝트", section: "EXTERNAL" }),
@@ -117,6 +125,6 @@ describe("ProjectGallery", () => {
     spaces.listSpaces.mockResolvedValue([project(1, { name: "가 프로젝트" })]);
     renderGallery();
     expect(await screen.findByRole("region", { name: "내부 프로젝트" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "외부 프로젝트" })).toBeNull();
+    expect(within(screen.getByRole("region", { name: "외부 프로젝트" })).getByText("프로젝트가 없습니다.")).toBeTruthy();
   });
 });

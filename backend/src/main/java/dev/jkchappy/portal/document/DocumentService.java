@@ -34,6 +34,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import dev.jkchappy.portal.member.TeamService;
 
 @Service
 @RequiredArgsConstructor
@@ -48,6 +49,7 @@ public class DocumentService {
   private final DocumentSnapshotRepository snapshotRepository;
   private final AttachmentRepository attachmentRepository;
   private final Clock clock;
+  private final TeamService teamService;
 
   // 하위 페이지 최대 깊이 (순환 데이터 방어)
   private static final int MAX_DEPTH = 50;
@@ -464,20 +466,35 @@ public class DocumentService {
     }
   }
 
-  // 2자 미만 검색어는 빈 목록
+  // 볼 팀 (관리자·개발자는 고른 팀, 그 외는 자기 팀, 팀이 없으면 null): 검색·휴지통·알림·최근 글이 함께 씀
   @Transactional(readOnly = true)
-  public List<DocumentSummary> search(String q) {
+  public String resolveTeam(Long userId, String requestedTeam) {
+    return teamService.resolve(memberService.getActiveMember(userId), requestedTeam);
+  }
+
+  // 2자 미만 검색어는 빈 목록, 볼 팀 프로젝트의 문서만 (팀이 없으면 빈 목록)
+  @Transactional(readOnly = true)
+  public List<DocumentSummary> search(String q, Long userId, String requestedTeam) {
     String query = q == null ? "" : q.trim();
     if (query.length() < MIN_QUERY_LENGTH) {
       return List.of();
     }
+    String team = resolveTeam(userId, requestedTeam);
+    if (team == null) {
+      return List.of();
+    }
     // 상위 페이지가 삭제된 페이지는 검색 결과에서 제외
-    return summarizeVisible(documentRepository.search("%" + escapeLike(query) + "%"));
+    return summarizeVisible(documentRepository.search("%" + escapeLike(query) + "%", team));
   }
 
   // 삭제된 프로젝트와 페이지를 최근 삭제순으로 합치고, 각 항목 아래에 함께 숨겨진 하위 페이지를 붙임
+  // 볼 팀 프로젝트의 휴지통만 (팀이 없으면 빈 목록)
   @Transactional(readOnly = true)
-  public TrashResponse findTrash() {
+  public TrashResponse findTrash(Long userId, String requestedTeam) {
+    String team = resolveTeam(userId, requestedTeam);
+    if (team == null) {
+      return new TrashResponse(List.of());
+    }
     // 프로젝트별 살아 있는 페이지를 상위 페이지 ID로 묶어 한 번만 조회
     Map<Long, Map<Long, List<Document>>> childrenBySpace = new HashMap<>();
     Function<Long, Map<Long, List<Document>>> childrenOf = spaceId ->
@@ -487,7 +504,7 @@ public class DocumentService {
           LinkedHashMap::new, Collectors.toList())));
 
     List<TrashItem> items = new ArrayList<>();
-    for (Space space : spaceRepository.findByDeletedAtIsNotNullOrderByDeletedAtDesc()) {
+    for (Space space : spaceRepository.findByDeletedAtIsNotNullAndTeamOrderByDeletedAtDesc(team)) {
       Long homeId = space.getHomeDocumentId();
       String icon = homeId == null ? null
         : documentRepository.findById(homeId).map(Document::getIcon).orElse(null);
@@ -497,7 +514,7 @@ public class DocumentService {
       items.add(new TrashItem("space", space.getId(), space.getName(), icon, space.getKind().name(),
         SIDEBAR_LOCATION, null, null, space.getDeletedAt().atOffset(ZoneOffset.UTC), children));
     }
-    for (Document doc : documentRepository.findTrashed().stream().filter(d -> !d.isWbs()).toList()) {
+    for (Document doc : documentRepository.findTrashed(team).stream().filter(d -> !d.isWbs()).toList()) {
       List<TrashChild> children = new ArrayList<>();
       collectChildren(childrenOf.apply(doc.getSpaceId()), doc.getId(), null, 1, children);
       TrashPlace place = trashPlace(doc);
@@ -575,10 +592,14 @@ public class DocumentService {
       .toList());
   }
 
-  // 메인 화면 최근 수정된 게시글: 최근 수정한 페이지·파일과 마지막 수정자 (상위 페이지가 휴지통에 있으면 제외)
+  // 메인 화면 최근 수정된 게시글: 볼 팀 프로젝트의 최근 수정한 페이지·파일과 마지막 수정자 (상위 페이지가 휴지통에 있으면 제외, 팀이 없으면 빈 목록)
   @Transactional(readOnly = true)
-  public List<RecentDocument> findRecent(int limit) {
-    List<Document> docs = documentRepository.findRecentlyUpdated(limit).stream()
+  public List<RecentDocument> findRecent(int limit, Long userId, String requestedTeam) {
+    String team = resolveTeam(userId, requestedTeam);
+    if (team == null) {
+      return List.of();
+    }
+    List<Document> docs = documentRepository.findRecentlyUpdated(team, limit).stream()
       .filter(doc -> ancestors(doc).stream().noneMatch(Document::isDeleted))
       .toList();
     if (docs.isEmpty()) {

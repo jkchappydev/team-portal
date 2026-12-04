@@ -47,7 +47,7 @@ class DocumentServiceTest {
 
   private DocumentService service() {
     return new DocumentService(documentRepository, spaceRepository, memberService,
-      snapshotRepository, attachmentRepository, Clock.systemUTC());
+      snapshotRepository, attachmentRepository, Clock.systemUTC(), new dev.jkchappy.portal.member.TeamService("개발팀,운영팀"));
   }
 
   private Space space(Long id) {
@@ -277,16 +277,27 @@ class DocumentServiceTest {
     Document visible = child(3L, 10L, null, "새 글");
     ReflectionTestUtils.setField(visible, "createdBy", 1L);
     ReflectionTestUtils.setField(visible, "updatedBy", 2L);
-    when(documentRepository.findRecentlyUpdated(10)).thenReturn(List.of(visible, hidden));
+    dev.jkchappy.portal.member.Member me = dev.jkchappy.portal.member.Member.create("나");
+    me.changeTeam("개발팀");
+    when(memberService.getActiveMember(1L)).thenReturn(me);
+    when(documentRepository.findRecentlyUpdated("개발팀", 10)).thenReturn(List.of(visible, hidden));
     when(documentRepository.findById(1L)).thenReturn(Optional.of(parent));
     when(spaceRepository.findAllById(any())).thenReturn(List.of(space(10L)));
     when(memberService.findNamesByIds(any())).thenReturn(Map.of(2L, "김철수"));
 
-    List<dev.jkchappy.portal.document.dto.RecentDocument> result = service().findRecent(10);
+    List<dev.jkchappy.portal.document.dto.RecentDocument> result = service().findRecent(10, 1L, null);
 
     assertThat(result).extracting(dev.jkchappy.portal.document.dto.RecentDocument::title).containsExactly("새 글");
     assertThat(result.getFirst().updatedByName()).isEqualTo("김철수");
     assertThat(result.getFirst().spaceName()).isEqualTo("개발");
+  }
+
+  // 팀이 정해지지 않은 사람에게는 최근 수정된 게시글이 없음
+  @Test
+  void findRecent_withoutTeam_returnsEmpty() {
+    when(memberService.getActiveMember(2L)).thenReturn(dev.jkchappy.portal.member.Member.create("팀 없음"));
+
+    assertThat(service().findRecent(10, 2L, null)).isEmpty();
   }
 
   // 삭제된 페이지 아래에 함께 숨겨진 하위 페이지를 단계별로 펼쳐 보여줌
@@ -299,12 +310,13 @@ class DocumentServiceTest {
     Document grandChild = child(3L, 10L, 2L, "하위의 하위");
     Document sibling = child(4L, 10L, 1L, "형제");
     Document unrelated = child(5L, 10L, null, "다른 페이지");
-    when(spaceRepository.findByDeletedAtIsNotNullOrderByDeletedAtDesc()).thenReturn(List.of());
-    when(documentRepository.findTrashed()).thenReturn(List.of(deleted));
+    myTeam();
+    when(spaceRepository.findByDeletedAtIsNotNullAndTeamOrderByDeletedAtDesc("개발팀")).thenReturn(List.of());
+    when(documentRepository.findTrashed("개발팀")).thenReturn(List.of(deleted));
     when(documentRepository.findBySpaceIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAscIdAsc(10L))
       .thenReturn(List.of(child, grandChild, sibling, unrelated));
 
-    var items = service().findTrash().items();
+    var items = service().findTrash(1L, null).items();
 
     assertThat(items).hasSize(1);
     assertThat(items.get(0).kind()).isEqualTo("document");
@@ -327,14 +339,15 @@ class DocumentServiceTest {
     page.softDelete();
     ReflectionTestUtils.setField(page, "deletedAt", Instant.parse("2026-11-04T01:00:00Z"));
     ReflectionTestUtils.setField(space, "deletedAt", Instant.parse("2026-11-04T02:00:00Z"));
-    when(spaceRepository.findByDeletedAtIsNotNullOrderByDeletedAtDesc()).thenReturn(List.of(space));
-    when(documentRepository.findTrashed()).thenReturn(List.of(page));
+    myTeam();
+    when(spaceRepository.findByDeletedAtIsNotNullAndTeamOrderByDeletedAtDesc("개발팀")).thenReturn(List.of(space));
+    when(documentRepository.findTrashed("개발팀")).thenReturn(List.of(page));
     when(documentRepository.findById(100L)).thenReturn(Optional.of(home));
     when(documentRepository.findBySpaceIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAscIdAsc(10L))
       .thenReturn(List.of(home, top, sub));
     when(documentRepository.findBySpaceIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAscIdAsc(20L)).thenReturn(List.of());
 
-    var items = service().findTrash().items();
+    var items = service().findTrash(1L, null).items();
 
     assertThat(items).extracting(i -> i.kind() + ":" + i.name()).containsExactly("space:개발", "document:다른 프로젝트 페이지");
     assertThat(items.get(0).icon()).isEqualTo("🏫");
@@ -357,8 +370,9 @@ class DocumentServiceTest {
     removedParent.softDelete();
     Document deleted = child(3L, 10L, 2L, "회의록");
     deleted.softDelete();
-    when(spaceRepository.findByDeletedAtIsNotNullOrderByDeletedAtDesc()).thenReturn(List.of());
-    when(documentRepository.findTrashed()).thenReturn(List.of(deleted));
+    myTeam();
+    when(spaceRepository.findByDeletedAtIsNotNullAndTeamOrderByDeletedAtDesc("개발팀")).thenReturn(List.of());
+    when(documentRepository.findTrashed("개발팀")).thenReturn(List.of(deleted));
     when(spaceRepository.findById(10L)).thenReturn(Optional.of(space));
     when(documentRepository.findById(2L)).thenReturn(Optional.of(removedParent));
     when(documentRepository.findById(1L)).thenReturn(Optional.of(top));
@@ -366,7 +380,7 @@ class DocumentServiceTest {
     when(documentRepository.findBySpaceIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAscIdAsc(10L))
       .thenReturn(List.of(home, top));
 
-    var items = service().findTrash().items();
+    var items = service().findTrash(1L, null).items();
 
     assertThat(items.get(0).location()).isEqualTo("개발 › 기획");
     // 원래 상위가 휴지통에 있어 원래 자리로 못 돌아감을 알림
@@ -383,15 +397,16 @@ class DocumentServiceTest {
     Document hiddenParent = child(2L, 10L, 1L, "회의록");
     Document deleted = child(3L, 10L, 2L, "4주차");
     deleted.softDelete();
-    when(spaceRepository.findByDeletedAtIsNotNullOrderByDeletedAtDesc()).thenReturn(List.of());
-    when(documentRepository.findTrashed()).thenReturn(List.of(deleted));
+    myTeam();
+    when(spaceRepository.findByDeletedAtIsNotNullAndTeamOrderByDeletedAtDesc("개발팀")).thenReturn(List.of());
+    when(documentRepository.findTrashed("개발팀")).thenReturn(List.of(deleted));
     when(spaceRepository.findById(10L)).thenReturn(Optional.of(space));
     when(documentRepository.findById(2L)).thenReturn(Optional.of(hiddenParent));
     when(documentRepository.findById(1L)).thenReturn(Optional.of(removedTop));
     when(documentRepository.findBySpaceIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAscIdAsc(10L))
       .thenReturn(List.of(hiddenParent));
 
-    var item = service().findTrash().items().get(0);
+    var item = service().findTrash(1L, null).items().get(0);
 
     assertThat(item.location()).isEqualTo("개발");
     assertThat(item.trashedParent()).isEqualTo("기획");
@@ -780,18 +795,36 @@ class DocumentServiceTest {
 
   @Test
   void search_shortQuery_returnsEmpty() {
-    List<DocumentSummary> result = service().search("a");
+    List<DocumentSummary> result = service().search("a", 1L, null);
 
     assertThat(result).isEmpty();
-    verify(documentRepository, never()).search(any());
+    verify(documentRepository, never()).search(any(), any());
   }
 
   @Test
   void search_escapesLikeWildcards() {
-    when(documentRepository.search("%100\\%%")).thenReturn(List.of());
+    myTeam();
+    when(documentRepository.search("%100\\%%", "개발팀")).thenReturn(List.of());
 
-    assertThat(service().search("100%")).isEmpty();
-    verify(documentRepository).search("%100\\%%");
+    assertThat(service().search("100%", 1L, null)).isEmpty();
+    verify(documentRepository).search("%100\\%%", "개발팀");
+  }
+
+  // 팀이 정해지지 않은 사람은 검색·휴지통이 비어 있음
+  @Test
+  void searchAndTrash_withoutTeam_returnEmpty() {
+    when(memberService.getActiveMember(2L)).thenReturn(dev.jkchappy.portal.member.Member.create("팀 없음"));
+
+    assertThat(service().search("배포", 2L, null)).isEmpty();
+    assertThat(service().findTrash(2L, null).items()).isEmpty();
+    verify(documentRepository, never()).search(any(), any());
+  }
+
+  // 로그인한 사람(1번)의 팀은 개발팀
+  private void myTeam() {
+    dev.jkchappy.portal.member.Member me = dev.jkchappy.portal.member.Member.create("나");
+    me.changeTeam("개발팀");
+    when(memberService.getActiveMember(1L)).thenReturn(me);
   }
 
   private Document liveDocument() {
@@ -803,7 +836,7 @@ class DocumentServiceTest {
 
   private DocumentService serviceAt(Instant now) {
     return new DocumentService(documentRepository, spaceRepository, memberService,
-      snapshotRepository, attachmentRepository, Clock.fixed(now, ZoneOffset.UTC));
+      snapshotRepository, attachmentRepository, Clock.fixed(now, ZoneOffset.UTC), new dev.jkchappy.portal.member.TeamService("개발팀,운영팀"));
   }
 
   @Test

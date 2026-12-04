@@ -1,6 +1,8 @@
 package dev.jkchappy.portal.document;
 
 import dev.jkchappy.portal.common.ApiResponse;
+import org.springframework.web.bind.annotation.RequestHeader;
+import dev.jkchappy.portal.common.TeamHeader;
 import dev.jkchappy.portal.document.dto.TrashResponse;
 import dev.jkchappy.portal.form.FormTemplateService;
 import dev.jkchappy.portal.member.CurrentUser;
@@ -22,8 +24,9 @@ public class TrashController {
 
   // 삭제된 프로젝트·페이지와 공유 보관함 파일을 최근 삭제순으로 함께
   @GetMapping
-  public ApiResponse<TrashResponse> trash() {
-    return ApiResponse.ok(documentService.findTrash().with(formService.findTrash()));
+  public ApiResponse<TrashResponse> trash(@CurrentUser Long userId, @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    // 프로젝트·페이지는 볼 팀 것만, 공유 보관함 파일은 부서 공통이라 모두
+    return ApiResponse.ok(documentService.findTrash(userId, TeamHeader.decode(team)).with(formService.findTrash()));
   }
 
   @DeleteMapping("/documents/{id}")

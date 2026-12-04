@@ -66,7 +66,7 @@ class DocumentUpdateControllerTest {
 
   @Test
   void unread_returnsCurrentUsersList() throws Exception {
-    when(documentUpdateService.findUnread(1L)).thenReturn(List.of(new DocumentUpdateResponse(3L, 10L, "개발",
+    when(documentUpdateService.findUnread(1L, null)).thenReturn(List.of(new DocumentUpdateResponse(3L, 10L, "개발",
       "회의록", null, "동료", OffsetDateTime.parse("2026-11-05T01:00:00Z"), null, "PAGE", null, true)));
 
     mockMvc.perform(get("/api/notifications/document-updates").with(loginAs(1L)))
@@ -94,7 +94,7 @@ class DocumentUpdateControllerTest {
   void readAll_marksAll() throws Exception {
     mockMvc.perform(post("/api/notifications/document-updates/read-all").with(loginAs(1L)))
       .andExpect(status().isOk());
-    verify(documentUpdateService).markAllRead(1L);
+    verify(documentUpdateService).markAllRead(1L, null);
   }
 
   @Test

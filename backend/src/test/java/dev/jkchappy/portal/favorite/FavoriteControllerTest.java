@@ -65,12 +65,16 @@ class FavoriteControllerTest {
 
   @BeforeEach
   void setUp() {
-    Member member = memberRepository.save(Member.create("홍길동"));
+    Member created = Member.create("홍길동");
+    created.changeTeam("개발팀");
+    Member member = memberRepository.save(created);
     String subject = "favorite-test-" + member.getId();
     Account account = Account.createPending(subject, subject + "@example.com", "홍길동", Instant.now());
     account.approve(member, member.getId(), Instant.now());
     accountRepository.save(account);
-    Long spaceId = spaceRepository.save(Space.create("개발", null, member.getId())).getId();
+    // 즐겨찾기는 볼 팀(이 팀원의 팀) 프로젝트의 페이지만 보임
+    Long spaceId = spaceRepository.save(Space.create("개발", null, dev.jkchappy.portal.space.SpaceKind.PAGE,
+      dev.jkchappy.portal.space.SpaceSection.INTERNAL, member.getId(), "개발팀")).getId();
     first = documentRepository.save(Document.create(spaceId, "회의록", member.getId())).getId();
     second = documentRepository.save(Document.create(spaceId, "일정", member.getId())).getId();
     client = RestClient.builder().baseUrl("http://localhost:" + port)
