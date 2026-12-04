@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addWeeks, currentWeek, weekFromParam, weekOfMonth, weekRange, weekTitle } from "./week";
+import { addWeeks, currentWeek, monthWeeks, weekDates, weekFromParam, weekOfMonth, weekRange, weekTitle } from "./week";
 
 describe("주간보고 주 계산", () => {
   it("이번 주 월요일 (토요일은 지난 주, 일요일은 다가오는 주)", () => {
@@ -40,4 +40,13 @@ describe("주간보고 주 계산", () => {
     expect(weekOfMonth(new Date(2027, 4, 1))).toBe(1);
     expect(weekOfMonth(new Date(2027, 4, 3))).toBe(1);
   });
+
+  it("주 고르기 달력은 한 달을 덮는 주의 월요일과 그 주 월~일을 준다", () => {
+    // 2026-12: 1일 화요일 → 11.30 주부터 12.28 주까지 5줄
+    expect(monthWeeks(2026, 12)).toEqual(["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
+    // 2027-02: 1일 월요일, 28일 일요일 → 4줄
+    expect(monthWeeks(2027, 2)).toEqual(["2027-02-01", "2027-02-08", "2027-02-15", "2027-02-22"]);
+    expect(weekDates("2026-12-28").map((d) => d.getDate())).toEqual([28, 29, 30, 31, 1, 2, 3]);
+  });
 });
+

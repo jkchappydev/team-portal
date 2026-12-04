@@ -200,7 +200,7 @@ export function MetricChart({ title, icon, color, points, from, to, bucketMs, ki
           </svg>
         )}
         {values.length === 0 && (
-          <Text size="xs" c="dimmed" className="metric-chart-empty">아직 쌓인 기록이 없습니다.</Text>
+          <Text size="xs" c="dimmed" className="metric-chart-empty">쌓인 기록이 없습니다.</Text>
         )}
         {hover && hover.v !== null && (
           <div className="metric-chart-tooltip" style={{

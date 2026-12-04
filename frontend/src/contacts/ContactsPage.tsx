@@ -381,7 +381,7 @@ export function ContactsPage() {
       {error && <Alert color="red">외부 연락처를 불러오지 못했습니다.</Alert>}
       {!isLoading && visible.length === 0 ? (
         <Paper withBorder radius="md" p="xl">
-          <Text size="sm" c="dimmed" ta="center">{searching ? "검색 결과가 없습니다." : "외부 연락처가 없습니다."}</Text>
+          <Text size="sm" c="dimmed" ta="center">{searching ? "검색 결과가 없습니다." : "등록된 연락처가 없습니다."}</Text>
         </Paper>
       ) : view === "list" ? (
         mobile

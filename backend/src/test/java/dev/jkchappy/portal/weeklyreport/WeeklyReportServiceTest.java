@@ -99,7 +99,7 @@ class WeeklyReportServiceTest {
     assertThat(submitted.done()).hasSize(1);
 
     // 제출한 뒤 임시 저장해도 제출 상태 유지
-    assertThat(service.save(me, WEEK, new WeeklyReportRequest(List.of(), List.of(), null, false)).status())
+    assertThat(service.save(me, WEEK, new WeeklyReportRequest(List.of(item("편집기 수정", 100)), List.of(), null, false)).status())
       .isEqualTo("SUBMITTED");
   }
 
@@ -198,6 +198,14 @@ class WeeklyReportServiceTest {
       Collections.nCopies(31, item("일", null)), List.of(), null, false))).isInstanceOf(BusinessException.class);
     assertThatThrownBy(() -> service.save(me, WEEK, new WeeklyReportRequest(
       List.of(new WeeklyReportItem(999_999L, "일", null)), List.of(), null, false))).isInstanceOf(BusinessException.class);
+    // 한 일·계획·이슈를 모두 비우면(빈 줄·공백만 포함) 저장하지 않고, 보고도 만들지 않음
+    assertThatThrownBy(() -> service.save(me, WEEK, new WeeklyReportRequest(
+      List.of(item("  ", 50)), List.of(item("", null)), "   ", true)))
+      .isInstanceOf(BusinessException.class).hasMessage("작성한 내용이 없습니다.");
+    assertThat(service.findMine(me, WEEK).status()).isEqualTo("NONE");
+    // 이슈만 적어도 저장할 수 있음
+    assertThat(service.save(me, WEEK, new WeeklyReportRequest(List.of(), List.of(), "서버 증설 필요", true)).status())
+      .isEqualTo("SUBMITTED");
     // 다음 주 계획은 미리 쓸 수 있음
     assertThat(service.save(me, WEEK.plusWeeks(1), ok).status()).isEqualTo("DRAFT");
   }

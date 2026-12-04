@@ -66,12 +66,12 @@ describe("MonitoringPage", () => {
   it("아직 확인 전이면 확인 중이라고 안내하고, 대상이 없으면 설정 안내를 보여준다", async () => {
     vi.mocked(getServiceStatus).mockResolvedValue({ checkedAt: null, portalDatabase: null, apps: [], databases: [] });
     renderPage();
-    expect(await screen.findByText("확인 중입니다. 잠시 뒤 다시 보입니다.")).toBeTruthy();
+    expect(await screen.findByText("애플리케이션 상태를 확인하는 중입니다.")).toBeTruthy();
 
     cleanup();
     vi.mocked(getServiceStatus).mockResolvedValue({ checkedAt: new Date().toISOString(), portalDatabase: null, apps: [], databases: [] });
     renderPage();
-    expect(await screen.findByText("이 서버에 확인할 애플리케이션이 설정되지 않았습니다.")).toBeTruthy();
+    expect(await screen.findByText("모니터링할 애플리케이션이 없습니다.")).toBeTruthy();
   });
 
   it("고른 서버의 애플리케이션만 보여준다", async () => {
@@ -121,7 +121,7 @@ describe("MonitoringPage", () => {
       expect(await within(history).findByText(title)).toBeTruthy();
     }
     // 기록이 아직 없으면 그래프마다 안내
-    expect(within(history).getAllByText("아직 쌓인 기록이 없습니다.")).toHaveLength(4);
+    expect(within(history).getAllByText("쌓인 기록이 없습니다.")).toHaveLength(4);
     expect(getServerHistory).toHaveBeenCalledWith("포털 서버", "1h");
 
     const network = screen.getByRole("region", { name: "네트워크 상태" });

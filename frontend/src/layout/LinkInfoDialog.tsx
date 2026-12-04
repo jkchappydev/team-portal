@@ -11,7 +11,7 @@ interface Props {
   onClose: () => void;
 }
 
-// 사이드바 링크를 눌렀을 때 뜨는 팝업 (링크 이동 + 계정 정보, 계정 정보가 없으면 없다고 안내)
+// 사이드바 링크를 눌렀을 때 뜨는 팝업 (링크 열기 + 계정 정보, 계정 정보가 없으면 없다고 안내)
 export function LinkInfoDialog({ link, onClose }: Props) {
   // 닫히는 동안에도 내용을 유지 (바로 지우면 창이 빈 채로 줄어들며 사라짐)
   const shown = useLastValue(link);
@@ -47,14 +47,14 @@ function LinkInfoBody({ link, onClose }: { link: LinkDto; onClose: () => void })
       </Group>
       <Stack gap="md" px="lg" pb="lg">
         <Stack gap={6}>
-          <Text size="sm" fw={500}>링크 이동</Text>
+          <Text size="sm" fw={500}>링크 열기</Text>
           {/* 누르면 새 탭으로 열고 팝업은 닫음 */}
           <UnstyledButton
             component="a"
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="링크 이동"
+            aria-label="링크 열기"
             className="link-info-go"
             onClick={onClose}
           >
@@ -85,7 +85,7 @@ function LinkInfoBody({ link, onClose }: { link: LinkDto; onClose: () => void })
               background: "var(--mantine-color-default-hover)",
             }}
           >
-            {link.accountInfo || "등록된 계정 정보가 없습니다."}
+            {link.accountInfo || "계정 정보가 없습니다."}
           </Text>
         </Stack>
       </Stack>

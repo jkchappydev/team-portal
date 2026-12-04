@@ -59,7 +59,7 @@ export function FilePage() {
       </Group>
       {doc.fileUrl
         ? <FilePreview url={doc.fileUrl} fileName={doc.title} />
-        : <Alert color="red">파일 본체를 찾을 수 없습니다.</Alert>}
+        : <Alert color="red">파일을 찾을 수 없습니다.</Alert>}
     </Box>
   );
 }

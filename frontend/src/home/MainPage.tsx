@@ -139,7 +139,7 @@ function RecentPosts() {
   return (
     <Panel title="최근 수정된 게시글">
       {isError && <Text size="sm" c="red">최근 수정된 게시글을 불러오지 못했습니다.</Text>}
-      {!isLoading && !isError && posts.length === 0 && <Text size="sm" c="dimmed">최근 수정된 게시글이 없습니다.</Text>}
+      {!isLoading && !isError && posts.length === 0 && <Text size="sm" c="dimmed">수정된 게시글이 없습니다.</Text>}
       <Stack gap={0}>
         {posts.slice(0, LIST_LIMIT).map((post) => (
           <UnstyledButton key={post.id} className="update-item" px="xs" py={6} onClick={() => void openUpdated(post.id, updatePath(post, spaces))}>
@@ -166,7 +166,7 @@ function NewCsList() {
     <Panel title="신규 CS">
       {isError && <Text size="sm" c="red">신규 CS를 불러오지 못했습니다.</Text>}
       {data && !data.configured && <Upcoming message="CS 시스템 연동 설정이 없습니다." />}
-      {!isLoading && data?.configured && items.length === 0 && <Text size="sm" c="dimmed">등록된 CS가 없습니다.</Text>}
+      {!isLoading && data?.configured && items.length === 0 && <Text size="sm" c="dimmed">신규 CS가 없습니다.</Text>}
       <Stack gap={0}>
         {items.slice(0, LIST_LIMIT).map((cs) => (
           <UnstyledButton key={cs.id} component="a" href={cs.detailUrl} target="_blank" rel="noopener noreferrer"
@@ -195,7 +195,7 @@ function NewCsList() {
   );
 }
 
-// 메인 화면: 이번 주 근무 현황 → 프로젝트 → 최근 수정된 게시글·신규 CS(각 최근 5개) → 이번 주 주간업무·서버 모니터링, 두 칸 줄은 5:5
+// 메인 화면: 이번 주 근무 현황 → 프로젝트 → 최근 수정된 게시글·신규 CS(각 최근 5개) → 이번 주 주간 업무·서버 모니터링, 두 칸 줄은 5:5
 // 다른 메뉴 화면처럼 본문 폭을 다 쓰고(좌우 여백은 AppLayout 24px), 열 배치는 화면 폭이 아닌 본문 폭으로 정함
 const GRID_BREAKPOINTS = { xs: "400px", sm: "600px", md: "760px", lg: "900px", xl: "1200px" };
 

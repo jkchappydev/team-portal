@@ -462,7 +462,7 @@ export function TrashPage() {
         {items.length === 0 ? (
           <Text size="sm" c="dimmed" p="md">휴지통이 비어 있습니다.</Text>
         ) : visible.length === 0 ? (
-          <Text size="sm" c="dimmed" p="md">조건에 맞는 항목이 없습니다.</Text>
+          <Text size="sm" c="dimmed" p="md">검색 결과가 없습니다.</Text>
         ) : (
           <Table.ScrollContainer minWidth={TABLE_MIN_WIDTH} type="native">
             <Table className="trash-table" verticalSpacing={8} highlightOnHover style={{ tableLayout: "fixed" }}>
@@ -488,7 +488,7 @@ export function TrashPage() {
                   <Table.Th>종류</Table.Th>
                   <Table.Th>원래 위치</Table.Th>
                   <Table.Th>삭제 일시</Table.Th>
-                  <Table.Th aria-label="동작" />
+                  <Table.Th aria-label="관리" />
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>

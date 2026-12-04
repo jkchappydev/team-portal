@@ -175,9 +175,9 @@ export default function CollaborativeEditor({ documentId, user, spaceId, onViewe
       {(authFailed || !connected) && (
         <Group gap="xs" mb={6}>
           {authFailed ? (
-            <Badge color="red" variant="light" size="sm">접속 거부됨</Badge>
+            <Badge color="red" variant="light" size="sm">접속할 수 없음</Badge>
           ) : (
-            <Badge color="yellow" variant="dot" size="sm">재연결 중</Badge>
+            <Badge color="yellow" variant="dot" size="sm">다시 연결하는 중</Badge>
           )}
           {!authFailed && session && (
             <Text size="xs" c="dimmed">연결이 끊겨 읽기 전용입니다. 다시 연결되면 편집할 수 있습니다.</Text>
@@ -187,7 +187,7 @@ export default function CollaborativeEditor({ documentId, user, spaceId, onViewe
       {/* backend 일시 장애 등으로 접속이 거부되면 provider가 재시도하지 않으므로 새로고침 안내 */}
       {authFailed && (
         <Alert color="red" variant="light" mb="sm" title="문서에 접속하지 못했습니다">
-          <Text size="sm" mb="xs">서버가 잠시 응답하지 않았을 수 있습니다. 잠시 후 새로고침하세요.</Text>
+          <Text size="sm" mb="xs">서버가 응답하지 않습니다. 잠시 뒤 새로고침해 주세요.</Text>
           {/* 안내 상자와 같은 연한 빨강 배경(light)이면 버튼 경계가 안 보여 테두리 버튼 사용 */}
           <Button size="xs" variant="outline" color="red" onClick={() => window.location.reload()}>새로고침</Button>
         </Alert>

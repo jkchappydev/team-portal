@@ -122,10 +122,10 @@ export function MonitoringPage() {
       {/* 고른 서버의 CPU·메모리·네트워크 사용 기록 그래프 */}
       {current && <ServerHistory server={current} />}
       {isError && <Text size="sm" c="red">애플리케이션 상태를 불러오지 못했습니다.</Text>}
-      {pending && <Text size="sm" c="dimmed">확인 중입니다. 잠시 뒤 다시 보입니다.</Text>}
+      {pending && <Text size="sm" c="dimmed">애플리케이션 상태를 확인하는 중입니다.</Text>}
       {data?.checkedAt && (
         <Section title="애플리케이션">
-          <CheckList checks={apps} empty="이 서버에 확인할 애플리케이션이 설정되지 않았습니다." />
+          <CheckList checks={apps} empty="모니터링할 애플리케이션이 없습니다." />
         </Section>
       )}
     </Stack>

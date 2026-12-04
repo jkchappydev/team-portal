@@ -9,7 +9,7 @@ import { Panel } from "./Panel";
 
 const tagStyle = { flexShrink: 0, textTransform: "none" } as const;
 
-// 메인 "이번 주 주간업무": 내 상태와 팀 전체의 이번 주 한 일(프로젝트별)
+// 메인 "이번 주 주간 업무": 내 상태와 팀 전체의 이번 주 한 일(프로젝트별)
 export function WeeklyReportPanel() {
   const week = currentWeek();
   const { user } = useCurrentUser();
@@ -31,15 +31,15 @@ export function WeeklyReportPanel() {
   const submitted = mine?.status === "SUBMITTED";
 
   return (
-    <Panel title="이번 주 주간업무" action={
+    <Panel title="이번 주 주간 업무" action={
       <Group gap={12}>
         {issues > 0 && <Anchor component={Link} to="/weekly-report" size="sm">이슈·요청 {issues}건</Anchor>}
-        <Anchor component={Link} to="/weekly-report" size="sm">모아보기</Anchor>
+        <Anchor component={Link} to="/weekly-report" size="sm">자세히</Anchor>
       </Group>
     }>
-      {team.isError && <Text size="sm" c="red">주간업무를 불러오지 못했습니다.</Text>}
+      {team.isError && <Text size="sm" c="red">주간 업무를 불러오지 못했습니다.</Text>}
       <Group gap={10} wrap="nowrap" py={8} pl={12} pr={8} style={{ borderRadius: 8 }} bg="var(--mantine-color-default-hover)">
-        <Text size="sm" c="dimmed" style={{ flexShrink: 0 }}>내 주간업무</Text>
+        <Text size="sm" c="dimmed" style={{ flexShrink: 0 }}>내 주간 업무</Text>
         <Group gap={8} wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
           <Badge variant="light" radius="sm" color={myBadge.color} style={tagStyle}>{myBadge.label}</Badge>
           {submitted && <Text size="sm" c="dimmed" truncate>{formatStamp(mine.submittedAt!)}</Text>}
@@ -49,7 +49,7 @@ export function WeeklyReportPanel() {
         </Button>
       </Group>
       {groups.length === 0 ? (
-        <Text size="sm" c="dimmed" mt="sm">아직 이번 주에 작성한 내용이 없습니다.</Text>
+        <Text size="sm" c="dimmed" mt="sm">작성한 내용이 없습니다.</Text>
       ) : (
         <Box mt="sm" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
           <ScrollArea.Autosize mah={320} type="auto">

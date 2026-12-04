@@ -66,3 +66,19 @@ export function formatStamp(value: string): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getMonth() + 1}.${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+// 한 달을 덮는 주들의 월요일 (월~일 줄 기준, 1일이 든 주부터 말일이 든 주까지) — 주 고르기 달력용
+export function monthWeeks(year: number, month: number): string[] {
+  const first = new Date(year, month - 1, 1);
+  const last = new Date(year, month, 0);
+  const monday = new Date(first.getFullYear(), first.getMonth(), first.getDate() - ((first.getDay() + 6) % 7));
+  const weeks: string[] = [];
+  for (let d = monday; d <= last; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)) weeks.push(iso(d));
+  return weeks;
+}
+
+// 그 주 월~일 7일 (주 고르기 달력의 한 줄)
+export function weekDates(week: string): Date[] {
+  const d = parse(week);
+  return Array.from({ length: 7 }, (_, i) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + i));
+}

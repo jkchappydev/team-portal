@@ -28,7 +28,7 @@ describe("openCreatedPage", () => {
 
   it("저장 확인이 실패해도 이동한다", async () => {
     const navigate = vi.fn();
-    await openCreatedPage(() => Promise.reject(new Error("변경 내용을 서버에 저장하지 못했습니다.")), navigate, 5);
+    await openCreatedPage(() => Promise.reject(new Error("고친 내용을 저장하지 못했습니다.")), navigate, 5);
     expect(navigate).toHaveBeenCalledWith("/documents/5", { state: { focusTitle: 5 } });
   });
 });

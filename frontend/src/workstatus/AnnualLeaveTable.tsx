@@ -144,7 +144,7 @@ function useBalanceInputs(item: AnnualLeaveSummaryDto, year: number) {
       size="xs"
       variant="unstyled"
       className="balance-input"
-      title={`${label} 입력 (Enter 또는 다른 곳 클릭 시 저장)`}
+      title={`${label} 입력 (Enter를 누르거나 다른 곳을 누르면 저장)`}
       error={update.isError || undefined}
       styles={compactInput}
     />
@@ -228,7 +228,7 @@ function AnnualLeaveSummaryRow({ item, year }: { item: AnnualLeaveSummaryDto; ye
         <tr>
           <td colSpan={5} style={{ ...summaryCell, textAlign: "left", whiteSpace: "normal", padding: "6px 10px", background: "var(--mantine-color-default-hover)" }}>
             {byMonth.length === 0 ? (
-              <Text fz="sm" c="dimmed">{year}년에 쓴 연차가 없습니다.</Text>
+              <Text fz="sm" c="dimmed">사용한 연차가 없습니다.</Text>
             ) : byMonth.map(({ month, dates, days }) => (
               <Group key={month} gap="sm" wrap="nowrap" align="flex-start" py={2}>
                 <Text fz="sm" fw={600} w={36} style={{ flexShrink: 0 }}>{month}월</Text>
@@ -264,7 +264,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
     <section>
       <Group justify="space-between" mt="xl" mb="xs">
         <Title order={4}>{year}년 연차 사용 현황</Title>
-        <Text c="dimmed" fz="xs">연차는 1일, 반차는 0.5일, 반반차는 0.25일로 산정하며, 공가 및 기타 항목은 0일로 표시하고 합계에서 제외함. 주간 기준은 일요일을 시작일로 하는 달력 기준을 적용함.</Text>
+        <Text c="dimmed" fz="xs">연차는 1일, 반차는 0.5일, 반반차는 0.25일로 셉니다. 공가와 기타는 0일로 표시하고 합계에서 뺍니다. 주는 일요일부터 시작하는 달력 기준입니다.</Text>
       </Group>
       {error && <Alert color="red" mb="sm">연차 정보를 불러오지 못했습니다.</Alert>}
       {reorder.error && <Alert color="red" mb="sm">팀원 순서를 저장하지 못했습니다.</Alert>}

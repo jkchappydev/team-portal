@@ -146,7 +146,7 @@ public class MemberService {
 
   public static String normalizeDepartment(String department) {
     String value = department == null ? "" : department.trim();
-    if (value.isEmpty() || value.length() > 100) throw new BusinessException(ErrorCode.INVALID_INPUT, "부서는 1~100자여야 합니다.");
+    if (value.isEmpty() || value.length() > 100) throw new BusinessException(ErrorCode.INVALID_INPUT, "부서는 1~100자로 적어 주세요.");
     return value;
   }
 
@@ -190,7 +190,7 @@ public class MemberService {
   private String normalizeName(String name) {
     String trimmed = name == null ? "" : name.trim();
     if (trimmed.isEmpty() || trimmed.length() > 50) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT, "이름은 1~50자여야 합니다.");
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "이름은 1~50자로 적어 주세요.");
     }
     return trimmed;
   }

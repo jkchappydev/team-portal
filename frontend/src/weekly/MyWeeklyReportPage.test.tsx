@@ -57,7 +57,7 @@ describe("MyWeeklyReportPage", () => {
 
   it("지난주 계획과 수정한 페이지를 가져와 적은 내용을 저장으로 제출한다 (빈 줄은 빼고, 임시 저장 버튼 없음)", async () => {
     renderPage();
-    expect(await screen.findByText("주간업무 작성하기 · 11.30(월) – 12.4(금)")).toBeTruthy();
+    expect(await screen.findByText("주간 업무 작성하기 · 11.30(월) – 12.4(금)")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "회귀 테스트을 다음 주 진행 예정 사항에 추가" }));
     fireEvent.click(screen.getByRole("button", { name: "배포 체크리스트을 이번 주 진행 사항에 추가" }));
@@ -72,7 +72,7 @@ describe("MyWeeklyReportPage", () => {
     // 저장을 누르면 확인 창을 띄우고, 확인 창의 저장을 눌러야 저장
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/주간업무를 저장할까요\?/)).toBeTruthy();
+    expect(within(dialog).getByText(/주간 업무를 저장할까요\?/)).toBeTruthy();
     expect(saveMyWeeklyReport).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
     await waitFor(() => expect(saveMyWeeklyReport).toHaveBeenCalledWith("2026-11-30", {
@@ -83,27 +83,41 @@ describe("MyWeeklyReportPage", () => {
     }));
     // 저장되면 알림을 띄우고 모아보기로 이동
     expect(await screen.findByText("모아보기 화면")).toBeTruthy();
-    expect(showToast).toHaveBeenCalledWith("주간업무를 저장했습니다.");
+    expect(showToast).toHaveBeenCalledWith("주간 업무를 저장했습니다.");
   });
 
-  it("수정한 페이지가 프로젝트 본문이면 프로젝트 배지를 빼고 이름만 보여 준다", async () => {
+  it("수정한 페이지가 프로젝트 본문이면 배지 옆에 프로젝트 본문으로 표시하고 그 문구로 추가한다", async () => {
     vi.mocked(listSpaces).mockResolvedValue([{ id: 3, name: "팀 포털", description: null, documentCount: 0, homeDocumentId: 9,
       kind: "PROJECT", section: "INTERNAL", icon: null, cover: null }]);
     vi.mocked(getMyWeeklyReport).mockResolvedValue(report({ wbsTasks: [], previousPlan: [],
       editedPages: [{ id: 9, title: "팀 포털", icon: null, spaceId: 3 }, { id: 10, title: "배포 체크리스트", icon: null, spaceId: 3 }] }));
     renderPage();
     const list = await screen.findByRole("region", { name: "이번 주 수정한 페이지" });
-    await within(list).findByText("배포 체크리스트");
-    // 본문 페이지 줄은 이름 한 번, 일반 페이지 줄은 배지 + 이름
+    expect(await within(list).findByText("프로젝트 본문")).toBeTruthy();
+    // 두 줄 모두 프로젝트 배지가 있고, 프로젝트 이름은 배지에만 나옴
     expect(within(list).getAllByText("팀 포털")).toHaveLength(2);
+    fireEvent.click(within(list).getByRole("button", { name: "프로젝트 본문을 이번 주 진행 사항에 추가" }));
+    expect((screen.getByLabelText("이번 주 진행 사항 1번 내용") as HTMLInputElement).value).toBe("프로젝트 본문");
+  });
+
+  it("아무것도 쓰지 않으면 저장 버튼이 꺼져 있고, 한 줄이라도 쓰면 켜진다 (공백만 쓴 것은 쓴 것으로 보지 않음)", async () => {
+    renderPage();
+    const button = await screen.findByRole("button", { name: "저장" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    const input = screen.getByLabelText("이번 주 진행 사항 1번 내용");
+    fireEvent.change(input, { target: { value: "   " } });
+    expect(button.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: "편집기 수정" } });
+    expect(button.disabled).toBe(false);
   });
 
   it("확인 창에서 취소하면 저장하지 않고 그대로 머문다", async () => {
+    vi.mocked(getMyWeeklyReport).mockResolvedValue(report({ issue: "서버 증설 필요" }));
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "저장" }));
     fireEvent.click(await screen.findByRole("button", { name: "취소" }));
-    await waitFor(() => expect(screen.queryByText(/주간업무를 저장할까요\?/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/주간 업무를 저장할까요\?/)).toBeNull());
     expect(saveMyWeeklyReport).not.toHaveBeenCalled();
-    expect(screen.getByText("주간업무 작성하기 · 11.30(월) – 12.4(금)")).toBeTruthy();
+    expect(screen.getByText("주간 업무 작성하기 · 11.30(월) – 12.4(금)")).toBeTruthy();
   });
 });

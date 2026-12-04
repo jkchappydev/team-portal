@@ -70,7 +70,7 @@ describe("IconPicker", () => {
     const onSelect = vi.fn();
     renderPicker(false, onSelect);
     fireEvent.click(screen.getByText("아이콘 추가"));
-    fireEvent.click(await screen.findByText("랜덤"));
+    fireEvent.click(await screen.findByText("무작위"));
     expect(screen.queryByText("제거")).toBeNull();
     expect(onSelect).toHaveBeenCalledWith(expect.any(String));
   });

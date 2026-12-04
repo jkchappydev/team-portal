@@ -32,7 +32,7 @@ export function WorkStatusNotices({ items, onNavigate }: { items: WorkStatusNoti
         )}
       </Group>
       {items.length === 0 ? (
-        <Text size="sm" c="dimmed" ta="center" py="md">새로운 근무 상황 변경이 없습니다.</Text>
+        <Text size="sm" c="dimmed" ta="center" py="md">근무 상황 변경이 없습니다.</Text>
       ) : (
         <ScrollArea.Autosize mah={240}>
           <Stack gap={0} p={4}>

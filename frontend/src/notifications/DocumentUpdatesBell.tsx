@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { ActionIcon, Box, Group, Indicator, Popover, ScrollArea, Stack, Text, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Group, Indicator, Popover, ScrollArea, Stack, Text, UnstyledButton } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { listDocumentUpdates, listWeeklyReportReminders, listWorkStatusNotices, markAllDocumentUpdatesRead } from "../api/notifications";
-import { WeeklyReportReminders } from "./WeeklyReportReminders";
+import { listDocumentUpdates, listWorkStatusNotices, markAllDocumentUpdatesRead } from "../api/notifications";
 import { WorkStatusNotices } from "./WorkStatusNotices";
 import { listSpaces } from "../api/spaces";
 import { PageIcon } from "../documents/PageIconView";
 import { formatRelative, isProjectHome, updatePath } from "./updateFormat";
-import { DOCUMENT_UPDATES_KEY, WEEKLY_REPORT_REMINDERS_KEY, WORK_STATUS_NOTICES_KEY } from "./useMarkDocumentRead";
+import { DOCUMENT_UPDATES_KEY, WORK_STATUS_NOTICES_KEY } from "./useMarkDocumentRead";
 import { useOpenUpdatedDocument } from "./useOpenUpdatedDocument";
 import { countPendingSignups } from "../api/admin";
 import { useCurrentUser } from "../user/currentUser";
@@ -71,15 +70,9 @@ export function DocumentUpdatesBell() {
     refetchInterval: POLL_MS,
   });
   const workStatusItems = workStatus?.enabled ? workStatus.items : [];
-  // 관리자가 보낸 주간보고 작성 요청
-  const { data: reminders = [], isFetched: remindersLoaded } = useQuery({
-    queryKey: WEEKLY_REPORT_REMINDERS_KEY,
-    queryFn: listWeeklyReportReminders,
-    refetchInterval: POLL_MS,
-  });
   // 처음 불러온 뒤 알림 수가 늘어나면 종을 한 번 흔듦 (화면을 처음 열 때는 흔들지 않음)
-  const count = updates.length + pending + workStatusItems.length + reminders.length;
-  const loaded = isSuccess && workStatusLoaded && remindersLoaded && (!user?.admin || pendingLoaded);
+  const count = updates.length + pending + workStatusItems.length;
+  const loaded = isSuccess && workStatusLoaded && (!user?.admin || pendingLoaded);
   const [lastCount, setLastCount] = useState<number | null>(null);
   const [ring, setRing] = useState(false);
   if (loaded && lastCount !== count) {
@@ -94,7 +87,6 @@ export function DocumentUpdatesBell() {
   const keys = [
     ...updates.map((doc) => `doc:${doc.id}:${doc.updatedAt}`),
     ...workStatusItems.map((notice) => `work:${notice.id}`),
-    ...reminders.map((reminder) => `weekly:${reminder.id}`),
     ...(pending > 0 ? [`signup:${pending}`] : []),
   ];
   // 아직 종을 열어 보지 않은 알림이 있으면 빨간 점
@@ -123,16 +115,11 @@ export function DocumentUpdatesBell() {
         {pending > 0 && <UnstyledButton px="sm" py="xs" onClick={() => { setOpened(false); navigate("/members"); }}>
           가입 요청 {pending}건
         </UnstyledButton>}
-        {reminders.length > 0 && <WeeklyReportReminders items={reminders} onNavigate={() => setOpened(false)} />}
-        {workStatus?.enabled && (
-          <Box style={{ borderTop: reminders.length > 0 ? "1px solid var(--mantine-color-default-border)" : undefined }}>
-            <WorkStatusNotices items={workStatusItems} onNavigate={() => setOpened(false)} />
-          </Box>
-        )}
-        {/* 위에 다른 칸이 있으면 위쪽에도 구분선 */}
+        {workStatus?.enabled && <WorkStatusNotices items={workStatusItems} onNavigate={() => setOpened(false)} />}
+        {/* 근무 상황 변경 칸이 위에 있으면 위쪽에도 구분선 */}
         <Group px="sm" py={8} justify="space-between"
           style={{ borderBottom: "1px solid var(--mantine-color-default-border)",
-            borderTop: workStatus?.enabled || reminders.length > 0 ? "1px solid var(--mantine-color-default-border)" : undefined }}>
+            borderTop: workStatus?.enabled ? "1px solid var(--mantine-color-default-border)" : undefined }}>
           <Text size="sm" fw={600}>최근 수정된 게시글</Text>
           {updates.length > 0 && (
             <UnstyledButton className="notice-clear" disabled={readAllUpdates.isPending}
@@ -140,7 +127,7 @@ export function DocumentUpdatesBell() {
           )}
         </Group>
         {updates.length === 0 ? (
-          <Text size="sm" c="dimmed" ta="center" py="md">최근 수정된 게시글이 없습니다.</Text>
+          <Text size="sm" c="dimmed" ta="center" py="md">수정된 게시글이 없습니다.</Text>
         ) : (
           <ScrollArea.Autosize mah={360}>
             <Stack gap={0} p={4}>

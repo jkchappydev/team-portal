@@ -27,12 +27,12 @@ public class WorkStatusValidator {
     switch (type) {
       case HALF_DAY -> {
         if (r.halfDayPeriod() == null) {
-          throw invalid("반차는 오전/오후를 선택해야 합니다.");
+          throw invalid("반차는 오전이나 오후를 골라 주세요.");
         }
       }
       case QUARTER_DAY -> {
         if (r.halfDayPeriod() == null) {
-          throw invalid("반반차는 오전/오후를 선택해야 합니다.");
+          throw invalid("반반차는 오전이나 오후를 골라 주세요.");
         }
       }
       case BUSINESS_TRIP -> requirePlace(r, "출장");
@@ -42,10 +42,10 @@ public class WorkStatusValidator {
       }
       case OTHER -> {
         if (isBlank(r.content())) {
-          throw invalid("기타 근무는 내용을 입력해야 합니다.");
+          throw invalid("기타 근무는 내용을 적어 주세요.");
         }
         if ((r.startTime() == null) != (r.endTime() == null)) {
-          throw invalid("시작 시간과 종료 시간은 함께 입력해야 합니다.");
+          throw invalid("시작 시간과 종료 시간을 함께 적어 주세요.");
         }
       }
       default -> {
@@ -53,19 +53,19 @@ public class WorkStatusValidator {
     }
 
     if (r.startTime() != null && r.endTime() != null && !r.startTime().isBefore(r.endTime())) {
-      throw invalid("시작 시간은 종료 시간보다 빨라야 합니다.");
+      throw invalid("시작 시간을 종료 시간보다 앞으로 적어 주세요.");
     }
   }
 
   private void requireTimes(WorkStatusRequest r, String name) {
     if (r.startTime() == null || r.endTime() == null) {
-      throw invalid(name + "은(는) 시작 시간과 종료 시간이 필요합니다.");
+      throw invalid(name + "은 시작 시간과 종료 시간을 적어 주세요.");
     }
   }
 
   private void requirePlace(WorkStatusRequest r, String name) {
     if (isBlank(r.place())) {
-      throw invalid(name + "은(는) 장소가 필요합니다.");
+      throw invalid(name + "은 장소를 적어 주세요.");
     }
   }
 

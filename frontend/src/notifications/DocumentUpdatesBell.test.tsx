@@ -5,8 +5,8 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DocumentUpdatesBell } from "./DocumentUpdatesBell";
 import {
-  listDocumentUpdates, listUnreadChanges, listWeeklyReportReminders, listWorkStatusNotices, markAllDocumentUpdatesRead,
-  markAllWeeklyReportRemindersRead, markAllWorkStatusNoticesRead, markWeeklyReportReminderRead, markWorkStatusNoticeRead,
+  listDocumentUpdates, listUnreadChanges, listWorkStatusNotices, markAllDocumentUpdatesRead,
+  markAllWorkStatusNoticesRead, markWorkStatusNoticeRead,
 } from "../api/notifications";
 import { readHighlightIds } from "../documents/changeHighlight";
 import { formatRelative, isProjectHome, updatePath } from "./updateFormat";
@@ -26,9 +26,6 @@ vi.mock("../api/notifications", () => ({
   markWorkStatusNoticeRead: vi.fn(() => Promise.resolve()),
   markAllWorkStatusNoticesRead: vi.fn(() => Promise.resolve()),
   markAllDocumentUpdatesRead: vi.fn(() => Promise.resolve()),
-  listWeeklyReportReminders: vi.fn(),
-  markWeeklyReportReminderRead: vi.fn(() => Promise.resolve()),
-  markAllWeeklyReportRemindersRead: vi.fn(() => Promise.resolve()),
 }));
 
 const notice = (id: number, label: string, action: "CREATED" | "UPDATED" | "DELETED" = "CREATED") => ({
@@ -42,17 +39,12 @@ function DocumentRoute() {
   return <div>페이지 화면 {readHighlightIds(location.state).join(",")}</div>;
 }
 
-// 이동한 주간보고 작성 화면 주소 확인용
-function WeeklyWriteRoute() {
-  const location = useLocation();
-  return <div>내 보고 작성 {location.search}</div>;
-}
-
 // 이동한 근무 상황표 주소 확인용
 function WorkStatusRoute() {
   const location = useLocation();
   return <div>근무 상황표 {location.search}</div>;
 }
+
 vi.mock("../api/spaces", () => ({
   listSpaces: () => Promise.resolve([{ id: 1, name: "스쿨북스", description: null, documentCount: 1, homeDocumentId: 10, kind: "PROJECT", icon: null, cover: null }]),
 }));
@@ -80,7 +72,6 @@ describe("DocumentUpdatesBell", () => {
     localStorage.clear();
     vi.mocked(useCurrentUser).mockReturnValue({ user: { id: 1, name: "팀원", active: true, admin: false }, me: null });
     vi.mocked(listWorkStatusNotices).mockResolvedValue({ enabled: false, items: [] });
-    vi.mocked(listWeeklyReportReminders).mockResolvedValue([]);
   });
 
   function renderBell() {
@@ -94,7 +85,6 @@ describe("DocumentUpdatesBell", () => {
               <Route path="/documents/:id" element={<DocumentRoute />} />
               <Route path="/members" element={<div>팀원 화면</div>} />
               <Route path="/work-status" element={<WorkStatusRoute />} />
-              <Route path="/weekly-report/write" element={<WeeklyWriteRoute />} />
             </Routes>
           </MemoryRouter>
         </QueryClientProvider>
@@ -177,7 +167,7 @@ describe("DocumentUpdatesBell", () => {
     vi.mocked(listDocumentUpdates).mockResolvedValue([]);
     renderBell();
     fireEvent.click(screen.getByLabelText("수정 알림"));
-    expect(await screen.findByText("최근 수정된 게시글이 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("수정된 게시글이 없습니다.")).toBeTruthy();
     expect(dot()).toBeNull();
   });
 
@@ -233,13 +223,13 @@ describe("DocumentUpdatesBell", () => {
     vi.mocked(listWorkStatusNotices).mockResolvedValue({ enabled: true, items: [] });
     fireEvent.click(workClear);
     await waitFor(() => expect(markAllWorkStatusNoticesRead).toHaveBeenCalled());
-    expect(await screen.findByText("새로운 근무 상황 변경이 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("근무 상황 변경이 없습니다.")).toBeTruthy();
     expect(markAllDocumentUpdatesRead).not.toHaveBeenCalled();
 
     vi.mocked(listDocumentUpdates).mockResolvedValue([]);
     fireEvent.click(docClear);
     await waitFor(() => expect(markAllDocumentUpdatesRead).toHaveBeenCalled());
-    expect(await screen.findByText("최근 수정된 게시글이 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("수정된 게시글이 없습니다.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "모두 삭제", hidden: true })).toBeNull();
   });
 
@@ -249,41 +239,6 @@ describe("DocumentUpdatesBell", () => {
     fireEvent.click(screen.getByLabelText("수정 알림"));
     expect(await screen.findByText("최근 수정된 게시글")).toBeTruthy();
     expect(screen.queryByText("근무 상황 변경")).toBeNull();
-  });
-
-  it("주간업무 작성 요청은 맨 위 칸에 보이고, 누르면 확인 처리하고 그 주 내 보고 작성 화면으로 간다", async () => {
-    vi.mocked(listDocumentUpdates).mockResolvedValue([]);
-    vi.mocked(listWeeklyReportReminders).mockResolvedValue([
-      { id: 7, weekStart: "2026-11-30", senderName: "팀장", createdAt: new Date(Date.now() - 3 * 60_000).toISOString() },
-    ]);
-    renderBell();
-
-    await waitFor(() => expect(dot()).not.toBeNull());
-    fireEvent.click(screen.getByLabelText("수정 알림"));
-    expect(await screen.findByText("주간업무 작성 요청")).toBeTruthy();
-    expect(screen.getByText("11.30 – 12.4 · 팀장 · 3분 전")).toBeTruthy();
-
-    fireEvent.click(screen.getByText("주간업무를 작성해 주세요"));
-    expect(await screen.findByText("내 보고 작성 ?week=2026-11-30")).toBeTruthy();
-    expect(vi.mocked(markWeeklyReportReminderRead).mock.calls[0][0]).toBe(7);
-  });
-
-  it("받은 작성 요청이 없으면 주간업무 칸을 보이지 않고, 있으면 모두 삭제로 지운다", async () => {
-    vi.mocked(listDocumentUpdates).mockResolvedValue([]);
-    renderBell();
-    fireEvent.click(await screen.findByLabelText("수정 알림"));
-    expect(await screen.findByText("최근 수정된 게시글")).toBeTruthy();
-    expect(screen.queryByText("주간업무 작성 요청")).toBeNull();
-    cleanup();
-
-    vi.mocked(listWeeklyReportReminders).mockResolvedValue([
-      { id: 7, weekStart: "2026-11-30", senderName: "팀장", createdAt: new Date().toISOString() },
-    ]);
-    renderBell();
-    fireEvent.click(await screen.findByLabelText("수정 알림"));
-    expect(await screen.findByText("주간업무 작성 요청")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "모두 삭제", hidden: true }));
-    await waitFor(() => expect(markAllWeeklyReportRemindersRead).toHaveBeenCalled());
   });
 
   it("일반 팀원은 가입 요청 수를 조회하지 않는다", async () => {

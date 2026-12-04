@@ -78,7 +78,7 @@ export function FavoritesPage() {
             <Title order={5}>페이지</Title>
             <Text size="sm" c="dimmed">{favorites.length}개</Text>
           </Group>
-          {favorites.length > 1 && <Text size="xs" c="dimmed">드래그로 순서를 변경할 수 있습니다.</Text>}
+          {favorites.length > 1 && <Text size="xs" c="dimmed">끌어서 순서를 바꿀 수 있습니다.</Text>}
         </Group>
         {error && <Alert color="red">즐겨찾기를 불러오지 못했습니다.</Alert>}
         {reorder.error && (

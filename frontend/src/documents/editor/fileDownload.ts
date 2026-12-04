@@ -47,7 +47,7 @@ export async function downloadFile(url: string, name?: string): Promise<void> {
   }
   try {
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`다운로드 실패: ${res.status}`);
+    if (!res.ok) throw new Error(`내려받지 못했습니다 (${res.status})`);
     const objectUrl = URL.createObjectURL(await res.blob());
     clickDownload(objectUrl, downloadName(url, name));
     setTimeout(() => URL.revokeObjectURL(objectUrl), 0);

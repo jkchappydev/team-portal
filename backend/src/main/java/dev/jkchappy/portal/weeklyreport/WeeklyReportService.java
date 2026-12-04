@@ -94,13 +94,17 @@ public class WeeklyReportService {
     requireMonday(weekStart);
     // 다음 주보다 먼 미래 보고는 받지 않음
     if (weekStart.isAfter(currentReportWeek(clock).plusWeeks(1))) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT, "아직 쓸 수 없는 주입니다.");
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "다음 주까지만 쓸 수 있습니다.");
     }
     List<WeeklyReportItem> done = clean(request.done(), true);
     List<WeeklyReportItem> plan = clean(request.plan(), false);
     String issue = request.issue() == null || request.issue().isBlank() ? null : request.issue().strip();
     if (issue != null && issue.length() > MAX_ISSUE) {
       throw new BusinessException(ErrorCode.INVALID_INPUT, "이슈·요청은 " + MAX_ISSUE + "자까지 적을 수 있습니다.");
+    }
+    // 아무것도 쓰지 않은 보고는 저장하지 않음 (빈 보고가 작성 완료로 보이던 문제)
+    if (done.isEmpty() && plan.isEmpty() && issue == null) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "작성한 내용이 없습니다.");
     }
     requireSpaces(done, plan);
     Instant now = clock.instant();
@@ -122,11 +126,6 @@ public class WeeklyReportService {
       jdbcTemplate.batchUpdate("insert into weekly_report_item (report_id, section, space_id, content, progress, sort_order) "
         + "values (?, ?, ?, ?, ?, ?)", inserts);
     }
-    // 제출하면 그 주에 받은 작성 요청 알림은 확인한 것으로 처리
-    if (submitted) {
-      jdbcTemplate.update("update weekly_report_reminder set read_at = ? where recipient_id = ? and week_start = ? "
-        + "and read_at is null", Timestamp.from(now), memberId, weekStart);
-    }
     return findMine(memberId, weekStart);
   }
 
@@ -145,10 +144,8 @@ public class WeeklyReportService {
     current.values().forEach(r -> ids.add(r.id()));
     previous.values().forEach(r -> ids.add(r.id()));
     Map<Long, List<Row>> rows = loadItems(ids);
-    Map<Long, Reminded> reminded = remindersOfWeek(weekStart);
     List<TeamWeeklyReport.MemberReport> result = members.stream().map(m -> {
       Report report = current.get(m.getId());
-      Reminded reminder = reminded.get(m.getId());
       List<WeeklyReportItem> done = section(rows, report, DONE);
       List<WeeklyReportItem> previousPlan = section(rows, previous.get(m.getId()), PLAN);
       Set<String> finished = new HashSet<>();
@@ -157,13 +154,9 @@ public class WeeklyReportService {
       return new TeamWeeklyReport.MemberReport(m.getId(), m.getName(), m.getJobRank(), memberState(m),
         report == null ? "NONE" : report.status(), report == null ? null : report.submittedAt(),
         done, section(rows, report, PLAN), report == null ? null : report.issue(),
-        previousPlan.size(), previousDone, reminder == null ? null : reminder.lastAt(),
-        reminder != null && reminder.today());
+        previousPlan.size(), previousDone);
     }).toList();
     return new TeamWeeklyReport(weekStart, result);
-  }
-
-  private record Reminded(Instant lastAt, boolean today) {
   }
 
   // 팀원 상태: ACTIVE(재직) · INACTIVE(비활성) · DELETED(퇴사로 삭제)
@@ -172,17 +165,6 @@ public class WeeklyReportService {
       return "DELETED";
     }
     return member.isActive() ? "ACTIVE" : "INACTIVE";
-  }
-
-  // 한 주에 작성 요청 알림을 받은 팀원별 마지막으로 보낸 시각과 오늘 보냈는지
-  private Map<Long, Reminded> remindersOfWeek(LocalDate weekStart) {
-    Map<Long, Reminded> map = new HashMap<>();
-    LocalDate today = LocalDate.now(clock.withZone(SEOUL));
-    jdbcTemplate.query("select recipient_id, max(created_at) as last_at, bool_or(sent_on = ?) as today "
-        + "from weekly_report_reminder where week_start = ? group by recipient_id",
-      (rs, i) -> map.put(rs.getLong("recipient_id"),
-        new Reminded(rs.getTimestamp("last_at").toInstant(), rs.getBoolean("today"))), today, weekStart);
-    return map;
   }
 
   // 지난주 계획과 이번 주 한 일을 같은 일로 보는 기준: 프로젝트와 내용(앞뒤 공백 제외)이 같음
@@ -277,7 +259,7 @@ public class WeeklyReportService {
     Integer found = namedJdbc.queryForObject("select count(*) from space where id in (:ids) and deleted_at is null",
       new MapSqlParameterSource("ids", ids), Integer.class);
     if (found == null || found != ids.size()) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT, "없는 프로젝트가 포함되어 있습니다.");
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "없는 프로젝트를 골랐습니다.");
     }
   }
 
@@ -296,7 +278,7 @@ public class WeeklyReportService {
 
   private static void requireMonday(LocalDate weekStart) {
     if (weekStart == null || weekStart.getDayOfWeek() != DayOfWeek.MONDAY) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT, "주의 시작일(월요일)이 필요합니다.");
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "주 시작일(월요일)을 넣어 주세요.");
     }
   }
 

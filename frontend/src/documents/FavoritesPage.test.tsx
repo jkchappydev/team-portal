@@ -62,10 +62,10 @@ describe("FavoritesPage", () => {
     expect(screen.getByText("견적서.xlsx").closest("a")?.getAttribute("href")).toBe("/files/8");
   });
 
-  it("비어 있으면 별을 눌러 추가하라고 안내한다", async () => {
+  it("비어 있으면 즐겨찾기한 페이지가 없다고 안내한다", async () => {
     api.listFavorites.mockResolvedValue([]);
     renderPage();
-    expect(await screen.findByText(/즐겨찾기한 페이지가 없습니다/)).toBeTruthy();
+    expect(await screen.findByText("즐겨찾기한 페이지가 없습니다.")).toBeTruthy();
   });
 
   it("손잡이로 끌어 맨 위에 놓으면 그 순서로 저장한다", async () => {

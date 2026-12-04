@@ -71,8 +71,8 @@ describe("FormsPage", () => {
   it("올린 양식이 없으면 안내 문구를 보인다", async () => {
     vi.mocked(listForms).mockResolvedValue([]);
     renderPage();
-    expect(await screen.findByText("올린 파일이 없습니다.")).toBeTruthy();
-    expect(screen.getByText("파일을 올리면 여기에서 미리볼 수 있습니다.")).toBeTruthy();
+    expect(await screen.findByText("업로드한 파일이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("미리보기")).toBeTruthy();
   });
 
   it("파일을 고르면 고른 순서대로 올리고 마지막에 올린 양식을 미리본다", async () => {

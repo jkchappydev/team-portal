@@ -150,7 +150,7 @@ describe("MainPage", () => {
 
   it("CS가 없으면 없다고 안내한다", async () => {
     renderPage();
-    expect(await within(screen.getByRole("region", { name: "신규 CS" })).findByText("등록된 CS가 없습니다.")).toBeTruthy();
+    expect(await within(screen.getByRole("region", { name: "신규 CS" })).findByText("신규 CS가 없습니다.")).toBeTruthy();
   });
 
   it("CS 연동 설정이 없으면 미설정 안내를 보여준다", async () => {
@@ -165,10 +165,10 @@ describe("MainPage", () => {
     expect(await within(screen.getByRole("region", { name: "신규 CS" })).findByText("신규 CS를 불러오지 못했습니다.")).toBeTruthy();
   });
 
-  it("이번 주 주간업무는 내 보고 상태와 팀원이 적은 한 일을 프로젝트별로 보여준다", async () => {
+  it("이번 주 주간 업무는 내 보고 상태와 팀원이 적은 한 일을 프로젝트별로 보여준다", async () => {
     const member = (memberId: number, name: string, extra: Partial<MemberWeeklyReport>): MemberWeeklyReport => ({
       memberId, name, jobRank: null, memberState: "ACTIVE", status: "NONE", submittedAt: null, done: [], plan: [], issue: null,
-      previousPlanCount: 0, previousPlanDone: 0, remindedAt: null, remindedToday: false, ...extra });
+      previousPlanCount: 0, previousPlanDone: 0, ...extra });
     vi.mocked(listSpaces).mockResolvedValue([{ id: 3, name: "팀 포털", description: null, documentCount: 0, homeDocumentId: null,
       kind: "PROJECT", section: "INTERNAL", icon: null, cover: null }]);
     vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [
@@ -176,7 +176,7 @@ describe("MainPage", () => {
       member(2, "홍길동", { status: "SUBMITTED", done: [{ spaceId: 3, content: "회귀 테스트", progress: 80 }], issue: "서버 증설 필요" }),
     ] });
     renderPage();
-    const panel = screen.getByRole("region", { name: "이번 주 주간업무" });
+    const panel = screen.getByRole("region", { name: "이번 주 주간 업무" });
     expect(await within(panel).findByText("작성 중")).toBeTruthy();
     expect(within(panel).getByRole("link", { name: "작성하기" })).toBeTruthy();
     expect(within(panel).getByText("이슈·요청 1건")).toBeTruthy();
@@ -186,13 +186,13 @@ describe("MainPage", () => {
     expect(within(panel).getByText("80%")).toBeTruthy();
   });
 
-  it("이번 주 주간업무의 내 상태는 미작성이면 빨간 배지와 작성하기, 저장했으면 작성 완료·시각과 수정하기를 보여준다", async () => {
+  it("이번 주 주간 업무의 내 상태는 미작성이면 빨간 배지와 작성하기, 저장했으면 작성 완료·시각과 수정하기를 보여준다", async () => {
     const member = (memberId: number, extra: Partial<MemberWeeklyReport>): MemberWeeklyReport => ({
       memberId, name: "나", jobRank: null, memberState: "ACTIVE", status: "NONE", submittedAt: null, done: [], plan: [], issue: null,
-      previousPlanCount: 0, previousPlanDone: 0, remindedAt: null, remindedToday: false, ...extra });
+      previousPlanCount: 0, previousPlanDone: 0, ...extra });
     vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [member(1, {})] });
     renderPage();
-    let panel = screen.getByRole("region", { name: "이번 주 주간업무" });
+    let panel = screen.getByRole("region", { name: "이번 주 주간 업무" });
     expect(await within(panel).findByText("미작성")).toBeTruthy();
     expect(within(panel).getByRole("link", { name: "작성하기" })).toBeTruthy();
     cleanup();
@@ -200,7 +200,7 @@ describe("MainPage", () => {
     vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [
       member(1, { status: "SUBMITTED", submittedAt: "2026-12-03T06:50:00Z" })] });
     renderPage();
-    panel = screen.getByRole("region", { name: "이번 주 주간업무" });
+    panel = screen.getByRole("region", { name: "이번 주 주간 업무" });
     expect(await within(panel).findByText("작성 완료")).toBeTruthy();
     expect(within(panel).getByText(formatStamp("2026-12-03T06:50:00Z"))).toBeTruthy();
     expect(within(panel).getByRole("link", { name: "수정하기" })).toBeTruthy();
@@ -292,7 +292,7 @@ describe("MainPage", () => {
       expect(within(monday).getByText("월")).toBeTruthy();
       expect(within(monday).queryByText("없음")).toBeNull();
       // 준비 중 칸도 넓은 화면과 같이 보임
-      expect(screen.getByRole("region", { name: "이번 주 주간업무" })).toBeTruthy();
+      expect(screen.getByRole("region", { name: "이번 주 주간 업무" })).toBeTruthy();
       expect(screen.getByRole("region", { name: "모니터링" })).toBeTruthy();
     } finally {
       window.matchMedia = original;

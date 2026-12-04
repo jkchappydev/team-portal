@@ -61,7 +61,7 @@ export function LoginPage() {
 // 승인 대기·거절·비활성 상태 안내
 function AccessStatus({ me }: { me: AuthMe }) {
   const pending = me.status === "PENDING";
-  const message = pending ? "승인 진행 중입니다" : me.status === "REJECTED" ? "가입이 거절되었습니다. 관리자에게 문의하세요" : "접근 권한이 없습니다";
+  const message = pending ? "승인을 기다리는 중입니다" : me.status === "REJECTED" ? "가입이 거절되었습니다. 관리자에게 문의하세요" : "접근 권한이 없습니다";
   return (
     <AuthCard>
       <Stack gap="lg" align="center">

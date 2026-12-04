@@ -2456,36 +2456,49 @@ html[data-pointer-block-drag] .bn-side-menu {
 .wr-team-table thead th { background: var(--mantine-color-gray-0); }
 [data-mantine-color-scheme="dark"] .wr-team-table thead th { background: var(--mantine-color-dark-6); }
 .wr-team-table .wr-pin-left { left: 0; box-shadow: inset -1px 0 var(--mantine-color-gray-5); }
-.wr-team-table .wr-pin-plan { right: 0; width: 280px; min-width: 280px; }
-.wr-team-table .wr-pin-carry { right: 280px; width: 96px; min-width: 96px; box-shadow: inset 1px 0 var(--mantine-color-gray-5); }
-/* 미제출 표시: 관리자가 마우스를 올리거나 키보드로 가면 "알림 보내기" 버튼으로 바뀜, 보낸 뒤에는 회색 "알림 보냄" */
-.wr-nudge {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 74px; height: 22px; padding: 0 8px;
-  border: 1px solid var(--mantine-color-red-2); border-radius: 4px; background: var(--mantine-color-red-0);
-  color: var(--mantine-color-red-8); font: inherit; font-size: 12px; font-weight: 500; line-height: 1;
-  white-space: nowrap; flex-shrink: 0; box-sizing: border-box;
-}
-button.wr-nudge { cursor: pointer; }
-/* 작성 중(임시 저장)은 회색 */
-.wr-nudge[data-draft] {
-  border-color: var(--mantine-color-default-border); background: var(--mantine-color-default-hover); color: var(--mantine-color-text);
-}
-.wr-nudge .wr-nudge-on { display: none; }
-.wr-nudge:is(button):not(:disabled):is(:hover, :focus-visible) {
-  background: var(--mantine-color-red-8); border-color: var(--mantine-color-red-8); color: var(--mantine-color-white); outline: none;
-}
-.wr-nudge:is(button):not(:disabled):is(:hover, :focus-visible) .wr-nudge-off { display: none; }
-.wr-nudge:is(button):not(:disabled):is(:hover, :focus-visible) .wr-nudge-on { display: inline; }
-.wr-nudge:disabled { opacity: .6; cursor: default; }
-.wr-nudge[data-sent] {
-  border-color: var(--mantine-color-default-border); background: var(--mantine-color-default-hover);
-  color: var(--mantine-color-dimmed); cursor: default;
-}
-[data-mantine-color-scheme="dark"] .wr-nudge:not([data-sent], [data-draft]) {
-  border-color: var(--mantine-color-red-9); background: rgba(250, 82, 82, .12); color: var(--mantine-color-red-4);
-}
-/* 표 영역이 고정 열(544px)과 프로젝트 열 하나(200px)를 다 담지 못하면 오른쪽 고정을 풀어 표 전체를 가로 스크롤 */
+.wr-team-table .wr-pin-left.wr-pin-left { box-shadow: inset -1px 0 var(--mantine-color-gray-5), var(--wr-row-line); }
+.wr-team-table .wr-pin-plan { right: 0; width: 320px; min-width: 320px; box-shadow: inset 1px 0 var(--mantine-color-default-border); }
+.wr-team-table .wr-pin-plan.wr-pin-plan { box-shadow: inset 1px 0 var(--mantine-color-default-border), var(--wr-row-line); }
+/* 행 가로줄(머리글 포함)은 행 테두리 대신 칸마다 그림자로 그림
+   (border-collapse 테두리는 고정 칸을 따라 움직이지 않아, 스크롤 처음 위치에서 다음 주 칸 아래 줄이 끊김) */
+.wr-team-table tr { border-bottom: 0; }
+.wr-team-table { --wr-row-line: inset 0 -1px var(--mantine-color-default-border); }
+.wr-team-table tbody tr:last-child { --wr-row-line: 0 0 transparent; }
+.wr-team-table td, .wr-team-table th { box-shadow: var(--wr-row-line); }
+/* 고정 칸은 표 칸 테두리(border-collapse)를 배경으로 덮으므로, 지난주·다음 주 사이 세로줄은 위 그림자로 그림 */
+.wr-team-table .wr-pin-carry { right: 320px; width: 136px; min-width: 136px; box-shadow: inset 1px 0 var(--mantine-color-gray-5); }
+.wr-team-table .wr-pin-carry.wr-pin-carry { box-shadow: inset 1px 0 var(--mantine-color-gray-5), var(--wr-row-line); }
+/* 고정 열 경계는 위 그림자 선 하나만 보이게 그 자리의 표 칸 테두리를 지움 (둘이 나란히 겹줄로 보이던 문제)
+   border-collapse에서는 왼쪽 칸 테두리가 이기므로 경계 왼쪽 칸에 투명을 줌 */
+.wr-team-table .wr-pin-left,
+.wr-team-table th:has(+ .wr-pin-carry),
+.wr-team-table td:has(+ .wr-pin-carry),
+.wr-team-table thead tr:nth-child(2) th:last-child,
+.wr-team-table .wr-hbar-row th { border-right-color: transparent; }
+.wr-team-table .wr-pin-carry { border-left-color: transparent; }
+/* 표 영역이 고정 열(636px)과 프로젝트 열 하나(220px)를 다 담지 못하면 오른쪽 고정을 풀어 표 전체를 가로 스크롤 */
 .wr-team-wrap { container-type: inline-size; }
-@container (max-width: 760px) {
+/* 표 자체 가로 스크롤은 막대 없이 (아래 .wr-team-hbar 막대로 움직임, 트랙패드·휠 가로 스크롤은 그대로) */
+.wr-team-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.wr-team-scroll::-webkit-scrollbar { display: none; }
+/* 가로 스크롤이 되면 프로젝트 이름 칸 아래 머리글 안에 막대만 놓는 줄 */
+.wr-team-table .wr-hbar-row th { height: 7px; padding: 0; } /* 막대 6px + 아래 줄 1px */
+/* 머리글 아래 막대 자리 줄에 얹는 가로 스크롤 막대 (항상 보이게 직접 그림) */
+/* Chrome은 scrollbar-width·scrollbar-color를 주면 아래 ::-webkit-scrollbar 스타일을 무시하고 macOS에서는 숨는 막대가 되므로 지정하지 않음 */
+.wr-team-hbar { position: absolute; z-index: 3; height: 6px; overflow-x: auto; overflow-y: hidden; }
+.wr-team-hbar::-webkit-scrollbar { height: 6px; }
+/* 색은 "/일정" 블록(.wbs-scroll)의 Chrome 기본 얇은 막대와 같게: 바탕 #fafafa, 막대 #c1c1c1, 마우스를 올리면 #7d7d7d */
+.wr-team-hbar::-webkit-scrollbar-track { background: #fafafa; }
+.wr-team-hbar::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+.wr-team-hbar::-webkit-scrollbar-thumb:hover { background: #7d7d7d; }
+[data-mantine-color-scheme="dark"] .wr-team-hbar::-webkit-scrollbar-track { background: var(--mantine-color-dark-5); }
+@container (max-width: 860px) {
   .wr-team-table .wr-pin-carry, .wr-team-table .wr-pin-plan { position: static; }
 }
+
+/* 주간 업무 주 고르기 달력의 한 줄(한 주): 마우스를 올리면 줄 전체 강조, 보고 있는 주는 진하게, 이번 주는 옅게 */
+.week-picker-row { display: grid; grid-template-columns: repeat(7, 1fr); padding: 4px 0; border-radius: 6px; }
+.week-picker-row:hover { background: var(--mantine-color-default-hover); }
+.week-picker-row[data-current] { background: var(--mantine-primary-color-light); }
+.week-picker-row[data-selected] { background: var(--mantine-primary-color-filled); color: var(--mantine-color-white); }
+

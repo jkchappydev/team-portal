@@ -170,10 +170,10 @@ export function NotionDragHandleMenu() {
         onSelect={setColor}
       />
       <Components.Generic.Menu.Item className="bn-menu-item" icon={<MenuIcon d={MENU_ICONS.above} />} onClick={() => insert("before")}>
-        위에 삽입
+        위에 추가
       </Components.Generic.Menu.Item>
       <Components.Generic.Menu.Item className="bn-menu-item" icon={<MenuIcon d={MENU_ICONS.below} />} onClick={() => insert("after")}>
-        아래에 삽입
+        아래에 추가
       </Components.Generic.Menu.Item>
       {/* 복사: 클립보드에 담기만 함 (Ctrl+C와 같음, 페이지 블록은 붙여넣은 곳에 원래 제목의 사본), 복제: 바로 아래에 "(사본)" */}
       <Components.Generic.Menu.Item className="bn-menu-item" icon={<MenuIcon d={MENU_ICONS.clipboard} />} onClick={copy}>

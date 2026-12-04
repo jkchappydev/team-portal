@@ -175,7 +175,7 @@ describe("TrashPage", () => {
     expect(screen.getByTestId("trash-child-3")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("휴지통 검색"), { target: { value: "없는 이름" } });
-    expect(screen.getByText("조건에 맞는 항목이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("검색 결과가 없습니다.")).toBeTruthy();
   });
 
   it("영구 삭제는 확인 창에서 확정해야 종류에 맞는 영구 삭제 API를 호출한다", async () => {

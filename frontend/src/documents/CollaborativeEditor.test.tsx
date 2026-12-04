@@ -226,11 +226,11 @@ describe("CollaborativeEditor 연결 수명주기", () => {
     });
     expect(registry.rendered!.isEditable).toBe(true);
     expect(screen.queryByText("연결됨")).toBeNull();
-    expect(screen.queryByText("재연결 중")).toBeNull();
+    expect(screen.queryByText("다시 연결하는 중")).toBeNull();
 
     act(() => provider.emit("status", { status: "disconnected" }));
     expect(registry.rendered!.isEditable).toBe(false);
-    expect(screen.getByText("재연결 중")).toBeTruthy();
+    expect(screen.getByText("다시 연결하는 중")).toBeTruthy();
     expect(screen.getByText(/다시 연결되면 편집할 수 있습니다/)).toBeTruthy();
 
     act(() => provider.emit("status", { status: "connected" }));
@@ -272,7 +272,7 @@ describe("CollaborativeEditor 연결 수명주기", () => {
     act(() => provider.emit("authenticationFailed", { reason: "permission-denied" }));
 
     expect(screen.queryByText("문서를 불러오는 중...")).toBeNull();
-    expect(screen.getByText("접속 거부됨")).toBeTruthy();
+    expect(screen.getByText("접속할 수 없음")).toBeTruthy();
     act(() => screen.getByRole("button", { name: "새로고침" }).click());
     expect(reload).toHaveBeenCalled();
     vi.unstubAllGlobals();

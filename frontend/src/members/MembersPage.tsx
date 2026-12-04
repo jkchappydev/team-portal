@@ -261,7 +261,7 @@ function MemberCard(props: MemberItemProps) {
           {member.phone ? <Anchor size="sm" href={`tel:${member.phone}`}>{member.phone}</Anchor> : "-"}
         </Text>
       </Stack>
-      {actions.action.error && <Text size="xs" c="red" mt={4}>{errorMessage(actions.action.error, "변경하지 못했습니다.")}</Text>}
+      {actions.action.error && <Text size="xs" c="red" mt={4}>{errorMessage(actions.action.error, "바꾸지 못했습니다.")}</Text>}
     </Paper>
   );
 }
@@ -289,7 +289,7 @@ function MemberRow({ reorder, ...props }: MemberItemProps & { reorder: ReturnTyp
           {!member.active && <Badge color="gray" variant="light" size="xs">비활성</Badge>}
         </Group>
         <Text size="xs" c="dimmed">{member.email ?? "구글 계정 연결 안 됨"}</Text>
-        {action.error && <Text size="xs" c="red">{errorMessage(action.error, "변경하지 못했습니다.")}</Text>}
+        {action.error && <Text size="xs" c="red">{errorMessage(action.error, "바꾸지 못했습니다.")}</Text>}
       </Table.Td>
       <Table.Td><Text size="sm">{member.department || "-"}</Text></Table.Td>
       <Table.Td>
@@ -346,7 +346,7 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
           {pendingCount > 0 && <Badge size="sm" variant="filled">{pendingCount}</Badge>}
         </Group>
         {requests.length === 0 ? (
-          <Paper withBorder radius="md" p="md"><Text size="sm" c="dimmed">대기 중인 가입 요청이 없습니다.</Text></Paper>
+          <Paper withBorder radius="md" p="md"><Text size="sm" c="dimmed">가입 요청이 없습니다.</Text></Paper>
         ) : (
           requests.map((request) => <RequestCard key={request.id} request={request} members={members} refresh={refresh} />)
         )}
@@ -360,7 +360,7 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
             <Title order={5}>팀원</Title>
             <Text size="sm" c="dimmed">{members.filter((m) => m.active).length}명</Text>
           </Group>
-          {admin && !mobile && <Text size="xs" c="dimmed">드래그로 순서를 변경할 수 있습니다.</Text>}
+          {admin && !mobile && <Text size="xs" c="dimmed">끌어서 순서를 바꿀 수 있습니다.</Text>}
         </Group>
         {error && <Alert color="red">팀원 목록을 불러오지 못했습니다.</Alert>}
         {reorder.error && <Alert color="red">팀원 순서를 저장하지 못했습니다.</Alert>}

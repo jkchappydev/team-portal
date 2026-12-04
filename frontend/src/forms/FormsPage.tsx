@@ -69,7 +69,7 @@ export function FormsPage() {
         last = await uploadForm(file);
       } catch (e) {
         const reason = e instanceof ApiError ? e.message : "업로드하지 못했습니다.";
-        showToast(`"${file.name}" 올리기 실패: ${reason}`);
+        showToast(`"${file.name}" 파일을 올리지 못했습니다. ${reason}`);
       } finally {
         setUploading((count) => count - 1);
       }
@@ -159,7 +159,7 @@ export function FormsPage() {
         {/* 왼쪽: 파일 목록 */}
         <Paper withBorder radius="md" p={6} className="forms-list">
           {!isLoading && forms.length === 0 ? (
-            <Text size="sm" c="dimmed" ta="center" py="xl">올린 파일이 없습니다.</Text>
+            <Text size="sm" c="dimmed" ta="center" py="xl">업로드한 파일이 없습니다.</Text>
           ) : (
             <Box
               data-testid="form-list"
@@ -211,7 +211,7 @@ export function FormsPage() {
             </Stack>
           ) : (
             <Text size="sm" c="dimmed" ta="center" py="xl">
-              {isLoading ? "불러오는 중…" : "파일을 올리면 여기에서 미리볼 수 있습니다."}
+              {isLoading ? "불러오는 중…" : "미리보기"}
             </Text>
           )}
         </Paper>

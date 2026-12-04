@@ -14,5 +14,5 @@ public record ContactRequest(
   @Size(max = 500) String project,
   @Size(max = 1000) String memo,
   // 비어 있으면 자동 색
-  @Pattern(regexp = "#[0-9a-fA-F]{6}", message = "색은 #RRGGBB 형식이어야 합니다.") String color) {
+  @Pattern(regexp = "#[0-9a-fA-F]{6}", message = "색은 #RRGGBB 형식으로 적어 주세요.") String color) {
 }

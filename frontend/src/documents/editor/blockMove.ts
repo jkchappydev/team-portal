@@ -55,7 +55,7 @@ export async function moveBlocksToPage(
   actions: MoveToPageActions,
 ): Promise<void> {
   if (blocks.length === 0) return;
-  if (targetDocumentId === sourceDocumentId) throw new Error("지금 보고 있는 페이지입니다.");
+  if (targetDocumentId === sourceDocumentId) throw new Error("지금 보고 있는 페이지로는 옮길 수 없습니다.");
   const pageIds = pageIdsIn(blocks);
   if (pageIds.includes(targetDocumentId)) throw new Error("옮기는 블록 안의 페이지로는 옮길 수 없습니다.");
   const moved: number[] = [];

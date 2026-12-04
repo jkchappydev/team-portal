@@ -110,13 +110,13 @@ describe("LinkList", () => {
     await waitFor(() => expect(createLink).toHaveBeenCalledWith("https://ci.example.com", "젠킨스", null, "아이디 admin\n비밀번호 1234"));
   });
 
-  it("계정 정보가 있는 링크를 누르면 링크 이동·계정 정보 팝업이 뜨고, 링크 이동은 새 탭으로 연다", async () => {
+  it("계정 정보가 있는 링크를 누르면 링크 열기·계정 정보 팝업이 뜨고, 링크 열기은 새 탭으로 연다", async () => {
     vi.mocked(listLinks).mockResolvedValue([{ id: 3, title: "젠킨스", url: "https://ci.example.com", icon: null, accountInfo: "아이디 admin\n비밀번호 1234" }]);
     renderList();
     const row = (await screen.findByText("젠킨스")).closest("a")!;
     // 기본 동작(새 탭 열기)을 막고 팝업을 띄움
     expect(fireEvent.click(row)).toBe(false);
-    const go = await screen.findByRole("link", { name: "링크 이동" });
+    const go = await screen.findByRole("link", { name: "링크 열기" });
     expect(go.getAttribute("href")).toBe("https://ci.example.com");
     expect(go.getAttribute("target")).toBe("_blank");
     expect(go.getAttribute("rel")).toContain("noopener");
@@ -130,8 +130,8 @@ describe("LinkList", () => {
     const row = (await screen.findByText("사내 위키")).closest("a")!;
     // 바로 새 탭으로 열지 않음 (기본 동작 막음)
     expect(fireEvent.click(row)).toBe(false);
-    expect(await screen.findByRole("link", { name: "링크 이동" })).toBeTruthy();
-    expect(screen.getByText("등록된 계정 정보가 없습니다.")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "링크 열기" })).toBeTruthy();
+    expect(screen.getByText("계정 정보가 없습니다.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "복사" })).toBeNull();
     // 아이콘 없는 링크도 팝업 제목·이동 줄에 이모지·글자 화살표 대신 선 아이콘
     const dialog = screen.getByRole("dialog");
@@ -143,7 +143,7 @@ describe("LinkList", () => {
     renderList();
     const row = (await screen.findByText("사내 위키")).closest("a")!;
     expect(fireEvent.click(row, { ctrlKey: true })).toBe(true);
-    expect(screen.queryByRole("link", { name: "링크 이동" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "링크 열기" })).toBeNull();
   });
 
   it("링크 수정은 추가와 같은 팝업에 기존 값을 채워 열고, 제목·주소·계정 정보를 함께 저장한다", async () => {

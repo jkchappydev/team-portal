@@ -41,7 +41,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   if (!response.ok || !body || !body.success) {
     const code = body?.error?.code ?? "UNKNOWN_ERROR";
-    const message = body?.error?.message ?? `요청에 실패했습니다 (${response.status})`;
+    const message = body?.error?.message ?? `요청을 처리하지 못했습니다 (${response.status})`;
     // 사용자 미선택 응답이면 저장된 사용자를 지우고 선택 창을 다시 띄우도록 알림
     if (path !== "/api/auth/me" && ["UNAUTHENTICATED", "ACCOUNT_PENDING", "ACCOUNT_REJECTED", "MEMBER_INACTIVE"].includes(code)) {
       window.dispatchEvent(new CustomEvent("portal:auth-changed", { detail: code }));

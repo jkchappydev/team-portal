@@ -53,7 +53,7 @@ interface HandlePosition {
   side: "left" | "right";
 }
 
-// 노션처럼 표에서 여러 칸을 고르면 선택 범위 오른쪽 가운데에 버튼을 띄우고, 누르면 색·셀 병합·콘텐츠 삭제 메뉴를 보여줌
+// 노션처럼 표에서 여러 칸을 고르면 선택 범위 오른쪽 가운데에 버튼을 띄우고, 누르면 색·셀 병합·내용 지우기 메뉴를 보여줌
 export function CellSelectionMenu() {
   const Components = useComponentsContext()!;
   const editor = useBlockNoteEditor();
@@ -168,7 +168,7 @@ export function CellSelectionMenu() {
         )}
         <Components.Generic.Menu.Item className="bn-menu-item" icon={<MenuIcon d={MENU_ICONS.clear} />}
           onClick={() => updateContent(clearCells)}>
-          콘텐츠 삭제
+          내용 지우기
         </Components.Generic.Menu.Item>
       </Components.Generic.Menu.Dropdown>
     </Components.Generic.Menu.Root>,

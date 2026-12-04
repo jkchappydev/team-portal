@@ -37,7 +37,7 @@ describe("AuthGate", () => {
     expect(screen.getByText("회사 계정(@example.com, @example.org)으로 로그인해 주세요")).toBeTruthy();
   });
 
-  it.each([["PENDING", "승인 진행 중입니다"], ["REJECTED", "가입이 거절되었습니다. 관리자에게 문의하세요"]] as const)(
+  it.each([["PENDING", "승인을 기다리는 중입니다"], ["REJECTED", "가입이 거절되었습니다. 관리자에게 문의하세요"]] as const)(
     "%s 상태와 이메일을 보여준다", async (status, message) => {
       vi.mocked(getMe).mockResolvedValue({ email: "a@example.com", status, memberId: null, memberName: null, admin: false });
       renderGate();
@@ -61,7 +61,7 @@ describe("AuthGate", () => {
         .mockResolvedValueOnce({ email: "a@example.com", status: "PENDING", memberId: null, memberName: null, admin: false })
         .mockResolvedValue({ email: "a@example.com", status: "APPROVED", memberId: 1, memberName: "팀원", admin: false });
       renderGate();
-      expect(await screen.findByText("승인 진행 중입니다")).toBeTruthy();
+      expect(await screen.findByText("승인을 기다리는 중입니다")).toBeTruthy();
       await vi.advanceTimersByTimeAsync(PENDING_RECHECK_MS);
       expect(await screen.findByText("포털 본문")).toBeTruthy();
     } finally {
@@ -90,7 +90,7 @@ describe("AuthGate", () => {
       renderGate();
       expect(await screen.findByText("포털 본문")).toBeTruthy();
       window.dispatchEvent(new CustomEvent("portal:auth-changed", { detail: "MEMBER_INACTIVE" }));
-      expect(await screen.findByText("승인 진행 중입니다")).toBeTruthy();
+      expect(await screen.findByText("승인을 기다리는 중입니다")).toBeTruthy();
       await vi.advanceTimersByTimeAsync(PENDING_RECHECK_MS);
       expect(await screen.findByText("포털 본문")).toBeTruthy();
     } finally {
@@ -124,7 +124,7 @@ describe("AuthGate", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       vi.mocked(getMe)
-        .mockRejectedValueOnce(new ApiError("UNKNOWN_ERROR", "요청에 실패했습니다 (502)", 502))
+        .mockRejectedValueOnce(new ApiError("UNKNOWN_ERROR", "요청을 처리하지 못했습니다 (502)", 502))
         .mockResolvedValue({ email: "a@example.com", status: "APPROVED", memberId: 1, memberName: "팀원", admin: false, active: true });
       renderGate();
       expect(await screen.findByText("서버를 준비하는 중입니다")).toBeTruthy();

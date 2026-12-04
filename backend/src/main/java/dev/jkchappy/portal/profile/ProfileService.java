@@ -47,7 +47,7 @@ public class ProfileService {
   @Transactional
   public ProfileResponse changeColor(Long memberId, String color) {
     if (color != null && !COLOR.matcher(color).matches()) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT, "색은 #rrggbb 형식이어야 합니다.");
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "색은 #RRGGBB 형식으로 적어 주세요.");
     }
     Member member = getMember(memberId);
     member.changeProfileColor(color == null ? null : color.toLowerCase());

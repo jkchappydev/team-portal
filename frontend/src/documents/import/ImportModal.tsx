@@ -51,7 +51,7 @@ export function ImportModal({ opened, target, onClose }: Props) {
     <Modal opened={opened} onClose={close} title="가져오기" centered size="md" closeOnClickOutside={!pending} withCloseButton={!pending}>
       <Stack>
         <Text size="sm" c="dimmed">
-          노션에서 HTML 형식으로 내보낸 파일(.zip 또는 .html)을 고르세요. 내용은 이 페이지 본문 뒤에 붙고, 하위 페이지는 이 페이지 아래에 만들어집니다.
+          노션에서 HTML 형식으로 내보낸 파일(.zip 또는 .html)을 고르세요. 내용은 이 페이지 본문 뒤에 붙고, 하위 페이지는 이 페이지 아래에 만듭니다.
         </Text>
         <FileInput
           aria-label="가져올 파일"

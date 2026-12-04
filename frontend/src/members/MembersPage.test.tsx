@@ -216,7 +216,7 @@ describe("팀원 관리", () => {
     expect(await screen.findByLabelText("관리자 메뉴")).toBeTruthy();
     expect(screen.queryByText("가입 요청")).toBeNull();
     expect(screen.queryByLabelText("관리자 순서 변경")).toBeNull();
-    expect(screen.queryByText("드래그로 순서를 변경할 수 있습니다.")).toBeNull();
+    expect(screen.queryByText("끌어서 순서를 바꿀 수 있습니다.")).toBeNull();
     expect(screen.getByLabelText("관리자 메뉴")).toBeTruthy();
     expect(screen.queryByLabelText("팀원 메뉴")).toBeNull();
     // 권한 열은 팀원 관리 화면에서만 보임

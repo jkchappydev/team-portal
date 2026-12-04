@@ -62,7 +62,7 @@ export function IconPicker({ target, hasIcon, onSelect, documentId }: Props) {
             </Tabs.List>
             <Group gap={4} wrap="nowrap">
               {tab === "emoji" && (
-                <Button size="compact-xs" variant="subtle" color="gray" onClick={() => select(randomIcon())}>랜덤</Button>
+                <Button size="compact-xs" variant="subtle" color="gray" onClick={() => select(randomIcon())}>무작위</Button>
               )}
               {hasIcon && (
                 <Button size="compact-xs" variant="subtle" color="gray" onClick={() => select(null)}>제거</Button>
@@ -240,7 +240,7 @@ export function ImageUpload({ documentId, onDone, onCancel }: { documentId: numb
           </Group>
         )}
       </UnstyledButton>
-      <Text size="xs" c="dimmed" ta="center" mt="xs">이미지를 끌어다 놓거나 Ctrl+V 단축키로 이미지나 링크를 붙여넣으세요.</Text>
+      <Text size="xs" c="dimmed" ta="center" mt="xs">이미지를 끌어다 놓거나 Ctrl+V로 이미지나 링크를 붙여 넣으세요.</Text>
       {error && <Alert color="red" mt="xs" p="xs">{error}</Alert>}
       <Group justify="space-between" mt="sm">
         <Button size="xs" variant="subtle" color="gray" onClick={onCancel}>취소</Button>

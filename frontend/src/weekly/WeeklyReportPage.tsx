@@ -1,39 +1,74 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  ActionIcon, Alert, Badge, Box, Button, Group, Paper, Progress, ScrollArea, Stack, Table, Text, Title, UnstyledButton,
+  ActionIcon, Alert, Badge, Box, Button, Group, Paper, Progress, Stack, Table, Text, Title, UnstyledButton,
 } from "@mantine/core";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ApiError } from "../api/client";
 import { JOB_RANKS } from "../api/members";
 import { listSpaces } from "../api/spaces";
 import type { SpaceDto } from "../api/spaces";
-import { getTeamWeeklyReport, sendWeeklyReportReminder } from "../api/weeklyReports";
-import { WEEKLY_REPORT_REMINDERS_KEY } from "../notifications/useMarkDocumentRead";
-import { showToast } from "../toast/toastStore";
-import { useCurrentUser } from "../user/currentUser";
+import { getTeamWeeklyReport } from "../api/weeklyReports";
 import type { MemberWeeklyReport, WeeklyReportItem } from "../api/weeklyReports";
 import { listWorkStatuses } from "../api/workStatuses";
 import type { WorkStatusDto } from "../api/workStatuses";
 import { monthsOf } from "../home/thisWeek";
 import { TYPE_LABELS } from "../workstatus/types";
-import { addWeeks, currentWeek, formatStamp, weekDays, weekFromParam, weekRange, weekTitle } from "./week";
+import { ChevronLineIcon } from "../documents/DefaultIcons";
+import { SPACE_SECTIONS, sectionOf } from "../documents/spaceKind";
+import { WeekPicker } from "./WeekPicker";
+import { addWeeks, currentWeek, weekDays, weekFromParam, weekRange, weekTitle } from "./week";
 
+// 표 열 폭: 고정 열(팀원 180 · 지난주 진행 사항 136 · 다음 주 진행 예정 사항 320)과 프로젝트 열 하나 (index.css .wr-pin-* 와 같은 값)
+const PIN_LEFT_WIDTH = 180;
+const PIN_RIGHT_WIDTH = 136 + 320;
+const PINNED_WIDTH = PIN_LEFT_WIDTH + PIN_RIGHT_WIDTH;
+const PROJECT_COL_WIDTH = 220;
+// 표 영역이 이 폭 이하면 오른쪽 고정을 풂 (index.css @container 기준과 같은 값)
+const PIN_BREAKPOINT = 860;
+
+// 머리글 아래 막대 자리 줄 높이 (index.css .wr-hbar-row 와 같은 값)
+const HBAR_HEIGHT = 6;
+
+// 표 가로 스크롤: 표 자체 막대는 숨기고 머리글 바로 아래 별도 막대와 서로 스크롤 위치를 맞춤 (시안처럼 프로젝트 열 아래에만 막대)
+function useProjectScroll(tableWidth: number) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLTableSectionElement>(null);
+  const [wrapWidth, setWrapWidth] = useState(0);
+  const [headHeight, setHeadHeight] = useState(0);
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const head = headRef.current;
+    if (!wrap || !head) return;
+    const observer = new ResizeObserver(() => {
+      setWrapWidth(wrap.clientWidth);
+      setHeadHeight(head.getBoundingClientRect().height); // 소수점까지 (정수로 반올림하면 막대가 줄을 살짝 덮음)
+    });
+    observer.observe(wrap);
+    observer.observe(head);
+    return () => observer.disconnect();
+  }, []);
+  return {
+    wrapRef, viewRef, barRef, headRef,
+    // 막대는 머리글 맨 아래 막대 자리 줄에 (그 줄 안쪽 아래선 1px 위)
+    barTop: headHeight - HBAR_HEIGHT - 1,
+    pinned: wrapWidth > PIN_BREAKPOINT,
+    overflow: tableWidth > wrapWidth,
+    // 같은 값을 다시 넣으면 scroll 이벤트가 생기지 않아 서로 무한히 부르지 않음
+    onViewScroll: () => { if (barRef.current && viewRef.current) barRef.current.scrollLeft = viewRef.current.scrollLeft; },
+    onBarScroll: () => { if (barRef.current && viewRef.current) viewRef.current.scrollLeft = barRef.current.scrollLeft; },
+  };
+}
 // 프로젝트를 고르지 않은 항목을 모으는 칸
 const NO_PROJECT = 0;
 
-function ChevronIcon({ left }: { left?: boolean }) {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"
-      strokeLinejoin="round" aria-hidden><path d={left ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} /></svg>
-  );
-}
 
-// 이번 주 한 일이 하나라도 있는 프로젝트만 열로 (사이드바 순서, 프로젝트 없는 항목은 맨 끝 "기타")
+// 사이드바의 내부·외부 프로젝트를 모두 열로 (사이드바 순서: 내부 → 외부, 각 구분 안은 사이드바 순서), 프로젝트 없는 항목은 맨 끝 "기타"
 function projectColumns(members: MemberWeeklyReport[], spaces: SpaceDto[]): { id: number; name: string }[] {
-  const used = new Set(members.flatMap((m) => m.done.map((d) => d.spaceId ?? NO_PROJECT)));
-  const columns = spaces.filter((s) => used.has(s.id)).map((s) => ({ id: s.id, name: s.name }));
-  if (used.has(NO_PROJECT)) columns.push({ id: NO_PROJECT, name: "기타" });
+  const columns = SPACE_SECTIONS.flatMap(({ value }) => spaces.filter((s) => sectionOf(s) === value))
+    .map((s) => ({ id: s.id, name: s.name }));
+  if (members.some((m) => m.done.some((d) => d.spaceId === null))) columns.push({ id: NO_PROJECT, name: "기타" });
   return columns;
 }
 
@@ -46,40 +81,6 @@ function ItemText({ item }: { item: WeeklyReportItem }) {
   );
 }
 
-// 제출하지 않은 팀원 표시: 관리자에게는 마우스를 올리면 "알림 보내기" 버튼, 보낸 뒤에는 "알림 보냄"
-function ReminderBadge({ member, week, canSend, selfId }: {
-  member: MemberWeeklyReport; week: string; canSend: boolean; selfId: number | undefined;
-}) {
-  const queryClient = useQueryClient();
-  const send = useMutation({
-    mutationFn: () => sendWeeklyReportReminder(week, member.memberId),
-    onSuccess: () => showToast(`${member.name}님에게 작성 요청 알림을 보냈습니다.`),
-    onError: (error) => showToast(error instanceof ApiError ? error.message : "알림을 보내지 못했습니다."),
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["weeklyReport", "team", week] });
-      // 본인에게 보낸 경우(개발자 확인용) 종의 빨간 점이 바로 뜨도록 다시 불러옴 (다른 팀원은 종의 30초 주기 조회로 받음)
-      if (member.memberId === selfId) void queryClient.invalidateQueries({ queryKey: WEEKLY_REPORT_REMINDERS_KEY });
-    },
-  });
-  const label = member.status === "DRAFT" ? "작성 중" : "미제출";
-  // 오늘 보냈으면 내일까지 "알림 보냄", 전에 보낸 적이 있으면 마지막으로 보낸 시각을 마우스 설명으로
-  const lastSent = member.remindedAt ? `마지막 알림 ${formatStamp(member.remindedAt)}` : undefined;
-  if (canSend && member.remindedToday) {
-    return <span className="wr-nudge" data-sent role="status" title={`${lastSent} · 내일 다시 보낼 수 있습니다`}>알림 보냄</span>;
-  }
-  if (canSend) {
-    return (
-      <button type="button" className="wr-nudge" data-draft={member.status === "DRAFT" || undefined}
-        disabled={send.isPending} onClick={() => send.mutate()} title={lastSent}
-        aria-label={`${label}, ${member.name}에게 작성 알림 보내기`}>
-        <span className="wr-nudge-off">{label}</span><span className="wr-nudge-on">알림 보내기</span>
-      </button>
-    );
-  }
-  // 보낼 수 없는 경우(관리자가 아님·본인·아직 오지 않은 주)도 버튼과 같은 크기의 표시만
-  return <span className="wr-nudge" data-draft={member.status === "DRAFT" || undefined}>{label}</span>;
-}
-
 // 팀원 이름 아래 그 주 근무 상황 ("12.3 연차")
 function workLine(statuses: WorkStatusDto[]): string {
   return statuses.map((s) => {
@@ -90,13 +91,12 @@ function workLine(statuses: WorkStatusDto[]): string {
   }).join(", ");
 }
 
-// 주간업무보고 모아보기: 팀원별로 이번 주 한 일(프로젝트 열), 지난주 계획 달성, 다음 주 계획, 이슈·요청
+// 주간 업무보고 모아보기: 팀원별로 이번 주 한 일(프로젝트 열), 지난주 계획 달성, 다음 주 계획, 이슈·요청
 export function WeeklyReportPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const week = weekFromParam(params.get("week"));
   const [selected, setSelected] = useState<number | null>(null);
-  const { user } = useCurrentUser();
   const team = useQuery({ queryKey: ["weeklyReport", "team", week], queryFn: () => getTeamWeeklyReport(week) });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
   const days = weekDays(week);
@@ -113,6 +113,10 @@ export function WeeklyReportPage() {
     .filter((s) => s.startDate <= friday && monday <= s.endDate);
   const members = team.data?.members ?? [];
   const columns = projectColumns(members, spaces);
+  const tableWidth = PINNED_WIDTH + Math.max(columns.length, 1) * PROJECT_COL_WIDTH;
+  const { wrapRef, viewRef, barRef, headRef, barTop, pinned, overflow, onViewScroll, onBarScroll } = useProjectScroll(tableWidth);
+  // 가로 스크롤이 되면 머리글 아래에 막대 자리 줄이 하나 더 생김
+  const headRows = overflow ? 3 : 2;
   const submitted = members.filter((m) => m.status === "SUBMITTED").length;
   const issues = members.filter((m) => m.issue);
   const spaceName = (id: number | null) => spaces.find((s) => s.id === id)?.name ?? "기타";
@@ -126,21 +130,33 @@ export function WeeklyReportPage() {
     <Stack gap="md">
       <Group justify="space-between" wrap="wrap" gap="sm">
         <Group gap="sm" wrap="wrap">
-          <Title order={1} fz={24} fw={700}>주간업무</Title>
-          {/* 화살표는 양 끝에 두고, 좁은 화면에서는 가운데 주 이름과 날짜만 줄바꿈 */}
-          <Group gap={6} wrap="nowrap">
-            <ActionIcon variant="default" size={32} aria-label="지난주" onClick={() => goWeek(addWeeks(week, -1))}><ChevronIcon left /></ActionIcon>
-            <Group gap={6} wrap="wrap" style={{ rowGap: 0, minWidth: 0 }}>
-              <Text fw={600}>{weekTitle(week, true)}</Text>
-              <Text size="sm" c="dimmed">{weekRange(week, false)}</Text>
-            </Group>
-            <ActionIcon variant="default" size={32} aria-label="다음 주" onClick={() => goWeek(addWeeks(week, 1))}><ChevronIcon /></ActionIcon>
+          <Title order={1} fz={24} fw={700}>주간 업무</Title>
+          {/* 근무 상황표 월 이동과 같은 모양: 테두리 없는 화살표와 큰 주 이름, 좁은 화면에서는 주 이름만 줄바꿈 */}
+          <Group gap={4} wrap="nowrap">
+            <ActionIcon variant="subtle" color="gray" size="lg" aria-label="지난주" onClick={() => goWeek(addWeeks(week, -1))}>
+              <ChevronLineIcon direction="left" size={18} />
+            </ActionIcon>
+            {/* 주 이름을 누르면 달력에서 특정 주를 고르거나 이번 주로 이동 */}
+            <WeekPicker week={week} onSelect={goWeek}>
+              <Group gap={8} wrap="wrap" align="baseline" style={{ rowGap: 0, minWidth: 0 }}>
+                {/* 두 달에 걸친 주는 " · " 앞뒤에서만 줄바꿈 (한 주차 이름 안에서는 끊지 않음) */}
+                <Title order={3} style={{ fontVariantNumeric: "tabular-nums" }}>
+                  {weekTitle(week, true).split(" · ").map((part, i) => (
+                    <span key={i}>{i > 0 && " · "}<span style={{ whiteSpace: "nowrap" }}>{part}</span></span>
+                  ))}
+                </Title>
+                <Text size="sm" c="dimmed">{weekRange(week, false)}</Text>
+              </Group>
+            </WeekPicker>
+            <ActionIcon variant="subtle" color="gray" size="lg" aria-label="다음 주" onClick={() => goWeek(addWeeks(week, 1))}>
+              <ChevronLineIcon direction="right" size={18} />
+            </ActionIcon>
           </Group>
         </Group>
-        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default">주간업무 작성하기</Button>
+        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default">주간 업무 작성하기</Button>
       </Group>
 
-      {team.isError && <Alert color="red">주간업무를 불러오지 못했습니다.</Alert>}
+      {team.isError && <Alert color="red">주간 업무를 불러오지 못했습니다.</Alert>}
 
       <Paper withBorder radius={10} px={18} py={12}>
         <Group gap={10}>
@@ -151,21 +167,22 @@ export function WeeklyReportPage() {
         </Group>
       </Paper>
 
-      <Paper withBorder radius={10} className="wr-team-wrap" style={{ overflow: "hidden" }}>
-        <ScrollArea type="auto">
+      <Paper ref={wrapRef} withBorder radius={10} className="wr-team-wrap" style={{ overflow: "hidden", position: "relative" }}>
+        {/* 표 자체 스크롤 막대는 숨기고, 머리글 바로 아래 막대(프로젝트 열 아래에만)와 스크롤 위치를 맞춤 */}
+        <div ref={viewRef} className="wr-team-scroll" onScroll={onViewScroll}>
           {/* 팀원 열은 왼쪽, 지난주·다음 주 계획 열은 오른쪽에 고정하고 프로젝트 열만 가로로 스크롤 */}
-          <Table withColumnBorders verticalSpacing={8} horizontalSpacing={10} className="wr-team-table"
-            style={{ minWidth: 544 + Math.max(columns.length, 1) * 200 }}>
-            <Table.Thead>
+          <Table withColumnBorders verticalSpacing={10} horizontalSpacing={12} className="wr-team-table"
+            style={{ minWidth: tableWidth }}>
+            <Table.Thead ref={headRef}>
               <Table.Tr>
-                <Table.Th w={168} rowSpan={2} className="wr-pin-left" style={{ verticalAlign: "bottom" }}>팀원</Table.Th>
-                <Table.Th colSpan={Math.max(columns.length, 1)}>프로젝트별 이번 주 한 일</Table.Th>
-                <Table.Th w={96} rowSpan={2} ta="center" className="wr-pin-carry" style={{ verticalAlign: "bottom" }}>지난주 계획</Table.Th>
-                <Table.Th w={280} rowSpan={2} className="wr-pin-plan" style={{ verticalAlign: "bottom" }}>다음 주 계획</Table.Th>
+                <Table.Th w={180} rowSpan={headRows} className="wr-pin-left" style={{ verticalAlign: "bottom" }}>팀원</Table.Th>
+                <Table.Th colSpan={Math.max(columns.length, 1)}>프로젝트 - 이번 주 진행 사항</Table.Th>
+                <Table.Th w={136} rowSpan={headRows} ta="center" className="wr-pin-carry" style={{ verticalAlign: "bottom" }}>지난주 진행 사항</Table.Th>
+                <Table.Th w={320} rowSpan={headRows} className="wr-pin-plan" style={{ verticalAlign: "bottom" }}>다음 주 진행 예정 사항</Table.Th>
               </Table.Tr>
               <Table.Tr>
-                {columns.length === 0 ? <Table.Th fw={400} c="dimmed">아직 적은 일이 없습니다.</Table.Th> : columns.map((c) => (
-                  <Table.Th key={c.id} p={0} w={200}>
+                {columns.length === 0 ? <Table.Th fw={400} c="dimmed">등록된 프로젝트가 없습니다.</Table.Th> : columns.map((c) => (
+                  <Table.Th key={c.id} p={0} w={PROJECT_COL_WIDTH}>
                     {/* 누르면 그 프로젝트 칸과 계획 태그를 강조 */}
                     <UnstyledButton w="100%" px={10} py={8} fz="xs" fw={selected === c.id ? 700 : 600} ta="center"
                       aria-pressed={selected === c.id} onClick={() => setSelected(selected === c.id ? null : c.id)}
@@ -173,6 +190,12 @@ export function WeeklyReportPage() {
                   </Table.Th>
                 ))}
               </Table.Tr>
+              {overflow && (
+                // 가로 스크롤 막대 자리: 프로젝트 이름 칸 아래 머리글 안에 한 줄 (막대는 표 밖에서 이 줄 위에 얹음, 고정 열 머리글은 이 줄까지 세로로 걸침)
+                <Table.Tr className="wr-hbar-row" aria-hidden>
+                  <Table.Th colSpan={Math.max(columns.length, 1)} />
+                </Table.Tr>
+              )}
             </Table.Thead>
             <Table.Tbody>
               {members.map((m) => {
@@ -181,18 +204,10 @@ export function WeeklyReportPage() {
                 return (
                   <Table.Tr key={m.memberId} style={{ verticalAlign: "top" }}>
                     <Table.Td className="wr-pin-left">
-                      {/* 이름·직급은 줄바꿈하지 않고, 칸이 좁으면 배지만 다음 줄로 */}
-                      <Group gap={6} wrap="wrap" style={{ rowGap: 4 }}>
-                        <Group gap={6} wrap="nowrap" style={{ whiteSpace: "nowrap" }}>
-                          <Text size="sm" fw={600}>{m.name}</Text>
-                          {m.jobRank && <Text size="xs" c="dimmed">{JOB_RANKS.find((r) => r.value === m.jobRank)?.label}</Text>}
-                        </Group>
-                        {m.status !== "SUBMITTED" && (
-                          // 알림은 재직 팀원에게만 (퇴사자는 퇴사한 주까지 표시만)
-                          <ReminderBadge member={m} week={week} selfId={user?.id}
-                            canSend={!!user?.admin && m.memberState === "ACTIVE" && (m.memberId !== user.id || !!user.developer)
-                              && week <= currentWeek()} />
-                        )}
+                      {/* 이름·직급은 줄바꿈하지 않음 */}
+                      <Group gap={6} wrap="nowrap" style={{ whiteSpace: "nowrap" }}>
+                        <Text size="sm" fw={600}>{m.name}</Text>
+                        {m.jobRank && <Text size="xs" c="dimmed">{JOB_RANKS.find((r) => r.value === m.jobRank)?.label}</Text>}
                       </Group>
                       {work && <Text size="xs" c="dimmed">{work}</Text>}
                     </Table.Td>
@@ -226,14 +241,21 @@ export function WeeklyReportPage() {
               })}
             </Table.Tbody>
           </Table>
-        </ScrollArea>
+        </div>
+        {overflow && (
+          // 움직이는 열 범위에만: 왼쪽 팀원 열은 늘 고정, 오른쪽 두 열은 고정일 때만 뺌 (좁은 화면은 오른쪽 고정이 풀려 같이 움직임)
+          <div ref={barRef} className="wr-team-hbar" onScroll={onBarScroll} aria-hidden
+            style={{ top: barTop, left: PIN_LEFT_WIDTH, right: pinned ? PIN_RIGHT_WIDTH : 0 }}>
+            <div style={{ width: tableWidth - (pinned ? PINNED_WIDTH : PIN_LEFT_WIDTH), height: 1 }} />
+          </div>
+        )}
       </Paper>
 
       <Paper withBorder radius={10} px={18} py={16} component="section" aria-label="이슈 · 요청">
         <Title order={2} fz={15} fw={600} mb={6}>
           이슈 · 요청 <Text span size="sm" c="dimmed" fw={400} ml={4}>{issues.length}건</Text>
         </Title>
-        {issues.length === 0 ? <Text size="sm" c="dimmed">이번 주 이슈·요청이 없습니다.</Text> : (
+        {issues.length === 0 ? <Text size="sm" c="dimmed">이슈·요청이 없습니다.</Text> : (
           <Box component="ul" m={0} p={0} style={{ listStyle: "none" }}>
             {issues.map((m, i) => (
               <Group key={m.memberId} component="li" gap={8} wrap="nowrap" align="flex-start" py={8}

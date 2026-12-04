@@ -65,7 +65,7 @@ export function waitUntilSynced(provider: HocuspocusProvider): Promise<void> {
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => {
       provider.off("unsyncedChanges", onChange);
-      reject(new Error("변경 내용을 서버에 저장하지 못했습니다."));
+      reject(new Error("고친 내용을 저장하지 못했습니다."));
     }, SYNC_TIMEOUT_MS);
     const onChange = () => {
       if (provider.hasUnsyncedChanges) return;
