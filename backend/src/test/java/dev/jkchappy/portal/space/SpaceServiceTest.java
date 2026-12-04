@@ -33,8 +33,7 @@ class SpaceServiceTest {
     Space space = Space.create("개발", null, 1L);
     ReflectionTestUtils.setField(space, "id", 1L);
     when(spaceRepository.findById(1L)).thenReturn(Optional.of(space));
-    when(spaceRepository.findByDeletedAtIsNullOrderBySortOrderAscNameAscIdAsc()).thenAnswer(
-      inv -> space.isDeleted() ? List.of() : List.of(space));
+    when(spaceRepository.findVisible(null)).thenAnswer(inv -> space.isDeleted() ? List.of() : List.of(space));
 
     service().delete(1L);
 
@@ -141,7 +140,7 @@ class SpaceServiceTest {
     home.changeIcon("🎯", 1L);
     dev.jkchappy.portal.document.Document plain = dev.jkchappy.portal.document.Document.create(2L, "개발", 1L);
     ReflectionTestUtils.setField(plain, "id", 20L);
-    when(spaceRepository.findByDeletedAtIsNullOrderBySortOrderAscNameAscIdAsc()).thenReturn(List.of(withIcon, withoutIcon));
+    when(spaceRepository.findVisible(null)).thenReturn(List.of(withIcon, withoutIcon));
     when(documentRepository.countLiveBySpaceIds(List.of(1L, 2L))).thenReturn(List.of());
     when(documentRepository.findAllById(List.of(10L, 20L))).thenReturn(List.of(home, plain));
 
@@ -164,7 +163,7 @@ class SpaceServiceTest {
     home.changeCover("att:3", 1L);
     dev.jkchappy.portal.document.Document blank = dev.jkchappy.portal.document.Document.create(2L, "개발", 1L);
     ReflectionTestUtils.setField(blank, "id", 20L);
-    when(spaceRepository.findByDeletedAtIsNullOrderBySortOrderAscNameAscIdAsc()).thenReturn(List.of(withCover, plain));
+    when(spaceRepository.findVisible(null)).thenReturn(List.of(withCover, plain));
     when(documentRepository.countLiveBySpaceIds(List.of(1L, 2L))).thenReturn(List.of());
     when(documentRepository.findAllById(List.of(10L, 20L))).thenReturn(List.of(home, blank));
 
@@ -269,8 +268,8 @@ class SpaceServiceTest {
   // 새 최상위 페이지는 사이드바 맨 아래 순서
   @Test
   void create_appendsAfterLastSpace() {
-    when(spaceRepository.findByDeletedAtIsNullOrderBySortOrderAscNameAscIdAsc())
-      .thenReturn(List.of(space(1L, "양식", 0), space(2L, "스쿨북스", 4)));
+    // 지금 가장 큰 순서가 4면 새 페이지는 5
+    when(spaceRepository.findMaxLiveSortOrder()).thenReturn(4);
     when(spaceRepository.save(org.mockito.ArgumentMatchers.any(Space.class))).thenAnswer(inv -> {
       Space saved = inv.getArgument(0);
       ReflectionTestUtils.setField(saved, "id", 9L);

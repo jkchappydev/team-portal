@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import dev.jkchappy.portal.common.TeamHeader;
+import org.springframework.web.bind.annotation.RequestHeader;
 
 @RestController
 @RequestMapping("/api/spaces")
@@ -26,14 +28,15 @@ public class SpaceController {
   private final SpaceService spaceService;
 
   @GetMapping
-  public ApiResponse<List<SpaceResponse>> list() {
-    return ApiResponse.ok(spaceService.findAll());
+  public ApiResponse<List<SpaceResponse>> list(@CurrentUser Long userId, @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    return ApiResponse.ok(spaceService.findAll(userId, TeamHeader.decode(team)));
   }
 
   @PostMapping
   public ApiResponse<SpaceResponse> create(
-    @Valid @RequestBody SpaceCreateRequest request, @CurrentUser Long userId) {
-    return ApiResponse.ok(spaceService.create(request, userId));
+    @Valid @RequestBody SpaceCreateRequest request, @CurrentUser Long userId,
+    @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    return ApiResponse.ok(spaceService.create(request, userId, TeamHeader.decode(team)));
   }
 
   @PatchMapping("/{id}")

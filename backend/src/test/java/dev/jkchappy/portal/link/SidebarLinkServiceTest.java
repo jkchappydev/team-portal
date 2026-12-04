@@ -37,7 +37,7 @@ class SidebarLinkServiceTest {
   // 제목 앞뒤 공백을 지우고 목록 맨 아래에 놓임
   @Test
   void create_trimsTitleAndGoesLast() {
-    when(linkRepository.findAllByOrderBySortOrderAscIdAsc()).thenReturn(List.of(link(1L, 0), link(2L, 4)));
+    when(linkRepository.findMaxCommonSortOrder()).thenReturn(4);
     when(linkRepository.save(any(SidebarLink.class))).thenAnswer(inv -> inv.getArgument(0));
 
     LinkResponse created = service().create(new LinkRequest("https://www.figma.com/files/team", " 디자인 시안 "), 3L);
@@ -50,7 +50,6 @@ class SidebarLinkServiceTest {
   // 주소 앞 https://가 빠져 있으면 붙여서 저장
   @Test
   void create_withoutScheme_addsHttps() {
-    when(linkRepository.findAllByOrderBySortOrderAscIdAsc()).thenReturn(List.of());
     when(linkRepository.save(any(SidebarLink.class))).thenAnswer(inv -> inv.getArgument(0));
 
     LinkResponse created = service().create(new LinkRequest("  jenkins.example.com/job ", "젠킨스"), 3L);
@@ -62,7 +61,6 @@ class SidebarLinkServiceTest {
   // 아이콘은 선택값, 이모지는 그대로 저장하고 비어 있으면 없음
   @Test
   void create_withIcon_keepsEmoji() {
-    when(linkRepository.findAllByOrderBySortOrderAscIdAsc()).thenReturn(List.of());
     when(linkRepository.save(any(SidebarLink.class))).thenAnswer(inv -> inv.getArgument(0));
 
     assertThat(service().create(new LinkRequest("https://figma.com", "피그마", " 🎨 "), 1L).icon()).isEqualTo("🎨");
@@ -109,7 +107,6 @@ class SidebarLinkServiceTest {
   // 계정 정보는 선택값, 앞뒤 공백만 지우고 줄바꿈은 유지, 비어 있으면 없음
   @Test
   void create_accountInfo_isOptionalAndKeepsLines() {
-    when(linkRepository.findAllByOrderBySortOrderAscIdAsc()).thenReturn(List.of());
     when(linkRepository.save(any(SidebarLink.class))).thenAnswer(inv -> inv.getArgument(0));
 
     assertThat(service().create(new LinkRequest("https://ci.example.com", "젠킨스", null, "  아이디 admin\n비밀번호 1234 \n"), 1L)

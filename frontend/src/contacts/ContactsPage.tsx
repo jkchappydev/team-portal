@@ -12,12 +12,12 @@ import { contactColor } from "./contactColor";
 import { formatDate } from "../documents/format";
 import { useLastValue } from "../layout/useLastValue";
 
-// 검색어가 이름·업체·이메일·전화번호 1·2·연관 프로젝트·메모 중 하나에 들어 있으면 표시
+// 검색어가 이름·업체·이메일·전화번호 1·2·연관 프로젝트·메모·등록팀 중 하나에 들어 있으면 표시
 function matches(contact: ContactDto, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   const digits = q.replace(/\D/g, "");
-  return [contact.name, contact.company, contact.email, contact.project, contact.memo]
+  return [contact.name, contact.company, contact.email, contact.project, contact.memo, contact.registrationTeam]
     .some((value) => value?.toLowerCase().includes(q))
     || (digits.length > 0 && [contact.phone, contact.phone2].some((phone) => (phone ?? "").replace(/\D/g, "").includes(digits)));
 }
@@ -173,8 +173,10 @@ function ContactCard({ contact, onEdit, onDelete }: {
           )}
         </Stack>
       )}
-      {/* 오른쪽 아래 최종 수정일 */}
-      <Text size="xs" c="dimmed" ta="right" mt="auto" pt="sm">최종 수정일 : {formatDate(contact.updatedAt)}</Text>
+      <Group justify="space-between" wrap="nowrap" gap="xs" mt="auto" pt="sm">
+        <Text size="xs" c="dimmed" truncate title={contact.registrationTeam || undefined} style={{ minWidth: 0 }}>{contact.registrationTeam || "-"}</Text>
+        <Text size="xs" c="dimmed" ta="right" style={{ flexShrink: 0 }}>최종 수정일 : {formatDate(contact.updatedAt)}</Text>
+      </Group>
     </Paper>
   );
 }
@@ -202,7 +204,7 @@ function ContactTable({ contacts, onEdit, onDelete }: {
   onDelete: (contact: ContactDto) => void;
 }) {
   return (
-    <Table.ScrollContainer minWidth={1150} type="native">
+    <Table.ScrollContainer minWidth={1250} type="native">
       <Table highlightOnHover withRowBorders={false} verticalSpacing={6} layout="fixed" className="contact-table"
         aria-label="외부 연락처 목록">
         <Table.Thead>
@@ -214,6 +216,7 @@ function ContactTable({ contacts, onEdit, onDelete }: {
             <Table.Th w={130}>전화번호 2</Table.Th>
             <Table.Th>연관 프로젝트</Table.Th>
             <Table.Th>메모</Table.Th>
+            <Table.Th w={100}>등록팀</Table.Th>
             <Table.Th w={100}>최종 수정일</Table.Th>
             <Table.Th w={44}><VisuallyHidden>메뉴</VisuallyHidden></Table.Th>
           </Table.Tr>
@@ -233,6 +236,7 @@ function ContactTable({ contacts, onEdit, onDelete }: {
               <Table.Td><LinkCell value={contact.phone2} href={`tel:${contact.phone2}`} /></Table.Td>
               <Table.Td><Cell value={contact.project} /></Table.Td>
               <Table.Td><Cell value={contact.memo} /></Table.Td>
+              <Table.Td><Cell value={contact.registrationTeam} /></Table.Td>
               <Table.Td><Text size="sm" c="dimmed">{formatDate(contact.updatedAt)}</Text></Table.Td>
               <Table.Td className="contact-row-menu">
                 <ContactMenu contact={contact} onEdit={() => onEdit(contact)} onDelete={() => onDelete(contact)} />
@@ -287,6 +291,7 @@ function ContactCompactList({ contacts, onEdit, onDelete }: {
               {/* 연관 프로젝트와 메모는 각각 한 줄 (카드처럼 프로젝트는 보통 글자색, 메모는 흐리게) */}
               {project && <Text size="xs" truncate title={project}>{project}</Text>}
               {memo && <Text size="xs" c="dimmed" truncate title={memo}>{memo}</Text>}
+              <Text size="xs" c="dimmed">등록팀 : {contact.registrationTeam || "-"}</Text>
             </Stack>
             <ContactMenu contact={contact} onEdit={() => onEdit(contact)} onDelete={() => onDelete(contact)} />
           </Group>
@@ -361,12 +366,12 @@ export function ContactsPage() {
       {/* 넓은 화면: 검색·정렬 | 보기 전환, 좁은 화면: 검색 아래 줄에 정렬 | 보기 전환 */}
       <Group gap="lg" justify="space-between">
         {mobile && (
-          <TextInput placeholder="이름, 업체, 이메일, 전화번호, 프로젝트, 메모 검색" value={query} w="100%"
+          <TextInput placeholder="이름, 업체, 이메일, 전화번호, 프로젝트, 메모, 등록팀 검색" value={query} w="100%"
             onChange={(e) => setQuery(e.currentTarget.value)} aria-label="연락처 검색" />
         )}
         <Group gap="lg">
           {!mobile && (
-            <TextInput placeholder="이름, 업체, 이메일, 전화번호, 프로젝트, 메모 검색" value={query} w={320}
+            <TextInput placeholder="이름, 업체, 이메일, 전화번호, 프로젝트, 메모, 등록팀 검색" value={query} w={320}
               onChange={(e) => setQuery(e.currentTarget.value)} aria-label="연락처 검색" />
           )}
           <Group gap="md">

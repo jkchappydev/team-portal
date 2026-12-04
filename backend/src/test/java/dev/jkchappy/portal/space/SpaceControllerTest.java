@@ -45,6 +45,34 @@ class SpaceControllerTest {
   @MockitoBean
   private MemberService memberService;
 
+  // 화면은 한글 팀 이름을 URL 인코딩해 머리글로 보내고, 서버는 되돌린 이름으로 조회
+  @Test
+  void listSpaces_decodesEncodedTeamHeader() throws Exception {
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/spaces")
+        .with(loginAs(1L))
+        .header("X-Portal-Team", "%EC%9A%B4%EC%98%81%ED%8C%80"))
+      .andExpect(status().isOk());
+    org.mockito.Mockito.verify(spaceService).findAll(1L, "운영팀");
+  }
+
+  // 머리글이 없으면 본인 팀 기준(null)으로 조회
+  @Test
+  void listSpaces_withoutTeamHeader_passesNull() throws Exception {
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/spaces").with(loginAs(1L)))
+      .andExpect(status().isOk());
+    org.mockito.Mockito.verify(spaceService).findAll(1L, null);
+  }
+
+  // 잘못된 인코딩은 입력 오류
+  @Test
+  void listSpaces_withBrokenTeamHeader_returns400() throws Exception {
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/spaces")
+        .with(loginAs(1L))
+        .header("X-Portal-Team", "%E"))
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.error.code").value("INVALID_INPUT"));
+  }
+
   // 사이드바 "+ 새 페이지"는 이름 없이 바로 만들고 화면에서 이름을 입력
   @Test
   void createSpace_withoutName_isAccepted() throws Exception {
@@ -75,7 +103,7 @@ class SpaceControllerTest {
       .andExpect(status().isOk());
 
     org.mockito.Mockito.verify(spaceService).create(
-      org.mockito.ArgumentMatchers.argThat(r -> r.kind() == SpaceKind.PAGE), org.mockito.ArgumentMatchers.eq(1L));
+      org.mockito.ArgumentMatchers.argThat(r -> r.kind() == SpaceKind.PAGE), org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.isNull());
   }
 
   // 사이드바에서 다른 구분 칸으로 끌어 놓으면 구분과 위치를 함께 넘김

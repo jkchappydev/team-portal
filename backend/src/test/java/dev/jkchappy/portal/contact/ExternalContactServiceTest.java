@@ -11,7 +11,8 @@ import dev.jkchappy.portal.common.ErrorCode;
 import dev.jkchappy.portal.contact.ExternalContact.ContactValues;
 import dev.jkchappy.portal.contact.dto.ContactRequest;
 import dev.jkchappy.portal.contact.dto.ContactResponse;
-import java.util.List;
+import dev.jkchappy.portal.member.Member;
+import dev.jkchappy.portal.member.MemberRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,27 +26,39 @@ class ExternalContactServiceTest {
   @Mock
   private ExternalContactRepository contactRepository;
 
+  @Mock
+  private MemberRepository memberRepository;
+
   private ExternalContactService service() {
-    return new ExternalContactService(contactRepository);
+    return new ExternalContactService(contactRepository, memberRepository);
   }
 
-  private ExternalContact contact(long id, int sortOrder) {
-    ExternalContact contact = ExternalContact.create(
-      new ContactValues("담당자" + id, null, null, null, null, null, null, null), sortOrder, 1L);
-    ReflectionTestUtils.setField(contact, "id", id);
-    return contact;
+  @Test
+  void create_withoutTeam_keepsRegistrationTeamNull() {
+    when(memberRepository.findById(1L)).thenReturn(Optional.of(Member.create("등록자")));
+    when(contactRepository.save(any(ExternalContact.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    ContactResponse created = service().create(new ContactRequest("홍길동", null, null, null, null, null, null, null), 1L);
+
+    assertThat(created.registrationTeam()).isNull();
   }
 
   // 앞뒤 공백 제거, 빈 값은 null, 전화번호 하이픈 정리, 연관 프로젝트는 글 그대로 저장, 맨 아래에 놓임
   @Test
   void create_normalizesValuesAndGoesLast() {
-    when(contactRepository.findAllByOrderBySortOrderAscIdAsc()).thenReturn(List.of(contact(1L, 0), contact(2L, 3)));
+    when(contactRepository.findNextSortOrder()).thenReturn(4);
+    Member creator = Member.create("등록자");
+    creator.changeTeam("개발팀");
+    when(memberRepository.findById(5L)).thenReturn(Optional.of(creator));
     when(contactRepository.save(any(ExternalContact.class))).thenAnswer(inv -> inv.getArgument(0));
 
     ContactResponse created = service().create(new ContactRequest(" 홍길동 ", " 가나출판 ", " ", "01012345678", " ",
       " 교과서 개발, 전자책 ", " ", " "), 5L);
 
     assertThat(created.name()).isEqualTo("홍길동");
+    assertThat(created.registrationTeam()).isEqualTo("개발팀");
+    creator.changeTeam("운영팀");
+    assertThat(created.registrationTeam()).isEqualTo("개발팀");
     assertThat(created.company()).isEqualTo("가나출판");
     assertThat(created.email()).isNull();
     assertThat(created.phone()).isEqualTo("010-1234-5678");
@@ -72,7 +85,7 @@ class ExternalContactServiceTest {
   @Test
   void update_replacesValues() {
     ExternalContact existing = ExternalContact.create(
-      new ContactValues("홍길동", null, null, null, null, "예전 프로젝트", null, null), 0, 1L);
+      new ContactValues("홍길동", null, null, null, null, "예전 프로젝트", null, null), 0, 1L, "개발팀");
     ReflectionTestUtils.setField(existing, "id", 7L);
     ReflectionTestUtils.setField(existing, "updatedAt", java.time.Instant.parse("2026-01-01T00:00:00Z"));
     when(contactRepository.findById(7L)).thenReturn(Optional.of(existing));
@@ -82,6 +95,7 @@ class ExternalContactServiceTest {
         "새 프로젝트", " 오전에만 통화 가능 ", "#1971c2"));
 
     assertThat(updated.project()).isEqualTo("새 프로젝트");
+    assertThat(updated.registrationTeam()).isEqualTo("개발팀");
     assertThat(updated.email()).isEqualTo("hong@example.com");
     assertThat(updated.phone()).isEqualTo("02-123-4567");
     assertThat(updated.phone2()).isEqualTo("031-123-4567");

@@ -13,8 +13,8 @@ vi.mock("../api/contacts", () => ({
   deleteContact: vi.fn(),
 }));
 
-const hong = { id: 1, name: "홍길동", company: "가나출판", email: "hong@example.com", phone: "010-1234-5678", phone2: "02-555-1234", project: "교과서 개발, 전자책", memo: "오전에만 통화 가능", color: "#2f9e44", updatedAt: "2026-11-17T03:00:00Z" };
-const kim = { id: 2, name: "김철수", company: "다라인쇄", email: null, phone: null, phone2: null, project: null, memo: null, color: null, updatedAt: "2026-10-02T03:00:00Z" };
+const hong = { id: 1, name: "홍길동", company: "가나출판", email: "hong@example.com", phone: "010-1234-5678", phone2: "02-555-1234", project: "교과서 개발, 전자책", memo: "오전에만 통화 가능", color: "#2f9e44", updatedAt: "2026-11-17T03:00:00Z", registrationTeam: "개발팀" };
+const kim = { id: 2, name: "김철수", company: "다라인쇄", email: null, phone: null, phone2: null, project: null, memo: null, color: null, updatedAt: "2026-10-02T03:00:00Z", registrationTeam: null };
 
 describe("ContactsPage", () => {
   beforeAll(() => {
@@ -52,6 +52,8 @@ describe("ContactsPage", () => {
     // 카드마다 최종 수정일
     expect(screen.getByText("최종 수정일 : 2026-11-17")).toBeTruthy();
     expect(screen.getByText("최종 수정일 : 2026-10-02")).toBeTruthy();
+    expect(screen.getByText("개발팀", { exact: true })).toBeTruthy();
+    expect(screen.queryByText("등록팀 : 개발팀")).toBeNull();
   });
 
   it("한 줄 보기로 바꾸면 카드 내용 전부를 연락처마다 한 줄에 보이고, 고른 보기를 기억한다", async () => {
@@ -67,7 +69,9 @@ describe("ContactsPage", () => {
     expect(rows.map((row) => row.querySelectorAll("td")[0].textContent)).toEqual(["김김철수", "홍홍길동"]);
     // 카드 내용 전부를 입력 창 순서대로 한 줄에 (이름·업체·이메일·전화번호 1·2·연관 프로젝트·메모·최종 수정일)
     const cells = Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent);
-    expect(cells.slice(1, 8)).toEqual(["가나출판", "hong@example.com", "010-1234-5678", "02-555-1234", "교과서 개발, 전자책", "오전에만 통화 가능", "2026-11-17"]);
+    expect(cells.slice(1, 9)).toEqual(["가나출판", "hong@example.com", "010-1234-5678", "02-555-1234", "교과서 개발, 전자책", "오전에만 통화 가능", "개발팀", "2026-11-17"]);
+    expect(screen.getByRole("columnheader", { name: "등록팀" })).toBeTruthy();
+    expect(rows[0].querySelectorAll("td")[7].textContent).toBe("-");
     const links = Array.from(rows[1].querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(links).toEqual(["mailto:hong@example.com", "tel:010-1234-5678", "tel:02-555-1234"]);
     // 빈 값은 -
@@ -88,9 +92,12 @@ describe("ContactsPage", () => {
     expect(await screen.findByDisplayValue("가나출판")).toBeTruthy();
   });
 
-  it("검색하면 업체·프로젝트·전화번호 숫자로 거른다", async () => {
+  it("검색하면 업체·프로젝트·전화번호 숫자·등록팀으로 거른다", async () => {
     renderPage();
     await screen.findByText("홍길동");
+    fireEvent.change(screen.getByLabelText("연락처 검색"), { target: { value: "개발팀" } });
+    expect(screen.getByText("홍길동")).toBeTruthy();
+    expect(screen.queryByText("김철수")).toBeNull();
     fireEvent.change(screen.getByLabelText("연락처 검색"), { target: { value: "교과서" } });
     expect(screen.queryByText("김철수")).toBeNull();
     fireEvent.change(screen.getByLabelText("연락처 검색"), { target: { value: "01012345678" } });
@@ -103,6 +110,45 @@ describe("ContactsPage", () => {
     expect(screen.queryByText("김철수")).toBeNull();
     fireEvent.change(screen.getByLabelText("연락처 검색"), { target: { value: "없는 업체" } });
     expect(screen.getByText("검색 결과가 없습니다.")).toBeTruthy();
+  });
+
+  it.each([false, true])("한글 조합 중 Tab은 브라우저 기본 이동을 유지한다 (역방향: %s)", async (shiftKey) => {
+    renderPage();
+    await screen.findByText("홍길동");
+    fireEvent.click(screen.getByRole("button", { name: "+ 연락처 추가" }));
+    const company = await screen.findByLabelText("업체");
+    company.focus();
+    fireEvent.compositionStart(company);
+    fireEvent.change(company, { target: { value: "가나출판" } });
+    const documentKeyDown = vi.fn();
+    document.addEventListener("keydown", documentKeyDown);
+    try {
+      expect(fireEvent.keyDown(company, { key: "Tab", shiftKey })).toBe(true);
+      expect(documentKeyDown).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(company);
+      expect((screen.getByLabelText("이메일") as HTMLInputElement).value).toBe("");
+      fireEvent.compositionEnd(company, { data: "판" });
+      fireEvent.keyDown(company, { key: "Tab", shiftKey });
+      expect(documentKeyDown).toHaveBeenCalledOnce();
+    } finally {
+      document.removeEventListener("keydown", documentKeyDown);
+    }
+  });
+
+  it.each([{ isComposing: true }, { keyCode: 229 }])("입력기의 조합 플래그로도 Tab 강제 이동을 막는다 (%j)", async (composition) => {
+    renderPage();
+    await screen.findByText("홍길동");
+    fireEvent.click(screen.getByRole("button", { name: "+ 연락처 추가" }));
+    const company = await screen.findByLabelText("업체");
+    company.focus();
+    const documentKeyDown = vi.fn();
+    document.addEventListener("keydown", documentKeyDown);
+    try {
+      expect(fireEvent.keyDown(company, { key: "Tab", ...composition })).toBe(true);
+      expect(documentKeyDown).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener("keydown", documentKeyDown);
+    }
   });
 
   it("연락처를 추가하면 빈 항목은 null, 연관 프로젝트는 입력한 글 그대로 보낸다", async () => {
@@ -202,6 +248,8 @@ describe("ContactsPage", () => {
       // 넓은 표는 없고 짧은 목록만
       await waitFor(() => expect(screen.getByRole("list", { name: "외부 연락처 목록" })).toBeTruthy());
       expect(screen.queryByRole("table", { name: "외부 연락처 목록" })).toBeNull();
+      expect(screen.getByText("등록팀 : 개발팀")).toBeTruthy();
+      expect(screen.getByText("등록팀 : -")).toBeTruthy();
       expect(screen.getByText("010-1234-5678").closest("a")!.getAttribute("href")).toBe("tel:010-1234-5678");
       expect(screen.getByText("02-555-1234").closest("a")!.getAttribute("href")).toBe("tel:02-555-1234");
       expect(screen.getByText("hong@example.com").closest("a")!.getAttribute("href")).toBe("mailto:hong@example.com");

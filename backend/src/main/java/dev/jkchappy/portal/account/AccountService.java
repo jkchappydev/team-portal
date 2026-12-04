@@ -108,7 +108,8 @@ public class AccountService {
       member == null ? null : member.getProfileColor(),
       member == null ? null : ProfileResponse.imageUrl(member),
       member != null && member.isActive() && member.isDeveloper(),
-      member == null ? null : member.getJobRank());
+      member == null ? null : member.getJobRank(), member == null ? null : member.getTeam(),
+      member == null ? null : member.getDepartment());
   }
 
   @Transactional(readOnly = true)

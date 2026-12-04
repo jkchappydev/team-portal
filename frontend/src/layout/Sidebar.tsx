@@ -15,6 +15,8 @@ import { SpaceList } from "./SpaceList";
 import { LinkList } from "./LinkList";
 import { markNewItem } from "./reorderAnimation";
 import { useLastValue } from "./useLastValue";
+import { useCurrentUser } from "../user/currentUser";
+import { useActiveTeam } from "../useActiveTeam";
 
 interface Props {
   user: MemberDto | null;
@@ -23,7 +25,9 @@ interface Props {
 export function Sidebar({ user }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces, enabled: user !== null });
+  const { me } = useCurrentUser();
+  const activeTeam = useActiveTeam();
+  const { data: spaces = [] } = useQuery({ queryKey: ["spaces", activeTeam, me?.team], queryFn: listSpaces, enabled: user !== null });
   // 프로젝트·페이지 중 고르는 창을 연 칸 (내부/외부 프로젝트, 이름은 만든 뒤 열린 화면의 제목 칸에서 입력)
   const [creatingIn, setCreatingIn] = useState<SpaceSection | null>(null);
   // 창이 닫히는 동안에도 제목의 칸 이름을 유지
@@ -64,7 +68,7 @@ export function Sidebar({ user }: Props) {
           </Stack>
           {/* 팀이 함께 쓰는 메뉴 머리글 (페이지·링크 머리글과 같은 모양, 추가 버튼 없음) */}
           <Group justify="space-between" mt="sm" mih={22}>
-            <Text size="xs" c="dimmed">부서 스페이스</Text>
+            <Text size="xs" c="dimmed">공통</Text>
           </Group>
           <Stack gap={0}>
             <SidebarMenuLink to="/main" label="메인" icon={<HomeIcon />} />

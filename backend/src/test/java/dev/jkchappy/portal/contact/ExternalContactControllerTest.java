@@ -89,10 +89,11 @@ class ExternalContactControllerTest {
   void list_includesUpdatedAt() throws Exception {
     org.mockito.Mockito.when(contactService.findAll()).thenReturn(java.util.List.of(
       new dev.jkchappy.portal.contact.dto.ContactResponse(1L, "홍길동", "가나출판", null, null, null, null, null, null,
-        java.time.Instant.parse("2026-11-17T05:30:00Z"))));
+        java.time.Instant.parse("2026-11-17T05:30:00Z"), "개발팀")));
 
     mockMvc.perform(get("/api/contacts").with(loginAs(1L)))
       .andExpect(status().isOk())
-      .andExpect(jsonPath("$.data[0].updatedAt").value("2026-11-17T05:30:00Z"));
+      .andExpect(jsonPath("$.data[0].updatedAt").value("2026-11-17T05:30:00Z"))
+      .andExpect(jsonPath("$.data[0].registrationTeam").value("개발팀"));
   }
 }

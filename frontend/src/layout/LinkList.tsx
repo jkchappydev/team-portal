@@ -13,6 +13,7 @@ import { isNewItem, useReorderAnimation } from "./reorderAnimation";
 import { useLastValue } from "./useLastValue";
 import { LinkIcon } from "./SidebarIcons";
 import { SidebarAddButton } from "./SidebarAddButton";
+import { useActiveTeam } from "../useActiveTeam";
 
 const DRAG_TYPE = "application/x-portal-link";
 
@@ -31,7 +32,8 @@ export function LinkList() {
   const shownDialog = useLastValue(dialog);
   // 계정 정보가 있는 링크를 눌렀을 때 뜨는 팝업
   const [infoLink, setInfoLink] = useState<LinkDto | null>(null);
-  const { data: links = [] } = useQuery({ queryKey: LINKS_KEY, queryFn: listLinks });
+  const activeTeam = useActiveTeam();
+  const { data: links = [] } = useQuery({ queryKey: [...LINKS_KEY, activeTeam], queryFn: listLinks });
   const listRef = useRef<HTMLDivElement>(null);
   // 끌고 있는 링크와 가로선을 그을 줄 사이 위치 (0 = 맨 앞, links.length = 맨 뒤)
   const [draggingId, setDraggingId] = useState<number | null>(null);

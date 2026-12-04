@@ -6,6 +6,7 @@ import dev.jkchappy.portal.contact.ExternalContact.ContactValues;
 import dev.jkchappy.portal.contact.dto.ContactRequest;
 import dev.jkchappy.portal.contact.dto.ContactResponse;
 import dev.jkchappy.portal.member.MemberService;
+import dev.jkchappy.portal.member.MemberRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ExternalContactService {
 
   private final ExternalContactRepository contactRepository;
+  private final MemberRepository memberRepository;
 
   @Transactional(readOnly = true)
   public List<ContactResponse> findAll() {
@@ -26,9 +28,10 @@ public class ExternalContactService {
   @Transactional
   public ContactResponse create(ContactRequest request, Long userId) {
     ContactValues values = normalize(request);
-    int sortOrder = contactRepository.findAllByOrderBySortOrderAscIdAsc().stream()
-      .mapToInt(ExternalContact::getSortOrder).max().orElse(-1) + 1;
-    return ContactResponse.from(contactRepository.save(ExternalContact.create(values, sortOrder, userId)));
+    String registrationTeam = memberRepository.findById(userId)
+      .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND)).getTeam();
+    int sortOrder = contactRepository.findNextSortOrder();
+    return ContactResponse.from(contactRepository.save(ExternalContact.create(values, sortOrder, userId, registrationTeam)));
   }
 
   @Transactional

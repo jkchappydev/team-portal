@@ -22,4 +22,13 @@ public interface SpaceRepository extends JpaRepository<Space, Long> {
   List<Space> findByDeletedAtIsNullOrderBySortOrderAscNameAscIdAsc();
 
   List<Space> findByDeletedAtIsNotNullOrderByDeletedAtDesc();
+
+  // 사이드바에 보이는 공간: 삭제되지 않은 공통(팀 없음)과 그 팀의 공간 (팀이 없으면 공통만)
+  @Query("select s from Space s where s.deletedAt is null and (s.team is null or s.team = :team) "
+    + "order by s.sortOrder asc, s.name asc, s.id asc")
+  List<Space> findVisible(@Param("team") String team);
+
+  // 새 공간을 맨 아래에 두기 위한 지금 가장 큰 순서 (없으면 -1)
+  @Query("select coalesce(max(s.sortOrder), -1) from Space s where s.deletedAt is null")
+  int findMaxLiveSortOrder();
 }

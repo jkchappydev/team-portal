@@ -6,6 +6,7 @@ export interface ContactDto {
   name: string;
   // 비어 있으면 null
   company: string | null;
+  registrationTeam: string | null;
   email: string | null;
   // 전화번호 1
   phone: string | null;
@@ -48,4 +49,3 @@ export function updateContact(id: number, body: ContactRequest): Promise<Contact
 export function deleteContact(id: number): Promise<void> {
   return apiFetch<void>(`/api/contacts/${id}`, { method: "DELETE" });
 }
-

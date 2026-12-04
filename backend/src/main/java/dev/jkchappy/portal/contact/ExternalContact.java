@@ -56,16 +56,20 @@ public class ExternalContact {
   @Column(name = "created_by", nullable = false, updatable = false)
   private Long createdBy;
 
+  @Column(name = "registration_team", length = 50, updatable = false)
+  private String registrationTeam;
+
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;
 
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt;
 
-  public static ExternalContact create(ContactValues values, int sortOrder, Long createdBy) {
+  public static ExternalContact create(ContactValues values, int sortOrder, Long createdBy, String registrationTeam) {
     ExternalContact contact = new ExternalContact();
     contact.sortOrder = sortOrder;
     contact.createdBy = createdBy;
+    contact.registrationTeam = registrationTeam;
     contact.createdAt = Instant.now();
     contact.updatedAt = contact.createdAt;
     contact.apply(values);

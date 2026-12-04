@@ -4,37 +4,48 @@ import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
 import dev.jkchappy.portal.link.dto.LinkRequest;
 import dev.jkchappy.portal.link.dto.LinkResponse;
+import dev.jkchappy.portal.member.MemberRepository;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
-@RequiredArgsConstructor
 public class SidebarLinkService {
 
   private final SidebarLinkRepository linkRepository;
+  private final MemberRepository memberRepository;
+
+  public SidebarLinkService(SidebarLinkRepository linkRepository) { this(linkRepository, null); }
+  @Autowired
+  public SidebarLinkService(SidebarLinkRepository linkRepository, MemberRepository memberRepository) {
+    this.linkRepository = linkRepository;
+    this.memberRepository = memberRepository;
+  }
 
   @Transactional(readOnly = true)
-  public List<LinkResponse> findAll() {
-    return linkRepository.findAllByOrderBySortOrderAscIdAsc().stream().map(LinkResponse::from).toList();
+  public List<LinkResponse> findAll(Long userId, String requestedTeam) {
+    String team = visibleTeam(userId, requestedTeam);
+    return linkRepository.findVisible(team).stream().map(LinkResponse::from).toList();
   }
 
   // 새 링크는 목록 맨 아래
   @Transactional
-  public LinkResponse create(LinkRequest request, Long userId) {
+  public LinkResponse create(LinkRequest request, Long userId, String requestedTeam) {
     URI uri = normalize(request.url());
     String title = request.title().trim();
     String icon = normalizeIcon(request.icon());
-    int sortOrder = linkRepository.findAllByOrderBySortOrderAscIdAsc().stream()
-      .mapToInt(SidebarLink::getSortOrder).max().orElse(-1) + 1;
+    String team = visibleTeam(userId, requestedTeam);
+    int sortOrder = (team == null ? linkRepository.findMaxCommonSortOrder() : linkRepository.findMaxTeamSortOrder(team)) + 1;
     return LinkResponse.from(linkRepository.save(
-      SidebarLink.create(title, uri.toString(), icon, normalizeAccountInfo(request.accountInfo()), sortOrder, userId)));
+      SidebarLink.create(title, uri.toString(), icon, normalizeAccountInfo(request.accountInfo()), sortOrder, userId, team)));
   }
+
+  public LinkResponse create(LinkRequest request, Long userId) { return create(request, userId, null); }
 
   // 계정 정보는 선택값, 앞뒤 공백만 지우고 비어 있으면 없음 (줄바꿈은 유지)
   static String normalizeAccountInfo(String raw) {
@@ -101,5 +112,18 @@ public class SidebarLinkService {
 
   private SidebarLink getLink(Long id) {
     return linkRepository.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+  }
+
+  private String visibleTeam(Long userId, String requestedTeam) {
+    if (memberRepository == null || userId == null) return null;
+    var member = memberRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    if (member.isAdmin() || member.isDeveloper()) {
+      if (requestedTeam == null || requestedTeam.isBlank()) return member.getTeam();
+      if (!memberRepository.existsByActiveTrueAndTeam(requestedTeam)) {
+        throw new BusinessException(ErrorCode.INVALID_INPUT, "등록된 팀만 선택할 수 있습니다.");
+      }
+      return requestedTeam;
+    }
+    return member.getTeam();
   }
 }

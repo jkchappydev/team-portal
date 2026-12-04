@@ -43,6 +43,9 @@ public class SidebarLink {
   @Column(name = "created_by", nullable = false, updatable = false)
   private Long createdBy;
 
+  @Column(length = 50)
+  private String team;
+
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;
 
@@ -51,6 +54,10 @@ public class SidebarLink {
 
   public static SidebarLink create(String title, String url, String icon, String accountInfo, int sortOrder,
     Long createdBy) {
+    return create(title, url, icon, accountInfo, sortOrder, createdBy, null);
+  }
+  public static SidebarLink create(String title, String url, String icon, String accountInfo, int sortOrder,
+    Long createdBy, String team) {
     SidebarLink link = new SidebarLink();
     link.title = title;
     link.url = url;
@@ -58,6 +65,7 @@ public class SidebarLink {
     link.accountInfo = accountInfo;
     link.sortOrder = sortOrder;
     link.createdBy = createdBy;
+    link.team = team;
     link.createdAt = Instant.now();
     link.updatedAt = link.createdAt;
     return link;

@@ -19,6 +19,9 @@ export class ApiError extends Error {
 // ApiResponse를 풀어 data 반환
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
+  const activeTeam = typeof localStorage !== "undefined" ? localStorage.getItem("portal.activeTeam") : null;
+  // 머리글 값에는 한글을 넣을 수 없어(넣으면 요청이 바로 실패) URL 인코딩으로 보내고 서버에서 되돌림
+  if (activeTeam) headers.set("X-Portal-Team", encodeURIComponent(activeTeam));
   if (!["GET", "HEAD"].includes((init.method ?? "GET").toUpperCase())) {
     const token = document.cookie.split("; ").find((part) => part.startsWith("XSRF-TOKEN="))?.slice(11);
     if (token) headers.set("X-XSRF-TOKEN", decodeURIComponent(token));

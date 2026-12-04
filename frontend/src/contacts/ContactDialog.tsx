@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, Avatar, Button, CheckIcon, ColorSwatch, Group, Modal, SimpleGrid, Stack, Text, TextInput, Textarea } from "@mantine/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../api/client";
@@ -19,6 +19,7 @@ export function ContactDialog({ opened, editing, onClose }: { opened: boolean; e
 }
 
 function ContactForm({ editing, onClose }: { editing: ContactDto | null; onClose: () => void }) {
+  const composingTarget = useRef<EventTarget | null>(null);
   const queryClient = useQueryClient();
   const [name, setName] = useState(editing?.name ?? "");
   const [company, setCompany] = useState(editing?.company ?? "");
@@ -52,7 +53,16 @@ function ContactForm({ editing, onClose }: { editing: ContactDto | null; onClose
   });
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) save.mutate(); }}>
+    <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) save.mutate(); }}
+      onCompositionStartCapture={(e) => { composingTarget.current = e.target; }}
+      onCompositionEndCapture={() => { composingTarget.current = null; }}
+      onBlurCapture={() => { composingTarget.current = null; }}
+      onKeyDownCapture={(e) => {
+        if (e.key === "Tab" && (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || composingTarget.current === e.target)) {
+          // 한글 조합 중에는 모달의 강제 포커스 이동 대신 브라우저 기본 확정·이동 사용
+          e.stopPropagation();
+        }
+      }}>
       <Stack>
         <TextInput label="이름" required data-autofocus value={name} maxLength={50}
           onChange={(e) => setName(e.currentTarget.value)} />

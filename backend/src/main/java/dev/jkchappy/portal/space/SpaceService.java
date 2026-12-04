@@ -7,26 +7,38 @@ import dev.jkchappy.portal.document.DocumentRepository;
 import dev.jkchappy.portal.space.dto.SpaceCreateRequest;
 import dev.jkchappy.portal.space.dto.SpaceRequest;
 import dev.jkchappy.portal.space.dto.SpaceResponse;
+import dev.jkchappy.portal.member.MemberRepository;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
-@RequiredArgsConstructor
 public class SpaceService {
 
   private final SpaceRepository spaceRepository;
   private final DocumentRepository documentRepository;
+  private final MemberRepository memberRepository;
+
+  public SpaceService(SpaceRepository spaceRepository, DocumentRepository documentRepository) {
+    this(spaceRepository, documentRepository, null);
+  }
+  @Autowired
+  public SpaceService(SpaceRepository spaceRepository, DocumentRepository documentRepository, MemberRepository memberRepository) {
+    this.spaceRepository = spaceRepository;
+    this.documentRepository = documentRepository;
+    this.memberRepository = memberRepository;
+  }
 
   // 삭제되지 않은 공간을 문서 수와 함께 조회
   @Transactional(readOnly = true)
-  public List<SpaceResponse> findAll() {
-    List<Space> spaces = spaceRepository.findByDeletedAtIsNullOrderBySortOrderAscNameAscIdAsc();
+  public List<SpaceResponse> findAll(Long userId, String requestedTeam) {
+    String team = visibleTeam(userId, requestedTeam);
+    List<Space> spaces = spaceRepository.findVisible(team);
     if (spaces.isEmpty()) {
       return List.of();
     }
@@ -43,20 +55,24 @@ public class SpaceService {
       .toList();
   }
 
+  public List<SpaceResponse> findAll() { return findAll(null, null); }
+
   // 프로젝트와 같은 이름의 본문 페이지를 함께 생성 (이름이 없으면 하위 페이지처럼 "제목 없음")
   @Transactional
-  public SpaceResponse create(SpaceCreateRequest request, Long userId) {
+  public SpaceResponse create(SpaceCreateRequest request, Long userId, String requestedTeam) {
     String name = request.name() == null || request.name().isBlank()
       ? Document.DEFAULT_TITLE : request.name().trim();
-    Space space = Space.create(name, request.description(), request.kind(), request.section(), userId);
+    String team = visibleTeam(userId, requestedTeam);
+    Space space = Space.create(name, request.description(), request.kind(), request.section(), userId, team);
     // 새 최상위 페이지는 사이드바 맨 아래
-    space.changeSortOrder(spaceRepository.findByDeletedAtIsNullOrderBySortOrderAscNameAscIdAsc().stream()
-      .mapToInt(Space::getSortOrder).max().orElse(-1) + 1);
+    space.changeSortOrder(spaceRepository.findMaxLiveSortOrder() + 1);
     Space saved = spaceRepository.save(space);
     Document home = documentRepository.save(Document.create(saved.getId(), name, userId));
     saved.assignHomeDocument(home.getId());
     return SpaceResponse.from(saved, 0, home);
   }
+
+  public SpaceResponse create(SpaceCreateRequest request, Long userId) { return create(request, userId, null); }
 
   // 사이드바에서 끌어 옮긴 최상위 항목을 section 목록의 index 위치에 끼워 넣음 (section이 없으면 지금 구분 안에서)
   // 순서는 내부 → 외부 순으로 이어 0부터 다시 번호를 매김
@@ -79,6 +95,19 @@ public class SpaceService {
     for (int i = 0; i < ordered.size(); i++) {
       ordered.get(i).changeSortOrder(i);
     }
+  }
+
+  private String visibleTeam(Long userId, String requestedTeam) {
+    if (memberRepository == null || userId == null) return null;
+    var member = memberRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    if (member.isAdmin() || member.isDeveloper()) {
+      if (requestedTeam == null || requestedTeam.isBlank()) return member.getTeam();
+      if (!memberRepository.existsByActiveTrueAndTeam(requestedTeam)) {
+        throw new BusinessException(ErrorCode.INVALID_INPUT, "등록된 팀만 선택할 수 있습니다.");
+      }
+      return requestedTeam;
+    }
+    return member.getTeam();
   }
 
   // 이름 변경 시 본문 페이지 제목도 같이 맞춤

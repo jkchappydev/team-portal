@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import dev.jkchappy.portal.common.TeamHeader;
+import org.springframework.web.bind.annotation.RequestHeader;
 
 // 사이드바 링크 (팀원 모두가 같은 목록을 보고 추가·수정)
 @RestController
@@ -27,13 +29,14 @@ public class SidebarLinkController {
   private final SidebarLinkService linkService;
 
   @GetMapping
-  public ApiResponse<List<LinkResponse>> list(@CurrentUser Long userId) {
-    return ApiResponse.ok(linkService.findAll());
+  public ApiResponse<List<LinkResponse>> list(@CurrentUser Long userId, @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    return ApiResponse.ok(linkService.findAll(userId, TeamHeader.decode(team)));
   }
 
   @PostMapping
-  public ApiResponse<LinkResponse> create(@Valid @RequestBody LinkRequest request, @CurrentUser Long userId) {
-    return ApiResponse.ok(linkService.create(request, userId));
+  public ApiResponse<LinkResponse> create(@Valid @RequestBody LinkRequest request, @CurrentUser Long userId,
+    @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    return ApiResponse.ok(linkService.create(request, userId, TeamHeader.decode(team)));
   }
 
   // 링크 수정 (제목·주소·아이콘·계정 정보)

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActionIcon, Box, Group, Kbd, Menu, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { useHotkeys } from "@mantine/hooks";
 import { Link as RouterLink } from "react-router-dom";
@@ -8,6 +8,8 @@ import { SearchDialog } from "../documents/SearchDialog";
 import { RankBadge } from "../members/RankBadge";
 import { DocumentUpdatesBell } from "../notifications/DocumentUpdatesBell";
 import { ProfileSettingsModal } from "../user/ProfileSettingsModal";
+import { listMembers } from "../api/members";
+import { readActiveTeam, writeActiveTeam } from "../teamScope";
 
 interface Props {
   user: MemberDto | null;
@@ -28,6 +30,25 @@ const SEARCH_ICON = (
 export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
   const [searching, setSearching] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activeTeam, setActiveTeam] = useState<string | null>(readActiveTeam());
+  const canSwitchTeam = !!user?.admin || !!user?.developer;
+  const portalName = process.env.NEXT_PUBLIC_PORTAL_NAME || "개발팀";
+  const departmentName = user?.department || portalName;
+  const teamDisplayName = user?.team ? `${activeTeam || user.team}(${departmentName})` : departmentName;
+  const [members, setMembers] = useState<Awaited<ReturnType<typeof listMembers>>>([]);
+  useEffect(() => {
+    if (!canSwitchTeam) return;
+    void listMembers(false).then(setMembers).catch(() => setMembers([]));
+  }, [canSwitchTeam]);
+  const teams = [...new Set(members.map((member) => member.team).filter((team): team is string => !!team))].sort((a, b) => a.localeCompare(b, "ko"));
+  useEffect(() => {
+    const sync = () => setActiveTeam(readActiveTeam());
+    window.addEventListener("portal:team-changed", sync);
+    return () => window.removeEventListener("portal:team-changed", sync);
+  }, []);
+  useEffect(() => {
+    if (!canSwitchTeam && activeTeam) writeActiveTeam(null);
+  }, [canSwitchTeam, activeTeam]);
   // 노션처럼 어디서든 Ctrl/Cmd+K로 검색 창 열기
   useHotkeys([["mod+K", () => setSearching(true)]], []);
 
@@ -44,12 +65,26 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
         </ActionIcon>
       </Tooltip>
       {/* 포털 이름(.env.local의 NEXT_PUBLIC_PORTAL_NAME으로 그 컴퓨터에서만 바꿀 수 있음)을 누르면 메인으로 (넓은 화면은 접기 버튼과 합쳐 사이드바 폭에 맞춰 검색창이 본문 위에서 시작) */}
-      <Box w={mobile ? undefined : 190} style={{ flex: mobile ? 1 : "none", minWidth: 0 }}>
+      <Box style={{ flex: mobile ? 1 : "none", minWidth: 0 }}>
         <Text fw={700} size={mobile ? "md" : "lg"} truncate component={RouterLink} to="/"
           style={{ display: "block", color: "inherit", textDecoration: "none" }}>
-          {process.env.NEXT_PUBLIC_PORTAL_NAME || "개발팀"}
+          {teamDisplayName}
         </Text>
       </Box>
+      {canSwitchTeam && (
+        <Menu position="bottom-start" withinPortal>
+          <Menu.Target>
+            <UnstyledButton aria-label={`팀 공간 선택 (${activeTeam || user?.team || "팀 선택"})`} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, color: "var(--mantine-color-dimmed)" }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </UnstyledButton>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {teams.map((team) => <Menu.Item key={team} onClick={() => writeActiveTeam(team)}>{team}</Menu.Item>)}
+          </Menu.Dropdown>
+        </Menu>
+      )}
       {!mobile && (
         <Group justify="center" style={{ flex: 1, minWidth: 0 }}>
           <UnstyledButton className="top-search" aria-label="검색" onClick={() => setSearching(true)}>

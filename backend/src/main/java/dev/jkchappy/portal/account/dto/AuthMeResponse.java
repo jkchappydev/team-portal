@@ -10,4 +10,4 @@ import dev.jkchappy.portal.member.JobRank;
 // jobRank: 직책 (사이드바 이름 옆에 표시, 아직 입력 전이면 null)
 public record AuthMeResponse(String email, AccountStatus status, Long memberId, String memberName, boolean admin,
   boolean active, boolean profileComplete, String profileColor, String profileImageUrl, boolean developer,
-  JobRank jobRank) {}
+  JobRank jobRank, String team, String department) {}

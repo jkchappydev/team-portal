@@ -17,6 +17,8 @@ export interface AuthMe {
   developer?: boolean;
   // 직책 (사이드바 이름 옆에 표시, 아직 입력 전이면 null)
   jobRank?: JobRank | null;
+  team?: string | null;
+  department?: string | null;
 }
 export const getMe = () => apiFetch<AuthMe>("/api/auth/me");
 export async function logout() {

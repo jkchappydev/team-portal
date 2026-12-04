@@ -72,6 +72,9 @@ public class Space {
   @Column(nullable = false, length = 10)
   private SpaceSection section = SpaceSection.INTERNAL;
 
+  @Column(length = 50)
+  private String team;
+
   public void changeSection(SpaceSection section) {
     this.section = section;
   }
@@ -89,12 +92,16 @@ public class Space {
   }
 
   public static Space create(String name, String description, SpaceKind kind, SpaceSection section, Long createdBy) {
+    return create(name, description, kind, section, createdBy, null);
+  }
+  public static Space create(String name, String description, SpaceKind kind, SpaceSection section, Long createdBy, String team) {
     Space space = new Space();
     space.kind = kind == null ? SpaceKind.PROJECT : kind;
     space.section = section == null ? SpaceSection.INTERNAL : section;
     space.name = name;
     space.description = description;
     space.createdBy = createdBy;
+    space.team = team;
     space.createdAt = Instant.now();
     space.updatedAt = space.createdAt;
     return space;
