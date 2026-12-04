@@ -8,6 +8,7 @@ import dev.jkchappy.portal.space.dto.SpaceCreateRequest;
 import dev.jkchappy.portal.space.dto.SpaceRequest;
 import dev.jkchappy.portal.space.dto.SpaceResponse;
 import dev.jkchappy.portal.member.MemberRepository;
+import dev.jkchappy.portal.member.TeamService;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,21 +24,26 @@ public class SpaceService {
   private final SpaceRepository spaceRepository;
   private final DocumentRepository documentRepository;
   private final MemberRepository memberRepository;
+  private final TeamService teamService;
 
   public SpaceService(SpaceRepository spaceRepository, DocumentRepository documentRepository) {
-    this(spaceRepository, documentRepository, null);
+    this(spaceRepository, documentRepository, null, null);
   }
   @Autowired
-  public SpaceService(SpaceRepository spaceRepository, DocumentRepository documentRepository, MemberRepository memberRepository) {
+  public SpaceService(SpaceRepository spaceRepository, DocumentRepository documentRepository, MemberRepository memberRepository,
+    TeamService teamService) {
     this.spaceRepository = spaceRepository;
     this.documentRepository = documentRepository;
     this.memberRepository = memberRepository;
+    this.teamService = teamService;
   }
 
   // 삭제되지 않은 공간을 문서 수와 함께 조회
   @Transactional(readOnly = true)
   public List<SpaceResponse> findAll(Long userId, String requestedTeam) {
     String team = visibleTeam(userId, requestedTeam);
+    // 팀이 정해지지 않은 사람에게는 보이는 프로젝트가 없음
+    if (memberRepository != null && team == null) return List.of();
     List<Space> spaces = spaceRepository.findVisible(team);
     if (spaces.isEmpty()) {
       return List.of();
@@ -63,6 +69,7 @@ public class SpaceService {
     String name = request.name() == null || request.name().isBlank()
       ? Document.DEFAULT_TITLE : request.name().trim();
     String team = visibleTeam(userId, requestedTeam);
+    requireTeam(team);
     Space space = Space.create(name, request.description(), request.kind(), request.section(), userId, team);
     // 새 최상위 페이지는 사이드바 맨 아래
     space.changeSortOrder(spaceRepository.findMaxLiveSortOrder() + 1);
@@ -97,12 +104,19 @@ public class SpaceService {
     }
   }
 
+  // 프로젝트는 팀 소속으로만 만듦 (팀 없는 공통 프로젝트는 두지 않음)
+  private void requireTeam(String team) {
+    if (memberRepository != null && team == null) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "소속 팀이 없어 만들 수 없습니다. 부서원 관리에서 팀을 정해 주세요.");
+    }
+  }
+
   private String visibleTeam(Long userId, String requestedTeam) {
     if (memberRepository == null || userId == null) return null;
     var member = memberRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     if (member.isAdmin() || member.isDeveloper()) {
       if (requestedTeam == null || requestedTeam.isBlank()) return member.getTeam();
-      if (!memberRepository.existsByActiveTrueAndTeam(requestedTeam)) {
+      if (teamService == null || !teamService.exists(requestedTeam)) {
         throw new BusinessException(ErrorCode.INVALID_INPUT, "등록된 팀만 선택할 수 있습니다.");
       }
       return requestedTeam;

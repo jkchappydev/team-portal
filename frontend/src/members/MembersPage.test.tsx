@@ -9,6 +9,7 @@ import { useCurrentUser } from "../user/currentUser";
 import { MembersPage } from "./MembersPage";
 
 vi.mock("../api/admin", () => ({ listSignupRequests: vi.fn(), approveSignup: vi.fn(), rejectSignup: vi.fn(), reopenSignup: vi.fn(), setMemberAdmin: vi.fn(), setMemberDeveloper: vi.fn() }));
+vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]) }));
 vi.mock("../api/members", async (importOriginal) => ({ ...(await importOriginal<typeof import("../api/members")>()), listMembers: vi.fn(), updateMember: vi.fn(), moveMember: vi.fn(), deleteMember: vi.fn() }));
 vi.mock("../user/currentUser", () => ({ useCurrentUser: vi.fn() }));
 
@@ -136,8 +137,8 @@ describe("팀원 관리", () => {
     const dialog = await screen.findByRole("dialog");
     expect((within(dialog).getByLabelText("이름") as HTMLInputElement).readOnly).toBe(true);
     pickOption("개발팀");
-    // 팀은 부서 아래에서 고름 (개발팀·운영팀·기획팀)
-    pickOption("운영팀");
+    // 팀은 부서 아래에서 고름 (서버 팀 목록을 받은 뒤)
+    await waitFor(() => pickOption("운영팀"));
     // 전화번호·내선번호는 필수라 비어 있으면 저장할 수 없음
     expect(within(dialog).getByRole("button", { name: "저장" }).hasAttribute("disabled")).toBe(true);
     fireEvent.change(within(dialog).getByLabelText(/^전화번호/), { target: { value: "01012345678" } });
@@ -204,7 +205,7 @@ describe("팀원 관리", () => {
     expect(screen.queryByText("팀원 삭제")).toBeNull();
     const dialog = await screen.findByRole("dialog");
     pickOption("개발팀");
-    pickOption("기획팀");
+    await waitFor(() => pickOption("기획팀"));
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
     await waitFor(() => expect(updateMember).toHaveBeenCalledWith(2, { department: "개발팀", team: "기획팀", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12" }));
   });

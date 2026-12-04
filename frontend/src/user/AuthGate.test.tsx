@@ -8,6 +8,7 @@ import { updateMember } from "../api/members";
 import { AuthGate, CONNECTION_RETRY_MS, LoginPage, PENDING_RECHECK_MS, connectionErrorCode, pendingRecheckInterval } from "./AuthGate";
 
 vi.mock("../api/auth", () => ({ getMe: vi.fn(), logout: vi.fn() }));
+vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]) }));
 vi.mock("../api/members", async (importOriginal) => ({ ...(await importOriginal<typeof import("../api/members")>()), updateMember: vi.fn() }));
 
 describe("AuthGate", () => {

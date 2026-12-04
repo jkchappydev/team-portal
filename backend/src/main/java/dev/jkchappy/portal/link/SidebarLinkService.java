@@ -5,6 +5,7 @@ import dev.jkchappy.portal.common.ErrorCode;
 import dev.jkchappy.portal.link.dto.LinkRequest;
 import dev.jkchappy.portal.link.dto.LinkResponse;
 import dev.jkchappy.portal.member.MemberRepository;
+import dev.jkchappy.portal.member.TeamService;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
@@ -19,17 +20,21 @@ public class SidebarLinkService {
 
   private final SidebarLinkRepository linkRepository;
   private final MemberRepository memberRepository;
+  private final TeamService teamService;
 
-  public SidebarLinkService(SidebarLinkRepository linkRepository) { this(linkRepository, null); }
+  public SidebarLinkService(SidebarLinkRepository linkRepository) { this(linkRepository, null, null); }
   @Autowired
-  public SidebarLinkService(SidebarLinkRepository linkRepository, MemberRepository memberRepository) {
+  public SidebarLinkService(SidebarLinkRepository linkRepository, MemberRepository memberRepository, TeamService teamService) {
     this.linkRepository = linkRepository;
     this.memberRepository = memberRepository;
+    this.teamService = teamService;
   }
 
   @Transactional(readOnly = true)
   public List<LinkResponse> findAll(Long userId, String requestedTeam) {
     String team = visibleTeam(userId, requestedTeam);
+    // 팀이 정해지지 않은 사람에게는 보이는 링크가 없음
+    if (memberRepository != null && team == null) return List.of();
     return linkRepository.findVisible(team).stream().map(LinkResponse::from).toList();
   }
 
@@ -40,7 +45,11 @@ public class SidebarLinkService {
     String title = request.title().trim();
     String icon = normalizeIcon(request.icon());
     String team = visibleTeam(userId, requestedTeam);
-    int sortOrder = (team == null ? linkRepository.findMaxCommonSortOrder() : linkRepository.findMaxTeamSortOrder(team)) + 1;
+    // 링크는 팀 소속으로만 만듦 (팀 없는 공통 링크는 두지 않음)
+    if (memberRepository != null && team == null) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "소속 팀이 없어 만들 수 없습니다. 부서원 관리에서 팀을 정해 주세요.");
+    }
+    int sortOrder = linkRepository.findMaxTeamSortOrder(team) + 1;
     return LinkResponse.from(linkRepository.save(
       SidebarLink.create(title, uri.toString(), icon, normalizeAccountInfo(request.accountInfo()), sortOrder, userId, team)));
   }
@@ -119,7 +128,7 @@ public class SidebarLinkService {
     var member = memberRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     if (member.isAdmin() || member.isDeveloper()) {
       if (requestedTeam == null || requestedTeam.isBlank()) return member.getTeam();
-      if (!memberRepository.existsByActiveTrueAndTeam(requestedTeam)) {
+      if (teamService == null || !teamService.exists(requestedTeam)) {
         throw new BusinessException(ErrorCode.INVALID_INPUT, "등록된 팀만 선택할 수 있습니다.");
       }
       return requestedTeam;

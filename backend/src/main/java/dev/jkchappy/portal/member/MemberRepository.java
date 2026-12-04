@@ -13,9 +13,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
   List<Member> findByActiveTrueOrderByNameAsc();
 
-  // 그 팀에 속한 활성 팀원이 있는지 (팀 공간 선택 검증)
-  boolean existsByActiveTrueAndTeam(String team);
-
   List<Member> findAllByOrderByNameAsc();
 
   // 삭제하지 않은 팀원 (활성·비활성 모두)

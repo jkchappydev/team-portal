@@ -1,12 +1,13 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { updateMember } from "../api/members";
 import { useCurrentUser } from "./currentUser";
 import { ProfileSetupPreview } from "./ProfileSetup";
 
+vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]) }));
 vi.mock("../api/members", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/members")>()), updateMember: vi.fn(),
 }));
@@ -46,6 +47,8 @@ describe("최초 가입 정보 입력 미리보기", () => {
     expect(screen.getByText("미리보기 화면입니다. 입력해도 저장되지 않습니다.")).toBeTruthy();
 
     fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "개발팀")!);
+    // 팀은 서버 팀 목록을 받은 뒤 고름
+    await waitFor(() => expect(Array.from(document.querySelectorAll("[data-combobox-option]")).some((o) => o.textContent === "기획팀")).toBe(true));
     fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "기획팀")!);
     fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "선임")!);
     fireEvent.change(screen.getByLabelText(/^전화번호/), { target: { value: "01012345678" } });

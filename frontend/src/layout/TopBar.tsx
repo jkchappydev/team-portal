@@ -8,7 +8,7 @@ import { SearchDialog } from "../documents/SearchDialog";
 import { RankBadge } from "../members/RankBadge";
 import { DocumentUpdatesBell } from "../notifications/DocumentUpdatesBell";
 import { ProfileSettingsModal } from "../user/ProfileSettingsModal";
-import { listMembers } from "../api/members";
+import { listTeams } from "../api/teams";
 import { readActiveTeam, writeActiveTeam } from "../teamScope";
 
 interface Props {
@@ -35,12 +35,12 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
   const portalName = process.env.NEXT_PUBLIC_PORTAL_NAME || "개발팀";
   const departmentName = user?.department || portalName;
   const teamDisplayName = user?.team ? `${activeTeam || user.team}(${departmentName})` : departmentName;
-  const [members, setMembers] = useState<Awaited<ReturnType<typeof listMembers>>>([]);
+  // 팀원이 아직 없는 새 팀도 고를 수 있게 서버의 팀 목록을 씀
+  const [teams, setTeams] = useState<string[]>([]);
   useEffect(() => {
     if (!canSwitchTeam) return;
-    void listMembers(false).then(setMembers).catch(() => setMembers([]));
+    void listTeams().then(setTeams).catch(() => setTeams([]));
   }, [canSwitchTeam]);
-  const teams = [...new Set(members.map((member) => member.team).filter((team): team is string => !!team))].sort((a, b) => a.localeCompare(b, "ko"));
   useEffect(() => {
     const sync = () => setActiveTeam(readActiveTeam());
     window.addEventListener("portal:team-changed", sync);
@@ -81,6 +81,7 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
             </UnstyledButton>
           </Menu.Target>
           <Menu.Dropdown>
+            <Menu.Label>팀 페이지 이동(관리자 전용)</Menu.Label>
             {teams.map((team) => <Menu.Item key={team} onClick={() => writeActiveTeam(team)}>{team}</Menu.Item>)}
           </Menu.Dropdown>
         </Menu>

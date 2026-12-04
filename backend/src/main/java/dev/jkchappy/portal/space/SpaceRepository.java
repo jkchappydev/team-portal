@@ -23,8 +23,8 @@ public interface SpaceRepository extends JpaRepository<Space, Long> {
 
   List<Space> findByDeletedAtIsNotNullOrderByDeletedAtDesc();
 
-  // 사이드바에 보이는 공간: 삭제되지 않은 공통(팀 없음)과 그 팀의 공간 (팀이 없으면 공통만)
-  @Query("select s from Space s where s.deletedAt is null and (s.team is null or s.team = :team) "
+  // 사이드바에 보이는 공간: 삭제되지 않은 그 팀의 공간 (프로젝트는 팀끼리만 공유)
+  @Query("select s from Space s where s.deletedAt is null and s.team = :team "
     + "order by s.sortOrder asc, s.name asc, s.id asc")
   List<Space> findVisible(@Param("team") String team);
 

@@ -28,21 +28,22 @@ class SpaceRepositoryTest {
     return spaceRepository.save(space);
   }
 
-  // 공통(팀 없음)과 고른 팀의 공간만 순서대로 보이고, 다른 팀·삭제한 공간은 빠짐
+  // 고른 팀의 공간만 순서대로 보이고, 다른 팀·팀 없음·삭제한 공간은 빠짐
   @Test
-  void findVisible_returnsCommonAndTeamSpacesInOrder() {
+  void findVisible_returnsOnlyTeamSpacesInOrder() {
     Long me = memberRepository.save(Member.create("작성자")).getId();
     save("공통", null, 0, me);
     save("운영팀 공간", "운영팀", 1, me);
     save("기획팀 공간", "기획팀", 2, me);
-    save("지운 공통", null, 3, me).softDelete();
+    save("운영팀 둘째", "운영팀", 3, me);
+    save("지운 운영팀 공간", "운영팀", 4, me).softDelete();
     spaceRepository.flush();
 
-    assertThat(spaceRepository.findVisible("운영팀")).extracting(Space::getName).containsExactly("공통", "운영팀 공간");
-    // 팀이 정해지지 않은 사람은 공통만
-    assertThat(spaceRepository.findVisible(null)).extracting(Space::getName).containsExactly("공통");
+    assertThat(spaceRepository.findVisible("운영팀")).extracting(Space::getName).containsExactly("운영팀 공간", "운영팀 둘째");
+    // 팀 없는 공간은 어느 팀에도 보이지 않음
+    assertThat(spaceRepository.findVisible(null)).isEmpty();
     // 지운 공간은 가장 큰 순서에서도 빠짐
-    assertThat(spaceRepository.findMaxLiveSortOrder()).isEqualTo(2);
+    assertThat(spaceRepository.findMaxLiveSortOrder()).isEqualTo(3);
   }
 
   @Test

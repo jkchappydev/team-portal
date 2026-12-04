@@ -7,6 +7,9 @@ import static org.mockito.Mockito.when;
 import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
 import dev.jkchappy.portal.document.DocumentRepository;
+import dev.jkchappy.portal.member.Member;
+import dev.jkchappy.portal.member.MemberRepository;
+import dev.jkchappy.portal.member.TeamService;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -23,6 +26,9 @@ class SpaceServiceTest {
 
   @Mock
   private DocumentRepository documentRepository;
+
+  @Mock
+  private MemberRepository memberRepository;
 
   private SpaceService service() {
     return new SpaceService(spaceRepository, documentRepository);
@@ -283,5 +289,34 @@ class SpaceServiceTest {
 
     org.mockito.Mockito.verify(spaceRepository).save(saved.capture());
     assertThat(saved.getValue().getSortOrder()).isEqualTo(5);
+  }
+
+  // 개발자는 팀원이 아직 없는 신설 팀도 고를 수 있고, 팀 목록에 없는 팀은 고를 수 없음
+  @Test
+  void findAll_developerCanPickListedTeamWithoutMembers() {
+    Member developer = Member.create("개발자");
+    developer.grantDeveloper();
+    developer.changeTeam("개발팀");
+    when(memberRepository.findById(1L)).thenReturn(Optional.of(developer));
+    when(spaceRepository.findVisible("신설팀")).thenReturn(List.of());
+    SpaceService service = new SpaceService(spaceRepository, documentRepository, memberRepository, new TeamService("개발팀,신설팀"));
+
+    assertThat(service.findAll(1L, "신설팀")).isEmpty();
+    assertThatThrownBy(() -> service.findAll(1L, "없는팀"))
+      .isInstanceOfSatisfying(BusinessException.class,
+        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
+  }
+
+  // 팀이 정해지지 않은 사람은 프로젝트가 보이지 않고 새로 만들 수도 없음 (팀 없는 공통 프로젝트는 두지 않음)
+  @Test
+  void memberWithoutTeam_seesNothingAndCannotCreate() {
+    Member noTeam = Member.create("팀 없음");
+    when(memberRepository.findById(2L)).thenReturn(Optional.of(noTeam));
+    SpaceService service = new SpaceService(spaceRepository, documentRepository, memberRepository, new TeamService("개발팀"));
+
+    assertThat(service.findAll(2L, null)).isEmpty();
+    assertThatThrownBy(() -> service.create(new dev.jkchappy.portal.space.dto.SpaceCreateRequest("새 프로젝트", null, null, null), 2L, null))
+      .isInstanceOfSatisfying(BusinessException.class,
+        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
   }
 }

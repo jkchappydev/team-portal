@@ -1,19 +1,26 @@
 import { MantineProvider } from "@mantine/core";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { DEPARTMENTS, MemberInfoFields, ORGANIZATION } from "./MemberInfoForm";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { DEPARTMENTS, MemberInfoFields } from "./MemberInfoForm";
 import type { MemberInfoValues } from "./memberInfo";
+
+// 서버 설정의 팀 목록 (팀원이 아직 없는 신설팀 포함)
+vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀", "신설팀"]) }));
 
 function Harness({ initial, originalDepartment, originalTeam }: {
   initial: MemberInfoValues; originalDepartment?: string | null; originalTeam?: string | null;
 }) {
   const [values, setValues] = useState(initial);
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   return (
+    <QueryClientProvider client={client}>
     <MantineProvider>
       <MemberInfoFields name="홍길동" originalDepartment={originalDepartment} originalTeam={originalTeam} values={values} onChange={setValues} />
       <output data-testid="values">{`${values.department}/${values.team}`}</output>
     </MantineProvider>
+    </QueryClientProvider>
   );
 }
 
@@ -32,19 +39,21 @@ describe("MemberInfoFields 부서·팀", () => {
   });
   afterEach(cleanup);
 
-  it("부서 아래 개발팀·운영팀·기획팀을 둔다", () => {
+  it("부서는 한 곳이고, 팀은 서버 팀 목록 그대로 고를 수 있다 (팀원이 없는 신설팀 포함)", async () => {
     expect(DEPARTMENTS).toHaveLength(1);
-    expect(ORGANIZATION[DEPARTMENTS[0]]).toEqual(["개발팀", "운영팀", "기획팀"]);
+    render(<Harness initial={{ ...empty, department: DEPARTMENTS[0] }} />);
+    await waitFor(() => expect(teamInput().disabled).toBe(false));
+    expect(options()).toEqual(expect.arrayContaining(["운영팀", "기획팀", "신설팀"]));
   });
 
-  it("부서를 고르기 전에는 팀을 고를 수 없고, 부서를 고르면 그 부서의 하위 팀이 나온다", () => {
+  it("부서를 고르기 전에는 팀을 고를 수 없고, 부서를 고르면 그 부서의 하위 팀이 나온다", async () => {
     render(<Harness initial={empty} />);
     const team = teamInput();
     expect(team.disabled).toBe(true);
     expect(team.placeholder).toBe("부서를 먼저 고르세요");
 
     pick(DEPARTMENTS[0]);
-    expect(team.disabled).toBe(false);
+    await waitFor(() => expect(team.disabled).toBe(false));
     expect(options()).toEqual(expect.arrayContaining(["운영팀", "기획팀"]));
     pick("기획팀");
     expect(screen.getByTestId("values").textContent).toBe(`${DEPARTMENTS[0]}/기획팀`);

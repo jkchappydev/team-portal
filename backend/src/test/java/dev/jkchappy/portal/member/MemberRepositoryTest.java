@@ -81,20 +81,4 @@ class MemberRepositoryTest {
     assertThat(memberRepository.findByDeletedOnIsNullOrderByNameAsc())
       .extracting(Member::getName).containsExactly("재직자");
   }
-
-  // 팀 공간 선택 검증: 그 팀에 활성 팀원이 있어야 함 (비활성 팀원만 있는 팀은 없음으로 봄)
-  @Test
-  void existsByActiveTrueAndTeam() {
-    Member active = Member.create("운영 담당");
-    active.changeTeam("운영팀");
-    memberRepository.save(active);
-    Member inactive = Member.create("떠난 기획 담당");
-    inactive.changeTeam("기획팀");
-    inactive.deactivate();
-    memberRepository.save(inactive);
-
-    assertThat(memberRepository.existsByActiveTrueAndTeam("운영팀")).isTrue();
-    assertThat(memberRepository.existsByActiveTrueAndTeam("기획팀")).isFalse();
-    assertThat(memberRepository.existsByActiveTrueAndTeam("없는팀")).isFalse();
-  }
 }

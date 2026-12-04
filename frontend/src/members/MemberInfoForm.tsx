@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, Button, Group, Select, Stack, TextInput } from "@mantine/core";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { listTeams } from "../api/teams";
 import { ApiError } from "../api/client";
 import { JOB_RANKS, updateMember } from "../api/members";
 import { formatExtension, formatPhone } from "./phone";
@@ -20,9 +21,8 @@ interface Props {
 // 부서 이름은 포털 이름과 같음 (그 컴퓨터의 .env.local NEXT_PUBLIC_PORTAL_NAME으로만 바꿀 수 있음)
 const DEPARTMENT = process.env.NEXT_PUBLIC_PORTAL_NAME || "개발팀";
 
-// 부서와 그 아래 고를 수 있는 팀 (우선 부서 한 곳)
-export const ORGANIZATION: Record<string, string[]> = { [DEPARTMENT]: ["개발팀", "운영팀", "기획팀"] };
-export const DEPARTMENTS = Object.keys(ORGANIZATION);
+// 고를 수 있는 부서 (우선 부서 한 곳, 그 아래 팀은 서버 설정의 팀 목록)
+export const DEPARTMENTS = [DEPARTMENT];
 
 // 목록에 없는 예전 값도 고를 수 있게 함께 보여 줌
 function withCurrent(options: string[], current: string | null | undefined): string[] {
@@ -42,7 +42,9 @@ interface FieldsProps {
 export function MemberInfoFields({ name, originalDepartment, originalTeam, values, onChange }: FieldsProps) {
   const set = (patch: Partial<MemberInfoValues>) => onChange({ ...values, ...patch });
   // 고른 부서의 하위 팀 (원래 고른 부서·팀 그대로면 목록에 없는 예전 팀도 함께 보여 줌)
-  const teams = ORGANIZATION[values.department] ?? [];
+  const { data: allTeams = [] } = useQuery({ queryKey: ["teams"], queryFn: listTeams, staleTime: 5 * 60_000 });
+  const teamsOf = (department: string) => (DEPARTMENTS.includes(department) ? allTeams : []);
+  const teams = teamsOf(values.department);
   const teamOptions = values.department === (originalDepartment ?? "") ? withCurrent(teams, originalTeam) : teams;
   return (
     <Stack>
@@ -53,7 +55,7 @@ export function MemberInfoFields({ name, originalDepartment, originalTeam, value
         onChange={(v) => {
           const department = v ?? "";
           // 부서를 바꾸면 그 부서에 없는 팀은 비움
-          set({ department, team: (ORGANIZATION[department] ?? []).includes(values.team) ? values.team : "" });
+          set({ department, team: teamsOf(department).includes(values.team) ? values.team : "" });
         }} allowDeselect={false} />
       {/* 팀은 고른 부서의 하위 팀에서 고름 */}
       <Select label="팀" withAsterisk placeholder={teamOptions.length ? "팀 선택" : "부서를 먼저 고르세요"} data={teamOptions}

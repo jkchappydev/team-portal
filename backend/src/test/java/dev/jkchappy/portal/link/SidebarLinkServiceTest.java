@@ -37,7 +37,7 @@ class SidebarLinkServiceTest {
   // 제목 앞뒤 공백을 지우고 목록 맨 아래에 놓임
   @Test
   void create_trimsTitleAndGoesLast() {
-    when(linkRepository.findMaxCommonSortOrder()).thenReturn(4);
+    when(linkRepository.findMaxTeamSortOrder(null)).thenReturn(4);
     when(linkRepository.save(any(SidebarLink.class))).thenAnswer(inv -> inv.getArgument(0));
 
     LinkResponse created = service().create(new LinkRequest("https://www.figma.com/files/team", " 디자인 시안 "), 3L);
