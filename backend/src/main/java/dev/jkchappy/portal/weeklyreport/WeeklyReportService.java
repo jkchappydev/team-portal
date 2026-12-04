@@ -102,9 +102,13 @@ public class WeeklyReportService {
     if (issue != null && issue.length() > MAX_ISSUE) {
       throw new BusinessException(ErrorCode.INVALID_INPUT, "이슈·요청은 " + MAX_ISSUE + "자까지 적을 수 있습니다.");
     }
-    // 아무것도 쓰지 않은 보고는 저장하지 않음 (빈 보고가 작성 완료로 보이던 문제)
+    // 내용을 모두 지우고 저장하면 보고를 지워 미작성으로 돌림 (항목은 연쇄 삭제), 저장한 적 없으면 빈 보고를 만들지 않음
     if (done.isEmpty() && plan.isEmpty() && issue == null) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT, "작성한 내용이 없습니다.");
+      int deleted = jdbcTemplate.update("delete from weekly_report where member_id = ? and week_start = ?", memberId, weekStart);
+      if (deleted == 0) {
+        throw new BusinessException(ErrorCode.INVALID_INPUT, "작성한 내용이 없습니다.");
+      }
+      return findMine(memberId, weekStart);
     }
     requireSpaces(done, plan);
     Instant now = clock.instant();

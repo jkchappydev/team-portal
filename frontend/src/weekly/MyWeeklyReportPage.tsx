@@ -171,8 +171,8 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
       setSaved(next);
       queryClient.setQueryData(["weeklyReport", "me", week], next);
       void queryClient.invalidateQueries({ queryKey: ["weeklyReport", "team", week] });
-      // 저장됐음을 알리고 그 주 모아보기로 이동
-      showToast("주간 업무를 저장했습니다.");
+      // 저장됐음을 알리고 그 주 모아보기로 이동 (모두 지우고 저장해도 같은 안내, 미작성으로 돌아감)
+      showToast("저장되었습니다.");
       navigate(week === currentWeek() ? "/weekly-report" : `/weekly-report?week=${week}`);
     },
     // 실패하면 확인 창을 닫고 화면 위 오류 안내로 보여 줌
@@ -184,8 +184,11 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
     if (blank < 0) return [...rows, { ...item, key: nextKey++ }];
     return rows.map((r, i) => (i === blank ? { ...item, key: r.key } : r));
   };
-  // 한 일·계획·이슈를 하나도 쓰지 않았으면 저장할 수 없음 (빈 줄은 저장하지 않으므로 쓴 것으로 보지 않음)
+  // 한 일·계획·이슈를 하나도 쓰지 않았는지 (빈 줄은 저장하지 않으므로 쓴 것으로 보지 않음)
   const empty = toItems(done).length === 0 && toItems(plan).length === 0 && issue.trim() === "";
+  // 저장한 적 없는 빈 보고는 저장할 수 없고, 저장한 보고를 모두 지우고 저장하면 미작성으로 돌림
+  const clearing = empty && saved.status !== "NONE";
+  const blocked = empty && saved.status === "NONE";
   // DRAFT는 임시 저장 버튼이 있던 때 저장한 보고만 해당
   const status = saved.status === "SUBMITTED"
     ? `저장함 · ${formatStamp(saved.submittedAt!)}`
@@ -202,10 +205,10 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
         </Stack>
         <Group gap={8}>
           <Text size="sm" c="dimmed">{status}</Text>
-          <Tooltip label="작성한 내용이 없습니다" disabled={!empty} withArrow>
+          <Tooltip label="작성한 내용이 없습니다" disabled={!blocked} withArrow>
             {/* 비활성 버튼은 마우스 이벤트가 없어 툴팁이 안 뜨므로 감싼 칸에 붙임 */}
             <span>
-              <Button disabled={empty} onClick={() => setConfirming(true)}>저장</Button>
+              <Button disabled={blocked} onClick={() => setConfirming(true)}>저장</Button>
             </span>
           </Tooltip>
         </Group>
@@ -220,8 +223,10 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
               <Group gap={12} wrap="nowrap" align="flex-start">
                 <ThemeIcon variant="light" size={40} radius="xl" style={{ flexShrink: 0 }}><ClipboardCheckIcon /></ThemeIcon>
                 <Stack gap={2} style={{ minWidth: 0 }}>
-                  <Modal.Title fz={17} fw={700}>주간 업무를 저장할까요?</Modal.Title>
-                  <Text size="sm" c="dimmed">저장하면 모아보기에 바로 반영됩니다.</Text>
+                  <Modal.Title fz={17} fw={700}>저장하시겠습니까?</Modal.Title>
+                  <Text size="sm" c="dimmed">
+                    {clearing ? "미작성으로 변경됩니다." : "저장하면 모아보기에 바로 반영됩니다."}
+                  </Text>
                 </Stack>
               </Group>
               <Paper radius="md" p="sm" bg="var(--mantine-color-default-hover)">

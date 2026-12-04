@@ -206,6 +206,12 @@ class WeeklyReportServiceTest {
     // 이슈만 적어도 저장할 수 있음
     assertThat(service.save(me, WEEK, new WeeklyReportRequest(List.of(), List.of(), "서버 증설 필요", true)).status())
       .isEqualTo("SUBMITTED");
+    // 저장한 보고의 내용을 모두 지우고 저장하면 보고가 지워져 미작성으로 돌아감
+    MyWeeklyReport cleared = service.save(me, WEEK, new WeeklyReportRequest(List.of(item(" ", null)), List.of(), "", true));
+    assertThat(cleared.status()).isEqualTo("NONE");
+    assertThat(cleared.submittedAt()).isNull();
+    assertThat(service.findTeam(WEEK).members()).filteredOn(m -> m.memberId().equals(me))
+      .extracting(TeamWeeklyReport.MemberReport::status).containsExactly("NONE");
     // 다음 주 계획은 미리 쓸 수 있음
     assertThat(service.save(me, WEEK.plusWeeks(1), ok).status()).isEqualTo("DRAFT");
   }

@@ -72,7 +72,7 @@ describe("MyWeeklyReportPage", () => {
     // 저장을 누르면 확인 창을 띄우고, 확인 창의 저장을 눌러야 저장
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/주간 업무를 저장할까요\?/)).toBeTruthy();
+    expect(within(dialog).getByText("저장하시겠습니까?")).toBeTruthy();
     expect(saveMyWeeklyReport).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
     await waitFor(() => expect(saveMyWeeklyReport).toHaveBeenCalledWith("2026-11-30", {
@@ -83,7 +83,7 @@ describe("MyWeeklyReportPage", () => {
     }));
     // 저장되면 알림을 띄우고 모아보기로 이동
     expect(await screen.findByText("모아보기 화면")).toBeTruthy();
-    expect(showToast).toHaveBeenCalledWith("주간 업무를 저장했습니다.");
+    expect(showToast).toHaveBeenCalledWith("저장되었습니다.");
   });
 
   it("수정한 페이지가 프로젝트 본문이면 배지 옆에 프로젝트 본문으로 표시하고 그 문구로 추가한다", async () => {
@@ -111,12 +111,29 @@ describe("MyWeeklyReportPage", () => {
     expect(button.disabled).toBe(false);
   });
 
+  it("저장한 보고의 내용을 모두 지우고 저장하면 미작성으로 바뀐다고 안내하고 미작성으로 돌린다", async () => {
+    vi.mocked(getMyWeeklyReport).mockResolvedValue(report({ status: "SUBMITTED", submittedAt: "2026-12-02T07:02:00Z",
+      updatedAt: "2026-12-02T07:02:00Z", done: [{ spaceId: null, content: "편집기 수정", progress: 100 }] }));
+    vi.mocked(saveMyWeeklyReport).mockResolvedValue(report());
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("이번 주 진행 사항 1번 내용"), { target: { value: "" } });
+    const button = screen.getByRole("button", { name: "저장" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("저장하시겠습니까?")).toBeTruthy();
+    expect(within(dialog).getByText("미작성으로 변경됩니다.")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(saveMyWeeklyReport).toHaveBeenCalledWith("2026-11-30", { done: [], plan: [], issue: null, submit: true }));
+    expect(showToast).toHaveBeenCalledWith("저장되었습니다.");
+  });
+
   it("확인 창에서 취소하면 저장하지 않고 그대로 머문다", async () => {
     vi.mocked(getMyWeeklyReport).mockResolvedValue(report({ issue: "서버 증설 필요" }));
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "저장" }));
     fireEvent.click(await screen.findByRole("button", { name: "취소" }));
-    await waitFor(() => expect(screen.queryByText(/주간 업무를 저장할까요\?/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText("저장하시겠습니까?")).toBeNull());
     expect(saveMyWeeklyReport).not.toHaveBeenCalled();
     expect(screen.getByText("주간 업무 작성하기 · 11.30(월) – 12.4(금)")).toBeTruthy();
   });
