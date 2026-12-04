@@ -4,7 +4,8 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "개발팀",
+  // 탭 제목은 화면의 포털 이름과 같음 (그 컴퓨터의 .env.local NEXT_PUBLIC_PORTAL_NAME으로만 바꿀 수 있음)
+  title: process.env.NEXT_PUBLIC_PORTAL_NAME || "개발팀",
   icons: { icon: { url: "/favicon.png", type: "image/png" } },
 };
 
