@@ -84,7 +84,8 @@ describe("MyWeeklyReportPage", () => {
     // 저장되면 알림을 띄우고 모아보기로 이동
     expect(await screen.findByText("모아보기 화면")).toBeTruthy();
     expect(showToast).toHaveBeenCalledWith("저장되었습니다.");
-  });
+    // 파일의 첫 테스트라 화면 첫 렌더가 무거워 Jenkins처럼 여러 테스트를 함께 돌리면 기본 5초를 넘음
+  }, 15000);
 
   it("수정한 페이지가 프로젝트 본문이면 배지 옆에 프로젝트 본문으로 표시하고 그 문구로 추가한다", async () => {
     vi.mocked(listSpaces).mockResolvedValue([{ id: 3, name: "팀 포털", description: null, documentCount: 0, homeDocumentId: 9,
