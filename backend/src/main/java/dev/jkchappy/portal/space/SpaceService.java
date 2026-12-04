@@ -112,16 +112,9 @@ public class SpaceService {
   }
 
   private String visibleTeam(Long userId, String requestedTeam) {
-    if (memberRepository == null || userId == null) return null;
+    if (memberRepository == null || teamService == null || userId == null) return null;
     var member = memberRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-    if (member.isAdmin() || member.isDeveloper()) {
-      if (requestedTeam == null || requestedTeam.isBlank()) return member.getTeam();
-      if (teamService == null || !teamService.exists(requestedTeam)) {
-        throw new BusinessException(ErrorCode.INVALID_INPUT, "등록된 팀만 선택할 수 있습니다.");
-      }
-      return requestedTeam;
-    }
-    return member.getTeam();
+    return teamService.resolve(member, requestedTeam);
   }
 
   // 이름 변경 시 본문 페이지 제목도 같이 맞춤

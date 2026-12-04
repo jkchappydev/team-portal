@@ -71,6 +71,26 @@ class MemberRepositoryTest {
       .extracting(Member::getName).containsExactlyInAnyOrder("재직자", "비활성");
   }
 
+  // 연차 표는 팀 전용: 그 팀 팀원만, 삭제한 해 이후에는 빠짐
+  @Test
+  void findVisibleInYearAndTeam_showsOnlyThatTeam() {
+    Member ops = Member.create("운영 담당");
+    ops.changeTeam("운영팀");
+    memberRepository.save(ops);
+    Member plan = Member.create("기획 담당");
+    plan.changeTeam("기획팀");
+    memberRepository.save(plan);
+    Member left = Member.create("떠난 운영 담당");
+    left.changeTeam("운영팀");
+    left.markDeleted(LocalDate.of(2026, 6, 30));
+    memberRepository.save(left);
+
+    assertThat(memberRepository.findVisibleInYearAndTeam(LocalDate.of(2026, 1, 1), "운영팀"))
+      .extracting(Member::getName).containsExactlyInAnyOrder("운영 담당", "떠난 운영 담당");
+    assertThat(memberRepository.findVisibleInYearAndTeam(LocalDate.of(2027, 1, 1), "운영팀"))
+      .extracting(Member::getName).containsExactly("운영 담당");
+  }
+
   @Test
   void findByDeletedOnIsNull_excludesDeleted() {
     memberRepository.save(Member.create("재직자"));

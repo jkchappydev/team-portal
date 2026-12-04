@@ -9,6 +9,7 @@ import { leaveWeekRangeLabel } from "./calendar";
 import { CURRENT_HIGHLIGHT_BACKGROUND, currentMonthOf, currentWeekOf } from "./highlight";
 import { useCurrentUser } from "../user/currentUser";
 import { useMemberReorder } from "../members/useMemberReorder";
+import { useActiveTeam } from "../useActiveTeam";
 import { useReorderAnimation } from "../layout/reorderAnimation";
 import { ChevronLineIcon } from "../documents/DefaultIcons";
 
@@ -250,8 +251,10 @@ export function AnnualLeaveTable({ year }: { year: number }) {
   const mobile = useMediaQuery("(max-width: 47.99em)") ?? false;
   const currentMonth = currentMonthOf(year);
   const currentWeek = currentWeekOf(year);
+  // 연차 표는 팀 전용이라 고른 팀이 바뀌면 다시 받음 (팀은 요청 머리글로 감)
+  const activeTeam = useActiveTeam();
   const { data = [], error } = useQuery({
-    queryKey: ["annualLeaves", year],
+    queryKey: ["annualLeaves", year, activeTeam],
     queryFn: () => listAnnualLeaves(year),
   });
   const { user } = useCurrentUser();

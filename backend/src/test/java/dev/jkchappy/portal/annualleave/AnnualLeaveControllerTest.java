@@ -53,13 +53,15 @@ class AnnualLeaveControllerTest {
 
   @Test
   void list_returnsAnnualLeaveSummary() throws Exception {
-    when(annualLeaveService.findByYear(2026)).thenReturn(List.of(new AnnualLeaveSummaryResponse(
+    when(annualLeaveService.findByYear(2026, 1L, "운영팀")).thenReturn(List.of(new AnnualLeaveSummaryResponse(
       1L, "홍길동", new BigDecimal("15"), BigDecimal.ZERO, new BigDecimal("15"),
       new BigDecimal("1.75"), new BigDecimal("13.25"),
       List.of(new dev.jkchappy.portal.annualleave.dto.WeeklyLeaveUsage(11, 2, new BigDecimal("1.75"),
         List.of(new dev.jkchappy.portal.annualleave.dto.LeaveUsageDay(java.time.LocalDate.of(2026, 11, 9), "연차")))), true)));
 
-    mockMvc.perform(get("/api/annual-leaves").param("year", "2026"))
+    // 고른 팀은 한글을 URL 인코딩한 머리글로 옴
+    mockMvc.perform(get("/api/annual-leaves").param("year", "2026").with(loginAs(1L))
+        .header("X-Portal-Team", "%EC%9A%B4%EC%98%81%ED%8C%80"))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data[0].usedDays").value(1.75))
       .andExpect(jsonPath("$.data[0].remainingDays").value(13.25))

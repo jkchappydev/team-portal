@@ -1,5 +1,7 @@
 package dev.jkchappy.portal.member;
 
+import dev.jkchappy.portal.common.BusinessException;
+import dev.jkchappy.portal.common.ErrorCode;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,5 +23,15 @@ public class TeamService {
 
   public boolean exists(String team) {
     return team != null && teams.contains(team);
+  }
+
+  // 화면에서 볼 팀: 관리자·개발자는 고른 팀(안 고르면 자기 팀), 그 외는 자기 팀 (팀이 없으면 null)
+  public String resolve(Member member, String requestedTeam) {
+    if (!member.isAdmin() && !member.isDeveloper()) return member.getTeam();
+    if (requestedTeam == null || requestedTeam.isBlank()) return member.getTeam();
+    if (!exists(requestedTeam)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "등록된 팀만 선택할 수 있습니다.");
+    }
+    return requestedTeam;
   }
 }

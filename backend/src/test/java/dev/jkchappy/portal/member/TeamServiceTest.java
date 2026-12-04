@@ -23,4 +23,21 @@ class TeamServiceTest {
     assertThat(service.exists("없는팀")).isFalse();
     assertThat(service.exists(null)).isFalse();
   }
+
+  // 관리자·개발자만 다른 팀을 고를 수 있고, 일반 팀원은 늘 자기 팀
+  @Test
+  void resolve_onlyAdminOrDeveloperCanPickTeam() {
+    TeamService service = new TeamService("개발팀,운영팀");
+    Member plain = Member.create("팀원");
+    plain.changeTeam("개발팀");
+    Member developer = Member.create("개발자");
+    developer.grantDeveloper();
+    developer.changeTeam("개발팀");
+
+    assertThat(service.resolve(plain, "운영팀")).isEqualTo("개발팀");
+    assertThat(service.resolve(developer, "운영팀")).isEqualTo("운영팀");
+    assertThat(service.resolve(developer, null)).isEqualTo("개발팀");
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.resolve(developer, "없는팀"))
+      .isInstanceOf(dev.jkchappy.portal.common.BusinessException.class);
+  }
 }

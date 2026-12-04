@@ -3,6 +3,8 @@ package dev.jkchappy.portal.annualleave;
 import dev.jkchappy.portal.annualleave.dto.AnnualLeaveBalanceRequest;
 import dev.jkchappy.portal.annualleave.dto.AnnualLeaveSummaryResponse;
 import dev.jkchappy.portal.common.ApiResponse;
+import dev.jkchappy.portal.common.TeamHeader;
+import org.springframework.web.bind.annotation.RequestHeader;
 import dev.jkchappy.portal.member.CurrentUser;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -23,8 +25,9 @@ public class AnnualLeaveController {
   private final AnnualLeaveService annualLeaveService;
 
   @GetMapping
-  public ApiResponse<List<AnnualLeaveSummaryResponse>> list(@RequestParam int year) {
-    return ApiResponse.ok(annualLeaveService.findByYear(year));
+  public ApiResponse<List<AnnualLeaveSummaryResponse>> list(@RequestParam int year, @CurrentUser Long userId,
+    @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    return ApiResponse.ok(annualLeaveService.findByYear(year, userId, TeamHeader.decode(team)));
   }
 
   @PutMapping("/{memberId}")

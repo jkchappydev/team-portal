@@ -10,6 +10,7 @@ import dev.jkchappy.portal.member.Member;
 import dev.jkchappy.portal.member.MemberRepository;
 import dev.jkchappy.portal.member.MemberService;
 import dev.jkchappy.portal.member.MemberOrder;
+import dev.jkchappy.portal.member.TeamService;
 import dev.jkchappy.portal.workstatus.WorkStatus;
 import dev.jkchappy.portal.workstatus.WorkStatusRepository;
 import dev.jkchappy.portal.workstatus.WorkStatusType;
@@ -41,16 +42,30 @@ public class AnnualLeaveService {
   private final MemberRepository memberRepository;
   private final MemberService memberService;
   private final ApplicationEventPublisher events;
+  private final TeamService teamService;
+
+  // 연차 표는 팀 전용: 볼 팀의 팀원만 (팀이 정해지지 않은 사람은 빈 표)
+  @Transactional(readOnly = true)
+  public List<AnnualLeaveSummaryResponse> findByYear(int year, Long userId, String requestedTeam) {
+    validateYear(year);
+    String team = teamService.resolve(memberService.getActiveMember(userId), requestedTeam);
+    if (team == null) return List.of();
+    return summarize(year, memberRepository.findVisibleInYearAndTeam(LocalDate.of(year, 1, 1), team));
+  }
 
   @Transactional(readOnly = true)
   public List<AnnualLeaveSummaryResponse> findByYear(int year) {
     validateYear(year);
+    return summarize(year, memberRepository.findVisibleInYear(LocalDate.of(year, 1, 1)));
+  }
+
+  private List<AnnualLeaveSummaryResponse> summarize(int year, List<Member> members) {
     Map<Long, AnnualLeaveBalance> balances = balanceRepository.findByYear(year).stream()
       .collect(Collectors.toMap(AnnualLeaveBalance::getMemberId, Function.identity()));
     Map<Long, TreeMap<Integer, WeekUsage>> usage = calculateUsage(year);
 
     // 가입된 팀원은 모두, 삭제한 팀원은 삭제한 해까지만 표시
-    return MemberOrder.sorted(memberRepository.findVisibleInYear(LocalDate.of(year, 1, 1))).stream()
+    return MemberOrder.sorted(members).stream()
       .map(member -> toResponse(member, balances.get(member.getId()),
         usage.getOrDefault(member.getId(), new TreeMap<>())))
       .toList();

@@ -45,7 +45,7 @@ class AnnualLeaveServiceTest {
 
   private AnnualLeaveService service() {
     return new AnnualLeaveService(balanceRepository, workStatusRepository, memberRepository,
-      memberService, events);
+      memberService, events, new dev.jkchappy.portal.member.TeamService("개발팀,운영팀"));
   }
 
   private Member member(long id, String name) {
@@ -226,5 +226,21 @@ class AnnualLeaveServiceTest {
 
     assertThat(result).extracting(AnnualLeaveSummaryResponse::memberName).containsExactly("재직자", "퇴사자");
     assertThat(result).extracting(AnnualLeaveSummaryResponse::editable).containsExactly(true, false);
+  }
+
+  // 연차 표는 볼 팀의 팀원만 (일반 팀원은 자기 팀, 팀이 없으면 빈 표)
+  @Test
+  void findByYear_withTeam_showsOnlyThatTeam() {
+    Member me = member(1L, "운영 담당");
+    me.changeTeam("운영팀");
+    Member noTeam = member(2L, "팀 없음");
+    when(memberService.getActiveMember(1L)).thenReturn(me);
+    when(memberService.getActiveMember(2L)).thenReturn(noTeam);
+    when(memberRepository.findVisibleInYearAndTeam(LocalDate.of(2026, 1, 1), "운영팀")).thenReturn(List.of(me));
+
+    // 일반 팀원은 다른 팀을 골라도 자기 팀
+    assertThat(service().findByYear(2026, 1L, "개발팀")).extracting(AnnualLeaveSummaryResponse::memberName)
+      .containsExactly("운영 담당");
+    assertThat(service().findByYear(2026, 2L, null)).isEmpty();
   }
 }

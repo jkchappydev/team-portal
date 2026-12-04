@@ -22,6 +22,10 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
   @Query("select m from Member m where m.deletedOn is null or m.deletedOn >= :yearStart order by m.name")
   List<Member> findVisibleInYear(@Param("yearStart") LocalDate yearStart);
 
+  // 그중 한 팀의 팀원 (근무 상황표 연차 표는 팀 전용)
+  @Query("select m from Member m where (m.deletedOn is null or m.deletedOn >= :yearStart) and m.team = :team order by m.name")
+  List<Member> findVisibleInYearAndTeam(@Param("yearStart") LocalDate yearStart, @Param("team") String team);
+
   // 삭제하지 않았거나 그 날짜 이후에 삭제한 팀원 (주간업무 모아보기: 퇴사 처리한 주까지 표시)
   @Query("select m from Member m where m.deletedOn is null or m.deletedOn >= :date order by m.name")
   List<Member> findNotDeletedBefore(@Param("date") LocalDate date);
