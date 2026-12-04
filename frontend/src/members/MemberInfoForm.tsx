@@ -9,7 +9,7 @@ import { isMemberInfoComplete, memberInfoRequest, toMemberInfoValues } from "./m
 import type { MemberInfoValues } from "./memberInfo";
 
 interface Props {
-  member: Pick<MemberDto, "id" | "name" | "department" | "jobRank" | "phone" | "extension">;
+  member: Pick<MemberDto, "id" | "name" | "department" | "team" | "jobRank" | "phone" | "extension">;
   submitLabel: string;
   onSaved: () => void;
   onCancel?: () => void;
@@ -17,31 +17,48 @@ interface Props {
   preview?: boolean;
 }
 
-// 고를 수 있는 부서 (우선 한 곳)
-export const DEPARTMENTS = ["개발팀"];
+// 부서 이름은 포털 이름과 같음 (그 컴퓨터의 .env.local NEXT_PUBLIC_PORTAL_NAME으로만 바꿀 수 있음)
+const DEPARTMENT = process.env.NEXT_PUBLIC_PORTAL_NAME || "개발팀";
 
-function departmentOptions(current: string | null | undefined): string[] {
-  return current && !DEPARTMENTS.includes(current) ? [...DEPARTMENTS, current] : DEPARTMENTS;
+// 부서와 그 아래 고를 수 있는 팀 (우선 부서 한 곳)
+export const ORGANIZATION: Record<string, string[]> = { [DEPARTMENT]: ["개발팀", "운영팀", "기획팀"] };
+export const DEPARTMENTS = Object.keys(ORGANIZATION);
+
+// 목록에 없는 예전 값도 고를 수 있게 함께 보여 줌
+function withCurrent(options: string[], current: string | null | undefined): string[] {
+  return current && !options.includes(current) ? [...options, current] : options;
 }
 
 interface FieldsProps {
   name: string;
-  // 원래 부서 (목록에 없는 예전 부서도 고를 수 있게 함께 보여 줌)
+  // 원래 부서·팀 (목록에 없는 예전 값도 고를 수 있게 함께 보여 줌)
   originalDepartment: string | null | undefined;
+  originalTeam?: string | null;
   values: MemberInfoValues;
   onChange: (values: MemberInfoValues) => void;
 }
 
 // 팀원 정보 입력 칸 (저장 버튼 없이 값만 다룸, 설정 창은 공통 저장 버튼으로 저장)
-export function MemberInfoFields({ name, originalDepartment, values, onChange }: FieldsProps) {
+export function MemberInfoFields({ name, originalDepartment, originalTeam, values, onChange }: FieldsProps) {
   const set = (patch: Partial<MemberInfoValues>) => onChange({ ...values, ...patch });
+  // 고른 부서의 하위 팀 (원래 고른 부서·팀 그대로면 목록에 없는 예전 팀도 함께 보여 줌)
+  const teams = ORGANIZATION[values.department] ?? [];
+  const teamOptions = values.department === (originalDepartment ?? "") ? withCurrent(teams, originalTeam) : teams;
   return (
     <Stack>
       {/* 이름은 가입한 구글 계정 이름 그대로 보여 주기만 함 */}
       <TextInput label="이름" value={name} readOnly variant="filled" description="구글 계정 이름으로 표시됩니다." />
       {/* 부서는 정해진 목록에서 고름 (예전에 직접 적은 부서는 목록에 함께 보여 값이 사라지지 않게 함) */}
-      <Select label="부서" withAsterisk placeholder="부서 선택" data={departmentOptions(originalDepartment)} value={values.department || null}
-        onChange={(v) => set({ department: v ?? "" })} allowDeselect={false} />
+      <Select label="부서" withAsterisk placeholder="부서 선택" data={withCurrent(DEPARTMENTS, originalDepartment)} value={values.department || null}
+        onChange={(v) => {
+          const department = v ?? "";
+          // 부서를 바꾸면 그 부서에 없는 팀은 비움
+          set({ department, team: (ORGANIZATION[department] ?? []).includes(values.team) ? values.team : "" });
+        }} allowDeselect={false} />
+      {/* 팀은 고른 부서의 하위 팀에서 고름 */}
+      <Select label="팀" withAsterisk placeholder={teamOptions.length ? "팀 선택" : "부서를 먼저 고르세요"} data={teamOptions}
+        disabled={teamOptions.length === 0} value={values.team || null}
+        onChange={(v) => set({ team: v ?? "" })} allowDeselect={false} />
       <Select label="직책" withAsterisk placeholder="직책 선택" data={JOB_RANKS} value={values.jobRank}
         onChange={(v) => set({ jobRank: v as JobRank | null })} />
       {/* 숫자만 쳐도 하이픈을 넣고, 내선번호는 숫자 3자리까지 */}
@@ -54,7 +71,7 @@ export function MemberInfoFields({ name, originalDepartment, values, onChange }:
 }
 
 // 팀원 정보 입력 양식 (팀원 정보 수정 창과 승인 후 내 정보 입력 화면에서 같이 사용)
-// 이름은 구글 계정 이름 그대로 보여 주기만 하고, 부서·직책·전화번호·내선번호는 모두 필수
+// 이름은 구글 계정 이름 그대로 보여 주기만 하고, 부서·팀·직책·전화번호·내선번호는 모두 필수
 export function MemberInfoForm({ member, submitLabel, onSaved, onCancel, preview = false }: Props) {
   const [values, setValues] = useState(() => toMemberInfoValues(member));
   const save = useMutation({
@@ -68,7 +85,8 @@ export function MemberInfoForm({ member, submitLabel, onSaved, onCancel, preview
       else save.mutate();
     }}>
       <Stack>
-        <MemberInfoFields name={member.name} originalDepartment={member.department} values={values} onChange={setValues} />
+        <MemberInfoFields name={member.name} originalDepartment={member.department} originalTeam={member.team}
+          values={values} onChange={setValues} />
         {save.error && <Alert color="red">{save.error instanceof ApiError ? save.error.message : "저장하지 못했습니다."}</Alert>}
         <Group justify="flex-end">
           {onCancel && <Button variant="default" onClick={onCancel}>취소</Button>}

@@ -14,7 +14,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../api/profile", () => api);
 const members = vi.hoisted(() => ({
   listMembers: vi.fn(() => Promise.resolve([{
-    id: 3, name: "홍길동", active: true, department: "개발팀", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12",
+    id: 3, name: "홍길동", active: true, department: "개발팀", team: "운영팀", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12",
   }])),
   updateMember: vi.fn(() => Promise.resolve({ id: 3, name: "홍길동", active: true })),
 }));
@@ -87,10 +87,10 @@ describe("ProfileSettingsModal", () => {
     expect(saveButton().disabled).toBe(true);
   });
 
-  it("이름 아래에 내 이메일과 부서·직책을 보여 준다", async () => {
+  it("이름 아래에 내 이메일과 부서·팀·직책을 보여 준다", async () => {
     renderModal();
     expect(screen.getByText("hong@example.com")).toBeTruthy();
-    expect(await screen.findByText("개발팀 · 선임")).toBeTruthy();
+    expect(await screen.findByText("개발팀 · 운영팀 · 선임")).toBeTruthy();
   });
 
   it("내 정보를 고쳐도 저장 전에는 보내지 않고, 저장하면 보내고 저장했습니다를 띄운다", async () => {
@@ -103,7 +103,7 @@ describe("ProfileSettingsModal", () => {
     fireEvent.click(saveButton());
 
     await waitFor(() => expect(members.updateMember).toHaveBeenCalledWith(3, {
-      department: "개발팀", jobRank: "SENIOR", phone: "010-9999-8888", extension: "12",
+      department: "개발팀", team: "운영팀", jobRank: "SENIOR", phone: "010-9999-8888", extension: "12",
     }));
     expect(await screen.findByText("저장했습니다.")).toBeTruthy();
     expect(saveButton().disabled).toBe(true);

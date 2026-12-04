@@ -43,11 +43,11 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
           </svg>
         </ActionIcon>
       </Tooltip>
-      {/* 포털 이름을 누르면 메인으로 (넓은 화면은 접기 버튼과 합쳐 사이드바 폭에 맞춰 검색창이 본문 위에서 시작) */}
+      {/* 포털 이름(.env.local의 NEXT_PUBLIC_PORTAL_NAME으로 그 컴퓨터에서만 바꿀 수 있음)을 누르면 메인으로 (넓은 화면은 접기 버튼과 합쳐 사이드바 폭에 맞춰 검색창이 본문 위에서 시작) */}
       <Box w={mobile ? undefined : 190} style={{ flex: mobile ? 1 : "none", minWidth: 0 }}>
         <Text fw={700} size={mobile ? "md" : "lg"} truncate component={RouterLink} to="/"
           style={{ display: "block", color: "inherit", textDecoration: "none" }}>
-          개발팀
+          {process.env.NEXT_PUBLIC_PORTAL_NAME || "개발팀"}
         </Text>
       </Box>
       {!mobile && (

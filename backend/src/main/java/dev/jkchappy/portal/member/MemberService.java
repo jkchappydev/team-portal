@@ -64,6 +64,9 @@ public class MemberService {
       member.setOrganization(request.department() == null ? member.getDepartment() : normalizeDepartment(request.department()),
         request.jobRank() == null ? member.getJobRank() : request.jobRank());
     }
+    if (request.team() != null) {
+      member.changeTeam(normalizeTeam(request.team()));
+    }
     if (request.phone() != null) {
       member.changePhone(normalizePhone(request.phone()));
     }
@@ -147,6 +150,13 @@ public class MemberService {
   public static String normalizeDepartment(String department) {
     String value = department == null ? "" : department.trim();
     if (value.isEmpty() || value.length() > 100) throw new BusinessException(ErrorCode.INVALID_INPUT, "부서는 1~100자로 적어 주세요.");
+    return value;
+  }
+
+  // 팀은 화면에서 목록으로 고르고, 서버는 길이만 확인 (팀 목록이 바뀌어도 예전 값은 그대로 둠)
+  static String normalizeTeam(String team) {
+    String value = team.trim();
+    if (value.isEmpty() || value.length() > 50) throw new BusinessException(ErrorCode.INVALID_INPUT, "팀은 1~50자로 적어 주세요.");
     return value;
   }
 

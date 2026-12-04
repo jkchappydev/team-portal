@@ -279,6 +279,24 @@ class MemberServiceTest {
   }
 
   @Test
+  void update_team_savesTrimmedAndRejectsEmpty() {
+    Member member = saved(3L, "팀원");
+    when(memberRepository.findById(3L)).thenReturn(Optional.of(member));
+
+    MemberResponse saved = memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, " 운영팀 "));
+    assertThat(saved.team()).isEqualTo("운영팀");
+    // 팀을 보내지 않으면 그대로 둠
+    assertThat(memberService.update(3L, new MemberUpdateRequest("팀원", null)).team()).isEqualTo("운영팀");
+
+    // 보낸 팀이 비어 있거나 너무 길면 거부
+    assertThatThrownBy(() -> memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, " ")))
+      .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
+    assertThatThrownBy(() -> memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "가".repeat(51))))
+      .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
+    assertThat(member.getTeam()).isEqualTo("운영팀");
+  }
+
+  @Test
   void update_extension_withNonDigits_throwsInvalidInput() {
     when(memberRepository.findById(3L)).thenReturn(Optional.of(saved(3L, "팀원")));
 

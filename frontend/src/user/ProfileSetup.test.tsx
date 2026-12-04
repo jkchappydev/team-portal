@@ -46,6 +46,7 @@ describe("최초 가입 정보 입력 미리보기", () => {
     expect(screen.getByText("미리보기 화면입니다. 입력해도 저장되지 않습니다.")).toBeTruthy();
 
     fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "개발팀")!);
+    fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "기획팀")!);
     fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "선임")!);
     fireEvent.change(screen.getByLabelText(/^전화번호/), { target: { value: "01012345678" } });
     fireEvent.change(screen.getByLabelText(/^내선번호/), { target: { value: "123" } });

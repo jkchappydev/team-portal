@@ -41,7 +41,7 @@ export function LoginPage() {
         <Stack gap={6} align="center">
           {/* 로고 (흰 배경을 투명하게 바꾼 이미지라 다크 모드에서도 그대로 사용) */}
           <img src="/logo.png" alt="logo" height={44} style={{ display: "block" }} />
-          <Title order={2} mt={8}>개발팀</Title>
+          <Title order={2} mt={8}>{process.env.NEXT_PUBLIC_PORTAL_NAME || "개발팀"}</Title>
           <Text size="sm" c="dimmed" ta="center">회사 Google 계정으로 로그인해 주세요</Text>
         </Stack>
         {error && (
