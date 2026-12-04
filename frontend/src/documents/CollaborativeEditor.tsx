@@ -49,6 +49,7 @@ import type { PageCopyActions } from "./editor/pageCopyContext";
 import { appendMissingPageBlocks } from "./editor/pageCommand";
 import type { PageEditor } from "./editor/pageCommand";
 import { pageSlashItem } from "./editor/pageSlashItem";
+import { turnBlockIntoPage } from "./editor/turnIntoPage";
 import { waitUntilSynced } from "./collabSession";
 import { openCreatedPage } from "./titleFocus";
 import { insertColumns, insertKeepingChildren, isInsideColumn } from "./editor/columnCommand";
@@ -422,6 +423,28 @@ function EditorView({ session, documentId, user, editable, spaceId }: EditorView
       });
     },
     onError: setScheduleError,
+    // 블록 메뉴 "전환 > 페이지": 블록 글을 제목으로 이 페이지 아래에 새 페이지를 만들고, 하위 블록은 그 본문으로 (editor/turnIntoPage)
+    turnIntoPage: spaceId === undefined ? undefined : (blockId) => {
+      const block = editor.getBlock(blockId);
+      if (!block) return;
+      setScheduleError(null);
+      turnBlockIntoPage({ block: block as never, sourceDocumentId: documentId }, {
+        createPage: (title) => createDocument(spaceId, documentId, title).then((created) => created.id),
+        movePage: (pageId, parentId) => moveDocument(pageId, parentId).then(() => refreshPageQueries(queryClient, pageId)),
+        appendBlocks: appendBlocksToDocument,
+        deletePage: deleteDocument,
+        replaceWithPage: (createdId) => {
+          const page = { type: "page", props: { documentId: createdId } };
+          // 페이지를 만드는 사이 원래 블록이 지워졌으면 맨 끝에 넣음
+          const current = editor.getBlock(blockId);
+          if (current) editor.replaceBlocks([current], [page as never]);
+          else editor.insertBlocks([page as never], editor.document[editor.document.length - 1], "after");
+        },
+      })
+        .then((createdId) => refreshPageQueries(queryClient, createdId))
+        .catch((error: unknown) =>
+          setScheduleError(error instanceof Error && error.message ? error.message : "페이지로 바꾸지 못했습니다."));
+    },
   };
 
   // 페이지 블록 복사·잘라내 붙여넣기 (editor/pagePaste): 잘라낸 것은 이 페이지 아래로 옮기고, 복사한 것은 이 페이지 아래에 사본

@@ -1,4 +1,7 @@
 import { ko } from "@blocknote/core/locales";
+import { plainText } from "./plainText";
+
+export { plainText };
 
 // 블록 메뉴 "전환"으로 바꿀 수 있는 글 종류 (이름은 슬래시 메뉴와 같은 문구)
 export type TurnIntoKey =
@@ -51,18 +54,6 @@ export function currentTurnIntoKey(block: Pick<TurnIntoBlock, "type" | "props">)
     return level >= 1 && level <= 3 ? (`heading${level}` as TurnIntoKey) : null;
   }
   return TURN_INTO_OPTIONS.some((option) => option.key === block.type) ? (block.type as TurnIntoKey) : null;
-}
-
-// 글자 내용을 서식 없는 글로 (코드 블록은 서식·멘션을 담을 수 없음)
-export function plainText(content: unknown): string {
-  if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
-  return content.map((item: { type?: string; text?: string; content?: unknown; props?: { name?: string } }) => {
-    if (item.type === "text") return item.text ?? "";
-    if (item.type === "link") return plainText(item.content);
-    if (item.type === "mention") return `@${item.props?.name ?? ""}`;
-    return "";
-  }).join("");
 }
 
 // 블록을 다른 글 종류로 바꾸는 변경 (글은 그대로 두고 종류만 바꿈)

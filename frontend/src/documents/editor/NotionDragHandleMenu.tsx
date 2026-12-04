@@ -163,7 +163,8 @@ export function NotionDragHandleMenu() {
           />
         </>
       )}
-      {canTurnInto(block) && <TurnIntoSubmenu current={currentTurnIntoKey(block as unknown as TurnIntoBlock)} onSelect={turnInto} />}
+      {canTurnInto(block) && <TurnIntoSubmenu current={currentTurnIntoKey(block as unknown as TurnIntoBlock)} onSelect={turnInto}
+        onSelectPage={pageCopy?.turnIntoPage && (() => pageCopy.turnIntoPage!(block.id))} />}
       <ColorSubmenu
         kinds={(["textColor", "backgroundColor"] as const).filter(supports)}
         current={currentColor}

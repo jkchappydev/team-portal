@@ -6,6 +6,8 @@ export interface PageCopyActions {
   copyPage: (documentId: number) => Promise<number>;
   // 사본을 만들지 못했을 때 본문 위 안내 칸에 보여 줄 문구
   onError: (message: string) => void;
+  // 블록 메뉴 "전환 > 페이지": 블록을 새 하위 페이지로 바꿈 (없으면 메뉴에서 뺌)
+  turnIntoPage?: (blockId: string) => void;
 }
 
 export const PageCopyContext = createContext<PageCopyActions | null>(null);
