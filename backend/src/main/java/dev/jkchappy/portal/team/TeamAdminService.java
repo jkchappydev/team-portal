@@ -36,6 +36,22 @@ public class TeamAdminService {
       (rs, i) -> new TeamAdminItem(rs.getLong(1), rs.getString(2), rs.getInt(3), subs.getOrDefault(rs.getLong(1), List.of())));
   }
 
+  @Transactional(readOnly = true)
+  public String departmentName() {
+    return jdbcTemplate.queryForObject("select name from department where id = 1", String.class);
+  }
+
+  // 맨 위 부서 이름 변경, 부서원에 저장된 부서 이름도 함께 바꿈
+  @Transactional
+  public String renameDepartment(String name) {
+    String value = normalize(name);
+    String old = jdbcTemplate.queryForObject("select name from department where id = 1 for update", String.class);
+    if (old.equals(value)) return value;
+    jdbcTemplate.update("update department set name = ? where id = 1", value);
+    jdbcTemplate.update("update member set department = ? where department = ?", value, old);
+    return value;
+  }
+
   // 새 팀은 맨 아래
   @Transactional
   public void createTeam(String name) {
@@ -76,7 +92,7 @@ public class TeamAdminService {
     addUsage(usages, "외부 연락처", "건", count("select count(*) from external_contact where registration_team = ?", team.name()));
     if (!usages.isEmpty()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT,
-        String.join(", ", usages) + "이 이 팀에 있어 삭제할 수 없습니다. 먼저 다른 팀으로 옮겨 주세요.");
+        "부서에 소속된 " + String.join(", ", usages) + "이 남아 있습니다.\n다른 부서로 이동한 후 삭제해 주세요.");
     }
     jdbcTemplate.update("delete from team where id = ?", id);
     reorder("select id from team order by sort_order, id", "update team set sort_order = ? where id = ?");
@@ -125,7 +141,7 @@ public class TeamAdminService {
     int members = count("select count(*) from member where team = ? and sub_team = ? and deleted_on is null", sub.teamName(), sub.name());
     if (members > 0) {
       throw new BusinessException(ErrorCode.INVALID_INPUT,
-        "부서원 " + members + "명이 이 소속에 있어 삭제할 수 없습니다. 먼저 다른 소속으로 옮겨 주세요.");
+        "팀에 소속된 부서원 " + members + "명이 남아 있습니다.\n다른 팀으로 이동한 후 삭제해 주세요.");
     }
     // 퇴사 처리한 팀원에게 남은 소속 값은 비움
     jdbcTemplate.update("update member set sub_team = null where team = ? and sub_team = ?", sub.teamName(), sub.name());

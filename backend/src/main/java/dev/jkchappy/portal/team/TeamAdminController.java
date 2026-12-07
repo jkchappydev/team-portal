@@ -30,6 +30,12 @@ public class TeamAdminController {
     return ApiResponse.ok(teamAdminService.list());
   }
 
+  @PatchMapping("/department")
+  public ApiResponse<String> renameDepartment(@Valid @RequestBody TeamNameRequest request, @CurrentUser Long userId) {
+    accountService.requireAdmin(userId);
+    return ApiResponse.ok(teamAdminService.renameDepartment(request.name()));
+  }
+
   @PostMapping
   public ApiResponse<List<TeamAdminItem>> create(@Valid @RequestBody TeamNameRequest request, @CurrentUser Long userId) {
     accountService.requireAdmin(userId);

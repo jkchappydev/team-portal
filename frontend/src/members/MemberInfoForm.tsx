@@ -7,6 +7,7 @@ import { JOB_RANKS, updateMember } from "../api/members";
 import { formatExtension, formatPhone } from "./phone";
 import type { JobRank, MemberDto } from "../api/members";
 import { DEPARTMENT_DIRECT, isMemberInfoComplete, memberInfoRequest, toMemberInfoValues } from "./memberInfo";
+import { DEFAULT_DEPARTMENT, useDepartmentName } from "./department";
 import type { MemberInfoValues } from "./memberInfo";
 
 interface Props {
@@ -18,11 +19,8 @@ interface Props {
   preview?: boolean;
 }
 
-// 부서 이름은 포털 이름과 같음 (그 컴퓨터의 .env.local NEXT_PUBLIC_PORTAL_NAME으로만 바꿀 수 있음)
-const DEPARTMENT = process.env.NEXT_PUBLIC_PORTAL_NAME || "문화콘텐츠사업부";
-
-// 고를 수 있는 부서 (우선 부서 한 곳, 그 아래 팀은 서버 설정의 팀 목록)
-export const DEPARTMENTS = [DEPARTMENT];
+// 서버에서 이름을 받기 전 기본 부서 (테스트에서도 씀)
+export const DEPARTMENTS = [DEFAULT_DEPARTMENT];
 
 // 목록에 없는 예전 값도 고를 수 있게 함께 보여 줌
 function withCurrent(options: string[], current: string | null | undefined): string[] {
@@ -41,9 +39,11 @@ interface FieldsProps {
 // 팀원 정보 입력 칸 (저장 버튼 없이 값만 다룸, 설정 창은 공통 저장 버튼으로 저장)
 export function MemberInfoFields({ name, originalDepartment, originalTeam, values, onChange }: FieldsProps) {
   const set = (patch: Partial<MemberInfoValues>) => onChange({ ...values, ...patch });
+  // 고를 수 있는 부서 (부서 한 곳, 관리자가 부서원 관리에서 이름 수정)
+  const departments = [useDepartmentName()];
   // 고른 부서의 하위 팀 (원래 고른 부서·팀 그대로면 목록에 없는 예전 팀도 함께 보여 줌)
   const { data: allTeams = [] } = useQuery({ queryKey: ["teams"], queryFn: listTeams, staleTime: 5 * 60_000 });
-  const teamsOf = (department: string) => (DEPARTMENTS.includes(department) ? allTeams : []);
+  const teamsOf = (department: string) => (departments.includes(department) ? allTeams : []);
   const teams = teamsOf(values.department);
   const listedTeams = values.department === (originalDepartment ?? "") ? withCurrent(teams, originalTeam) : teams;
   // 팀 없이 부서에 바로 속하는 사람(상무 등)을 위해 맨 위에 "부서 직속"
@@ -57,7 +57,7 @@ export function MemberInfoFields({ name, originalDepartment, originalTeam, value
       {/* 이름은 가입한 구글 계정 이름 그대로 보여 주기만 함 */}
       <TextInput label="이름" value={name} readOnly variant="filled" description="구글 계정 이름으로 표시됩니다." />
       {/* 부서는 정해진 목록에서 고름 (예전에 직접 적은 부서는 목록에 함께 보여 값이 사라지지 않게 함) */}
-      <Select label="부서" withAsterisk placeholder="부서 선택" data={withCurrent(DEPARTMENTS, originalDepartment)} value={values.department || null}
+      <Select label="부서" withAsterisk placeholder="부서 선택" data={withCurrent(departments, originalDepartment)} value={values.department || null}
         onChange={(v) => {
           const department = v ?? "";
           // 부서를 바꾸면 그 부서에 없는 팀은 비움

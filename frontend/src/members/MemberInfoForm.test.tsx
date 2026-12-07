@@ -7,7 +7,7 @@ import { DEPARTMENTS, MemberInfoFields } from "./MemberInfoForm";
 import type { MemberInfoValues } from "./memberInfo";
 
 // 서버 설정의 팀 목록 (팀원이 아직 없는 신설팀 포함)
-vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀", "신설팀"]), listSubTeams: vi.fn(async () => ({ 개발팀: ["플랫폼팀", "이북팀"], 운영팀: [] })) }));
+vi.mock("../api/teams", () => ({ getDepartment: vi.fn(async () => "문화콘텐츠사업부"), listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀", "신설팀"]), listSubTeams: vi.fn(async () => ({ 개발팀: ["플랫폼팀", "이북팀"], 운영팀: [] })) }));
 
 function Harness({ initial, originalDepartment, originalTeam }: {
   initial: MemberInfoValues; originalDepartment?: string | null; originalTeam?: string | null;

@@ -29,3 +29,7 @@ export const createSubTeam = (teamId: number, name: string) => send(`/api/admin/
 export const renameSubTeam = (id: number, name: string) => send(`/api/admin/teams/sub-teams/${id}`, "PATCH", { name });
 export const deleteSubTeam = (id: number) => send(`/api/admin/teams/sub-teams/${id}`, "DELETE");
 export const moveSubTeam = (id: number, index: number) => send(`/api/admin/teams/sub-teams/${id}/position`, "PATCH", { index });
+
+// 맨 위 부서 이름 수정 (바뀐 이름을 돌려줌)
+export const renameDepartment = (name: string) =>
+  apiFetch<string>("/api/admin/teams/department", { method: "PATCH", body: JSON.stringify({ name }) });

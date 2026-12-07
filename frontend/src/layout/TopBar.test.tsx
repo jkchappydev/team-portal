@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MantineProvider } from "@mantine/core";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -9,17 +10,17 @@ import { TopBar } from "./TopBar";
 vi.mock("../notifications/DocumentUpdatesBell", () => ({ DocumentUpdatesBell: () => null }));
 vi.mock("../documents/SearchDialog", () => ({ SearchDialog: () => null }));
 vi.mock("../user/ProfileSettingsModal", () => ({ ProfileSettingsModal: () => null }));
-vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "문화콘텐츠기획부"]), listSubTeams: vi.fn(async () => ({})) }));
+vi.mock("../api/teams", () => ({ getDepartment: vi.fn(async () => "문화콘텐츠사업부"), listTeams: vi.fn(async () => ["개발팀", "문화콘텐츠기획부"]), listSubTeams: vi.fn(async () => ({})) }));
 
 const user: MemberDto = { id: 1, name: "홍길동", active: true, jobRank: "SENIOR" };
 
 function renderTopBar(mobile: boolean, who: MemberDto = user) {
   render(
-    <MantineProvider>
+    <QueryClientProvider client={new QueryClient()}><MantineProvider>
       <MemoryRouter>
         <TopBar user={who} mobile={mobile} navOpened={false} onToggleNav={vi.fn()} />
       </MemoryRouter>
-    </MantineProvider>,
+    </MantineProvider></QueryClientProvider>,
   );
 }
 

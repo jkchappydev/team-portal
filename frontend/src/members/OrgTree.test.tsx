@@ -36,22 +36,22 @@ describe("OrgTree 팀·소속 관리", () => {
   });
   afterEach(() => cleanup());
 
-  it("팀 추가와 소속 추가는 이름 입력 창에서 저장한다", async () => {
+  it("부서 추가와 팀 추가는 이름 입력 창에서 저장한다", async () => {
     vi.mocked(listAdminTeams).mockResolvedValue(teams);
     vi.mocked(createTeam).mockResolvedValue(teams);
     vi.mocked(createSubTeam).mockResolvedValue(teams);
     renderTree();
     await screen.findByText("가팀");
-    // 맨 위 부서 줄과 가팀 줄에 부서원 수
+    // 제목 옆, 맨 위 부서 줄, 가팀 줄에 부서원 수 (소속 줄에는 표시 안 함)
     expect(screen.getByText("문화콘텐츠사업부")).toBeTruthy();
-    expect(screen.getAllByText("부서원 1명")).toHaveLength(2);
+    expect(screen.getAllByText("1명")).toHaveLength(3);
 
-    fireEvent.click(screen.getByRole("button", { name: "+ 팀 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ 부서 추가" }));
     fireEvent.change(await screen.findByLabelText(/^이름/, { selector: "input" }), { target: { value: " 신설팀 " } });
     fireEvent.click(screen.getByRole("button", { name: "추가" }));
     await waitFor(() => expect(createTeam).toHaveBeenCalledWith("신설팀"));
 
-    fireEvent.click(screen.getAllByRole("button", { name: "+ 소속 추가" })[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: "+ 팀 추가" })[1]);
     fireEvent.change(await screen.findByLabelText(/^이름/, { selector: "input" }), { target: { value: "나1소속" } });
     fireEvent.click(screen.getByRole("button", { name: "추가" }));
     await waitFor(() => expect(createSubTeam).toHaveBeenCalledWith(2, "나1소속"));
@@ -59,13 +59,13 @@ describe("OrgTree 팀·소속 관리", () => {
 
   it("삭제는 확인 창을 거치고, 쓰는 곳이 있어 서버가 거절하면 그 이유를 보여 준다", async () => {
     vi.mocked(listAdminTeams).mockResolvedValue(teams);
-    vi.mocked(deleteTeam).mockRejectedValue(new ApiError("INVALID_INPUT", "부서원 1명이 이 팀에 있어 삭제할 수 없습니다. 먼저 다른 팀으로 옮겨 주세요.", 400));
+    vi.mocked(deleteTeam).mockRejectedValue(new ApiError("INVALID_INPUT", "부서에 소속된 부서원 1명이 남아 있습니다.\n다른 부서로 이동한 후 삭제해 주세요.", 400));
     renderTree();
     await screen.findByText("가팀");
     fireEvent.click(screen.getByRole("button", { name: "가팀 메뉴" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "삭제" }));
     expect(deleteTeam).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole("button", { name: "삭제" }));
-    expect(await screen.findByText(/부서원 1명이 이 팀에 있어/)).toBeTruthy();
+    expect(await screen.findByText(/부서에 소속된 부서원 1명이 남아 있습니다/)).toBeTruthy();
   });
 });

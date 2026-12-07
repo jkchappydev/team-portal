@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MantineProvider } from "@mantine/core";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
@@ -35,7 +36,7 @@ describe("AppLayout 좁은 화면 메뉴", () => {
     })) as unknown as typeof window.matchMedia;
     try {
       render(
-        <MantineProvider>
+        <QueryClientProvider client={new QueryClient()}><MantineProvider>
           <MemoryRouter initialEntries={["/"]}>
             <Routes>
               <Route element={<AppLayout />}>
@@ -44,7 +45,7 @@ describe("AppLayout 좁은 화면 메뉴", () => {
               </Route>
             </Routes>
           </MemoryRouter>
-        </MantineProvider>,
+        </MantineProvider></QueryClientProvider>,
       );
       fireEvent.click(screen.getByRole("button", { name: "메뉴 열기" }));
       expect(screen.getByRole("button", { name: "메뉴 닫기" })).toBeTruthy();
@@ -64,7 +65,7 @@ describe("AppLayout 좁은 화면 메뉴", () => {
     })) as unknown as typeof window.matchMedia;
     try {
       render(
-        <MantineProvider>
+        <QueryClientProvider client={new QueryClient()}><MantineProvider>
           <MemoryRouter initialEntries={["/contacts"]}>
             <Routes>
               <Route element={<AppLayout />}>
@@ -73,7 +74,7 @@ describe("AppLayout 좁은 화면 메뉴", () => {
               </Route>
             </Routes>
           </MemoryRouter>
-        </MantineProvider>,
+        </MantineProvider></QueryClientProvider>,
       );
       const header = screen.getByRole("banner");
       expect(within(header).getByRole("button", { name: "수정 알림" })).toBeTruthy();
@@ -86,7 +87,7 @@ describe("AppLayout 좁은 화면 메뉴", () => {
 
   it("넓은 화면도 위쪽 줄에 포털 이름·검색·수정 알림·내 정보를 두고, 메뉴 버튼은 두지 않는다", async () => {
     render(
-      <MantineProvider>
+      <QueryClientProvider client={new QueryClient()}><MantineProvider>
         <MemoryRouter initialEntries={["/contacts"]}>
           <Routes>
             <Route element={<AppLayout />}>
@@ -95,7 +96,7 @@ describe("AppLayout 좁은 화면 메뉴", () => {
             </Route>
           </Routes>
         </MemoryRouter>
-      </MantineProvider>,
+      </MantineProvider></QueryClientProvider>,
     );
     const header = screen.getByRole("banner");
     expect(within(header).queryByRole("button", { name: "메뉴 열기" })).toBeNull();
@@ -121,7 +122,7 @@ describe("AppLayout 좁은 화면 메뉴", () => {
     })) as unknown as typeof window.matchMedia;
     try {
       render(
-        <MantineProvider>
+        <QueryClientProvider client={new QueryClient()}><MantineProvider>
           <MemoryRouter initialEntries={["/"]}>
             <Routes>
               <Route element={<AppLayout />}>
@@ -129,7 +130,7 @@ describe("AppLayout 좁은 화면 메뉴", () => {
               </Route>
             </Routes>
           </MemoryRouter>
-        </MantineProvider>,
+        </MantineProvider></QueryClientProvider>,
       );
       expect(screen.queryByTestId("nav-overlay")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "메뉴 열기" }));

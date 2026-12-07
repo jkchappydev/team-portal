@@ -5,7 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { createContact, deleteContact, listContacts, updateContact } from "../api/contacts";
 import { ContactsPage } from "./ContactsPage";
 
-vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "문화콘텐츠운영부"]) }));
+vi.mock("../api/teams", () => ({ getDepartment: vi.fn(async () => "문화콘텐츠사업부"), listTeams: vi.fn(async () => ["개발팀", "문화콘텐츠운영부"]) }));
 vi.mock("../api/contacts", () => ({
   CONTACTS_KEY: ["contacts"],
   listContacts: vi.fn(),

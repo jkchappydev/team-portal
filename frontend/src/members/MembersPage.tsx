@@ -412,8 +412,8 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
               <Table.Tr>
                 {/* 모든 열은 내용 길이에 맞춘 고정 폭, 화면 폭(maw)도 열 합에 맞춰 열 사이가 벌어지지 않게 함 */}
                 <Table.Th w={200}>이름</Table.Th>
-                <Table.Th w={150}>팀</Table.Th>
-                <Table.Th w={140}>소속</Table.Th>
+                <Table.Th w={150}>부서</Table.Th>
+                <Table.Th w={140}>팀</Table.Th>
                 <Table.Th w={80}>직책</Table.Th>
                 <Table.Th w={90}>내선번호</Table.Th>
                 <Table.Th w={140}>전화번호</Table.Th>

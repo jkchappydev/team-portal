@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SidebarTeamSwitch } from "./SidebarTeamSwitch";
 
 // 서버 설정의 팀 목록 (신설팀은 팀원이 아직 없음)
-vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "신설팀"]), listSubTeams: vi.fn(async () => ({})) }));
+vi.mock("../api/teams", () => ({ getDepartment: vi.fn(async () => "문화콘텐츠사업부"), listTeams: vi.fn(async () => ["개발팀", "운영팀", "신설팀"]), listSubTeams: vi.fn(async () => ({})) }));
 vi.mock("../user/currentUser", () => ({ useCurrentUser: () => ({ user: { id: 1, name: "홍길동", developer: true, team: "개발팀" }, me: null }) }));
 
 describe("SidebarTeamSwitch", () => {

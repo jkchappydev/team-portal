@@ -7,7 +7,7 @@ import { updateMember } from "../api/members";
 import { useCurrentUser } from "./currentUser";
 import { ProfileSetupPreview } from "./ProfileSetup";
 
-vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]), listSubTeams: vi.fn(async () => ({})) }));
+vi.mock("../api/teams", () => ({ getDepartment: vi.fn(async () => "문화콘텐츠사업부"), listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]), listSubTeams: vi.fn(async () => ({})) }));
 vi.mock("../api/members", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/members")>()), updateMember: vi.fn(),
 }));

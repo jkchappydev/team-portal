@@ -10,7 +10,7 @@ import { useCurrentUser } from "../user/currentUser";
 import { MembersPage } from "./MembersPage";
 
 vi.mock("../api/admin", () => ({ listSignupRequests: vi.fn(), approveSignup: vi.fn(), rejectSignup: vi.fn(), reopenSignup: vi.fn(), setMemberAdmin: vi.fn(), setMemberDeveloper: vi.fn() }));
-vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]), listSubTeams: vi.fn(async () => ({})) }));
+vi.mock("../api/teams", () => ({ getDepartment: vi.fn(async () => "문화콘텐츠사업부"), listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]), listSubTeams: vi.fn(async () => ({})) }));
 vi.mock("../api/members", async (importOriginal) => ({ ...(await importOriginal<typeof import("../api/members")>()), listMembers: vi.fn(), updateMember: vi.fn(), moveMember: vi.fn(), placeMember: vi.fn(), deleteMember: vi.fn() }));
 // 부서원 관리의 팀 › 소속 묶음 (개발팀 아래 소속 플랫폼팀)
 vi.mock("../api/adminTeams", async (importOriginal) => ({ ...(await importOriginal<typeof import("../api/adminTeams")>()), listAdminTeams: vi.fn() }));
@@ -182,7 +182,7 @@ describe("팀원 관리", () => {
     expect(await screen.findByText("개발팀")).toBeTruthy();
     const order = () => Array.from(document.querySelectorAll(".org-dept-row, [data-member-row], .org-head-row")).map((el) => el.textContent ?? "");
     await waitFor(() => expect(order().some((t) => t.startsWith("셋째"))).toBe(true));
-    const rows = order().map((t) => t.split(/[0-9]|부서원|연락처|관리자|팀원|-/)[0]);
+    const rows = order().map((t) => t.split(/[0-9]|부서원|연락처|관리자|팀원|-|⋯/)[0]);
     expect(rows).toEqual(["문화콘텐츠사업부", "셋째", "개발팀", "첫째", "플랫폼팀", "둘째"]);
   });
 
@@ -256,7 +256,7 @@ describe("팀원 관리", () => {
     renderPage("list");
     expect(await screen.findByText("운영팀")).toBeTruthy();
     const heads = Array.from(document.querySelectorAll("thead th")).map((th) => th.textContent);
-    expect(heads.slice(0, 4)).toEqual(["이름", "팀", "소속", "직책"]);
+    expect(heads.slice(0, 4)).toEqual(["이름", "부서", "팀", "직책"]);
     const cells = (name: string) => Array.from(screen.getByText(name).closest("tr")!.querySelectorAll("td")).map((td) => td.textContent);
     expect(cells("기존 팀원").slice(1, 3)).toEqual(["운영팀", "플랫폼팀"]);
     // 팀·소속을 정하지 않은 사람은 -

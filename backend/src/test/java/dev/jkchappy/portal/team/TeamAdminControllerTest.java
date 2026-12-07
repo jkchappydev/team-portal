@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -63,6 +64,16 @@ class TeamAdminControllerTest {
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data[0].name").value("개발팀"))
       .andExpect(jsonPath("$.data[0].subTeams[0].name").value("문화플랫폼사업팀"));
+  }
+
+  @Test
+  void renameDepartment_byAdmin() throws Exception {
+    when(teamAdminService.renameDepartment("콘텐츠본부")).thenReturn("콘텐츠본부");
+
+    mockMvc.perform(patch("/api/admin/teams/department").with(loginAs(1L))
+        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"콘텐츠본부\"}"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data").value("콘텐츠본부"));
   }
 
   @Test

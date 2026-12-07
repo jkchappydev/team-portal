@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.jkchappy.portal.TestcontainersConfig;
 import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.member.JdbcTeamCatalog;
+import dev.jkchappy.portal.member.JobRank;
 import dev.jkchappy.portal.member.Member;
 import dev.jkchappy.portal.member.MemberRepository;
 import dev.jkchappy.portal.member.TeamService;
@@ -70,6 +71,20 @@ class TeamAdminServiceTest {
     assertThat(jdbcTemplate.queryForObject("select registration_team from external_contact where name = '홍길동'", String.class))
       .isEqualTo("콘텐츠기획팀");
     assertThatThrownBy(() -> service.renameTeam(teamId("콘텐츠기획팀"), "문화콘텐츠운영부")).isInstanceOf(BusinessException.class);
+  }
+
+  // 부서 이름을 바꾸면 부서원에 저장된 부서 이름도 함께 바뀜
+  @Test
+  void renameDepartment_updatesMembers() {
+    Member member = Member.create("부서원");
+    member.setOrganization("문화콘텐츠사업부", JobRank.EXECUTIVE);
+    Long memberId = memberRepository.saveAndFlush(member).getId();
+
+    assertThat(service.renameDepartment(" 콘텐츠본부 ")).isEqualTo("콘텐츠본부");
+
+    assertThat(service.departmentName()).isEqualTo("콘텐츠본부");
+    assertThat(jdbcTemplate.queryForObject("select department from member where id = ?", String.class, memberId)).isEqualTo("콘텐츠본부");
+    assertThatThrownBy(() -> service.renameDepartment(" ")).isInstanceOf(BusinessException.class);
   }
 
   // 부서원이 있는 팀은 지울 수 없고, 아무도 안 쓰는 팀은 소속과 함께 지워짐

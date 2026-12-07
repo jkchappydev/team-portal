@@ -35,6 +35,9 @@ class TeamControllerTest {
   @MockitoBean
   private MemberService memberService;
 
+  @MockitoBean
+  private dev.jkchappy.portal.team.TeamAdminService teamAdminService;
+
   @Autowired
   private MockMvc mockMvc;
 
@@ -47,6 +50,15 @@ class TeamControllerTest {
   @Test
   void list_withoutUser_returns401() throws Exception {
     mockMvc.perform(get("/api/teams")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void department_returnsName() throws Exception {
+    when(teamAdminService.departmentName()).thenReturn("문화콘텐츠사업부");
+
+    mockMvc.perform(get("/api/teams/department").with(loginAs(1L)))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data").value("문화콘텐츠사업부"));
   }
 
   @Test
