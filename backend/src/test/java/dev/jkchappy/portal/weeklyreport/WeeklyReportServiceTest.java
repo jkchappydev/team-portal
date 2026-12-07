@@ -70,9 +70,17 @@ class WeeklyReportServiceTest {
 
   @BeforeEach
   void setUp() {
-    me = memberRepository.save(Member.create("나")).getId();
-    other = memberRepository.save(Member.create("동료")).getId();
+    me = memberRepository.save(teamMember("나")).getId();
+    other = memberRepository.save(teamMember("동료")).getId();
     portal = spaceRepository.save(Space.create("팀 포털", null, me)).getId();
+  }
+
+  private static final String TEAM = "개발팀";
+
+  private static Member teamMember(String name) {
+    Member member = Member.create(name);
+    member.changeTeam(TEAM);
+    return member;
   }
 
   private WeeklyReportItem item(String content, Integer progress) {
@@ -151,7 +159,7 @@ class WeeklyReportServiceTest {
     service.save(me, WEEK, new WeeklyReportRequest(
       List.of(item("API 설계", 100), item("회귀 테스트", 80)), List.of(item("배포 정리", null)), "예산 품의 필요", true));
 
-    TeamWeeklyReport team = service.findTeam(WEEK);
+    TeamWeeklyReport team = service.findTeam(WEEK, TEAM);
 
     TeamWeeklyReport.MemberReport mine = team.members().stream().filter(m -> m.memberId().equals(me)).findFirst().orElseThrow();
     assertThat(mine.status()).isEqualTo("SUBMITTED");
@@ -166,8 +174,8 @@ class WeeklyReportServiceTest {
 
   @Test
   void findTeam_showsDeletedMembersUntilTheWeekTheyLeft_andInactiveOnlyWhenTheyWrote() {
-    Long left = memberRepository.save(Member.create("퇴사자")).getId();
-    Long paused = memberRepository.save(Member.create("휴직자")).getId();
+    Long left = memberRepository.save(teamMember("퇴사자")).getId();
+    Long paused = memberRepository.save(teamMember("휴직자")).getId();
     service.save(paused, WEEK.minusWeeks(1), new WeeklyReportRequest(List.of(item("자료 정리", 50)), List.of(), null, false));
     // 퇴사 처리한 날: 이번 주 일요일 (그 주 월~일에 속함)
     memberRepository.findById(left).orElseThrow().markDeleted(WEEK.plusDays(6));
@@ -175,13 +183,28 @@ class WeeklyReportServiceTest {
     memberRepository.flush();
 
     // 퇴사한 주와 그 전 주에는 쓰지 않았어도 일반 팀원처럼 미제출로 나옴
-    assertThat(service.findTeam(WEEK).members()).extracting(m -> m.name() + ":" + m.memberState() + ":" + m.status())
+    assertThat(service.findTeam(WEEK, TEAM).members()).extracting(m -> m.name() + ":" + m.memberState() + ":" + m.status())
       .containsExactlyInAnyOrder("나:ACTIVE:NONE", "동료:ACTIVE:NONE", "퇴사자:DELETED:NONE");
-    assertThat(service.findTeam(WEEK.minusWeeks(1)).members()).extracting(TeamWeeklyReport.MemberReport::name)
+    assertThat(service.findTeam(WEEK.minusWeeks(1), TEAM).members()).extracting(TeamWeeklyReport.MemberReport::name)
       .containsExactlyInAnyOrder("나", "동료", "퇴사자", "휴직자");
     // 다음 주부터는 나오지 않음
-    assertThat(service.findTeam(WEEK.plusWeeks(1)).members()).extracting(TeamWeeklyReport.MemberReport::name)
+    assertThat(service.findTeam(WEEK.plusWeeks(1), TEAM).members()).extracting(TeamWeeklyReport.MemberReport::name)
       .containsExactlyInAnyOrder("나", "동료");
+  }
+
+  // 모아보기는 볼 팀의 팀원만, 팀이 정해지지 않으면 아무도 나오지 않음
+  @Test
+  void findTeam_showsOnlyMembersOfThatTeam() {
+    Member planner = Member.create("기획자");
+    planner.changeTeam("기획팀");
+    memberRepository.save(planner);
+    memberRepository.save(Member.create("팀 없음"));
+
+    assertThat(service.findTeam(WEEK, TEAM).members()).extracting(TeamWeeklyReport.MemberReport::name)
+      .containsExactlyInAnyOrder("나", "동료");
+    assertThat(service.findTeam(WEEK, "기획팀").members()).extracting(TeamWeeklyReport.MemberReport::name)
+      .containsExactly("기획자");
+    assertThat(service.findTeam(WEEK, null).members()).isEmpty();
   }
 
   @Test
@@ -210,7 +233,7 @@ class WeeklyReportServiceTest {
     MyWeeklyReport cleared = service.save(me, WEEK, new WeeklyReportRequest(List.of(item(" ", null)), List.of(), "", true));
     assertThat(cleared.status()).isEqualTo("NONE");
     assertThat(cleared.submittedAt()).isNull();
-    assertThat(service.findTeam(WEEK).members()).filteredOn(m -> m.memberId().equals(me))
+    assertThat(service.findTeam(WEEK, TEAM).members()).filteredOn(m -> m.memberId().equals(me))
       .extracting(TeamWeeklyReport.MemberReport::status).containsExactly("NONE");
     // 다음 주 계획은 미리 쓸 수 있음
     assertThat(service.save(me, WEEK.plusWeeks(1), ok).status()).isEqualTo("DRAFT");

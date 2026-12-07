@@ -19,6 +19,7 @@ import dev.jkchappy.portal.common.WebConfig;
 import dev.jkchappy.portal.document.InternalTokenInterceptor;
 import dev.jkchappy.portal.member.CurrentUserArgumentResolver;
 import dev.jkchappy.portal.member.MemberService;
+import dev.jkchappy.portal.member.TeamService;
 import dev.jkchappy.portal.support.ControllerTestSecurity;
 import dev.jkchappy.portal.weeklyreport.dto.MyWeeklyReport;
 import dev.jkchappy.portal.weeklyreport.dto.TeamWeeklyReport;
@@ -49,6 +50,9 @@ class WeeklyReportControllerTest {
 
   @MockitoBean
   private MemberService memberService;
+
+  @MockitoBean
+  private TeamService teamService;
 
   @Autowired
   private MockMvc mockMvc;
@@ -95,7 +99,8 @@ class WeeklyReportControllerTest {
 
   @Test
   void team_returnsWeekReports() throws Exception {
-    when(weeklyReportService.findTeam(WEEK)).thenReturn(new TeamWeeklyReport(WEEK, List.of()));
+    when(teamService.resolve(any(), any())).thenReturn("개발팀");
+    when(weeklyReportService.findTeam(WEEK, "개발팀")).thenReturn(new TeamWeeklyReport(WEEK, List.of()));
 
     mockMvc.perform(get("/api/weekly-reports").param("week", "2026-11-30").with(loginAs(1L)))
       .andExpect(status().isOk())

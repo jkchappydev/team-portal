@@ -16,6 +16,7 @@ import { TYPE_LABELS } from "../workstatus/types";
 import { ChevronLineIcon } from "../documents/DefaultIcons";
 import { SPACE_SECTIONS, sectionOf } from "../documents/spaceKind";
 import { WeekPicker } from "./WeekPicker";
+import { useActiveTeam } from "../useActiveTeam";
 import { addWeeks, currentWeek, weekDays, weekFromParam, weekRange, weekTitle } from "./week";
 
 // 표 열 폭: 고정 열(팀원 180 · 지난주 진행 사항 136 · 다음 주 진행 예정 사항 320)과 프로젝트 열 하나 (index.css .wr-pin-* 와 같은 값)
@@ -97,7 +98,9 @@ export function WeeklyReportPage() {
   const navigate = useNavigate();
   const week = weekFromParam(params.get("week"));
   const [selected, setSelected] = useState<number | null>(null);
-  const team = useQuery({ queryKey: ["weeklyReport", "team", week], queryFn: () => getTeamWeeklyReport(week) });
+  // 팀 전용: 고른 팀이 바뀌면 다시 받음 (팀은 요청 머리글로 감)
+  const activeTeam = useActiveTeam();
+  const team = useQuery({ queryKey: ["weeklyReport", "team", week, activeTeam], queryFn: () => getTeamWeeklyReport(week) });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
   const days = weekDays(week);
   // 근무 상황표와 같은 조회 키 (화면을 오가도 다시 받지 않음)

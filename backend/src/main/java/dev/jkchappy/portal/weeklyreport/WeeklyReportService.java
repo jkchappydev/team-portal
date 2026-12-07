@@ -133,14 +133,16 @@ public class WeeklyReportService {
     return findMine(memberId, weekStart);
   }
 
-  // 한 주의 팀 보고: 활성 팀원 전체(팀원 목록 순서), 팀원 수와 상관없이 쿼리 몇 번으로 읽음
+  // 한 주의 팀 보고: 볼 팀의 팀원만(팀원 목록 순서), 팀원 수와 상관없이 쿼리 몇 번으로 읽음 (팀이 정해지지 않으면 빈 보고)
   @Transactional(readOnly = true)
-  public TeamWeeklyReport findTeam(LocalDate weekStart) {
+  public TeamWeeklyReport findTeam(LocalDate weekStart, String team) {
     requireMonday(weekStart);
+    if (team == null) return new TeamWeeklyReport(weekStart, List.of());
     Map<Long, Report> current = reportsOfWeek(weekStart);
     // 재직 팀원 + 퇴사 처리한 날이 속한 주(월~일)까지의 퇴사자 + 그 주에 쓴 보고가 있는 비활성 팀원
     // (월요일 기준이라 deletedOn >= 그 주 월요일이면 퇴사한 주이거나 그 전 주)
     List<Member> members = MemberOrder.sorted(memberRepository.findNotDeletedBefore(weekStart).stream()
+      .filter(m -> team.equals(m.getTeam()))
       .filter(m -> m.isActive() || m.isDeleted() || current.containsKey(m.getId()))
       .toList());
     Map<Long, Report> previous = reportsOfWeek(weekStart.minusWeeks(1));

@@ -1,5 +1,5 @@
-import { Fragment, useState } from "react";
-import { Group, ScrollArea, Stack, Text } from "@mantine/core";
+import { useState } from "react";
+import { Box, Collapse, Group, ScrollArea, Stack, Text } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createSpace, listSpaces, moveSpace } from "../api/spaces";
@@ -10,6 +10,7 @@ import type { MemberDto } from "../api/members";
 import { focusTitleState } from "../documents/titleFocus";
 import { SidebarMenuLink } from "./SidebarMenuLink";
 import { SidebarAddButton } from "./SidebarAddButton";
+import { SidebarSectionHeader } from "./SidebarSectionHeader";
 import { ActivityIcon, ArchiveIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
 import { SpaceList } from "./SpaceList";
 import { LinkList } from "./LinkList";
@@ -17,6 +18,7 @@ import { markNewItem } from "./reorderAnimation";
 import { useLastValue } from "./useLastValue";
 import { useCurrentUser } from "../user/currentUser";
 import { useActiveTeam } from "../useActiveTeam";
+import { showsMonitoring, useViewedTeam } from "./teamMenus";
 
 interface Props {
   user: MemberDto | null;
@@ -27,6 +29,16 @@ export function Sidebar({ user }: Props) {
   const queryClient = useQueryClient();
   const { me } = useCurrentUser();
   const activeTeam = useActiveTeam();
+  const viewedTeam = useViewedTeam();
+  // 접어 둔 프로젝트 칸 (새로고침해도 유지)
+  const [collapsedSections, setCollapsedSections] = useState<SpaceSection[]>(() =>
+    SPACE_SECTIONS.map((s) => s.value).filter((v) => localStorage.getItem(`sidebar-collapsed:${v}`) === "1"));
+  const toggleSection = (section: SpaceSection) => setCollapsedSections((prev) => {
+    const collapsed = !prev.includes(section);
+    if (collapsed) localStorage.setItem(`sidebar-collapsed:${section}`, "1");
+    else localStorage.removeItem(`sidebar-collapsed:${section}`);
+    return collapsed ? [...prev, section] : prev.filter((s) => s !== section);
+  });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces", activeTeam, me?.team], queryFn: listSpaces, enabled: user !== null });
   // 프로젝트·페이지 중 고르는 창을 연 칸 (내부/외부 프로젝트, 이름은 만든 뒤 열린 화면의 제목 칸에서 입력)
   const [creatingIn, setCreatingIn] = useState<SpaceSection | null>(null);
@@ -61,14 +73,17 @@ export function Sidebar({ user }: Props) {
           스크롤바는 사이드바 오른쪽 경계선에 붙이고(바깥 여백만큼 넓힘), 메뉴는 원래 자리에 둠 */}
       <ScrollArea style={{ flex: 1 }} mr="calc(var(--mantine-spacing-sm) * -1)" offsetScrollbars="y" scrollbarSize={8}
         scrollHideDelay={0} data-testid="sidebar-scroll">
-        <Stack gap="xs" pr="sm">
-          {/* 개인 즐겨찾기는 머리글 없이 맨 위 (검색은 상단 바로 옮김) */}
+        <Stack gap={4} pr="sm">
+          {/* 나만 보는 메뉴 묶음 (맨 위라 구분선 없이 머리글만, 검색은 상단 바) */}
+          <Group mih={22}>
+            <Text size="sm" fw={700}>개인</Text>
+          </Group>
           <Stack gap={0}>
             <SidebarMenuLink to="/favorites" label="즐겨찾기" icon={<StarIcon />} />
           </Stack>
-          {/* 팀이 함께 쓰는 메뉴 머리글 (페이지·링크 머리글과 같은 모양, 추가 버튼 없음) */}
-          <Group justify="space-between" mt="sm" mih={22}>
-            <Text size="xs" c="dimmed">공통</Text>
+          {/* 부서 전체가 함께 쓰는 메뉴 묶음 (팀·관리 묶음 머리글과 같은 모양: 위 구분선 + 굵은 글씨) */}
+          <Group justify="space-between" mt={6} pt={10} mih={22} style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
+            <Text size="sm" fw={700}>공통</Text>
           </Group>
           <Stack gap={0}>
             <SidebarMenuLink to="/main" label="메인" icon={<HomeIcon />} />
@@ -79,29 +94,59 @@ export function Sidebar({ user }: Props) {
             <SidebarMenuLink to="/contacts" label="외부 연락처" icon={<ContactBookIcon />} />
             {/* 팀이 함께 쓰는 양식·자료 파일 (올리기·미리보기·다운로드) */}
             <SidebarMenuLink to="/forms" label="공유 보관함" icon={<ArchiveIcon />} />
-            {/* 팀 주간 업무 작성·모아보기 */}
-            <SidebarMenuLink to="/weekly-report" label="주간 업무" icon={<ClipboardIcon />} />
-            {/* 포털 서버 자원과 서버에서 도는 애플리케이션·DB 상태 */}
-            <SidebarMenuLink to="/monitoring" label="모니터링" icon={<ActivityIcon />} />
-            {user?.admin && <SidebarMenuLink to="/members" label="부서원 관리 (관리자 전용)" icon={<UserCogIcon />} />}
           </Stack>
+          {/* 여기부터 링크까지는 지금 보는 팀의 것 (팀을 바꾸면 이 묶음만 바뀜)
+              팀 이름은 하위 머리글(내부 프로젝트 등)보다 진하게, 위에 구분선을 둬 묶음의 제목으로 보이게 함 */}
+          {viewedTeam && (
+            <>
+              <Group mt={6} pt={10} mih={22} style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
+                {/* 다른 묶음(개인·공통·관리)처럼 범위 이름을 머리글로, 지금 보는 팀은 옆에 작게 */}
+                <Text size="sm" fw={700}>팀 스페이스</Text>
+                <Text size="xs" c="dimmed" ml={-8}>{viewedTeam}</Text>
+              </Group>
+              <Stack gap={0}>
+                {/* 팀 주간 업무 작성·모아보기 (고른 팀의 팀원만) */}
+                <SidebarMenuLink to="/weekly-report" label="주간 업무" icon={<ClipboardIcon />} />
+                {/* 포털 서버 자원과 서버에서 도는 애플리케이션·DB 상태 (개발팀만) */}
+                {showsMonitoring(viewedTeam) && <SidebarMenuLink to="/monitoring" label="모니터링" icon={<ActivityIcon />} />}
+                {/* 팀 프로젝트에서 지운 항목 */}
+                <SidebarMenuLink to="/trash" label="휴지통" icon={<TrashIcon />} />
+              </Stack>
+            </>
+          )}
           {/* 내부 프로젝트·외부 프로젝트 칸 (각 칸에서 만들고, 칸 사이로 끌어 옮기면 구분이 바뀜) */}
           {SPACE_SECTIONS.map(({ value, label }) => (
-            <Fragment key={value}>
-              <Group justify="space-between" mt="sm">
-                <Text size="xs" c="dimmed">{label}</Text>
-                <SidebarAddButton label={`${label} 새로 만들기`}
+            // 머리글과 목록을 한 덩어리로 (접힌 빈 목록이 칸 사이 간격을 한 번 더 만들지 않게)
+            <Stack key={value} gap={0}>
+              <SidebarSectionHeader label={label} collapsed={collapsedSections.includes(value)} onToggle={() => toggleSection(value)}
+                action={<SidebarAddButton label={`${label} 새로 만들기`}
                   loading={create.isPending && create.variables?.section === value}
-                  onClick={() => { create.reset(); setCreatingIn(value); }} />
-              </Group>
-              <SpaceList spaces={spaces.filter((space) => sectionOf(space) === value)}
-                onMove={(id, index) => reorder.mutate({ id, index, section: value })} />
-            </Fragment>
+                  onClick={() => { create.reset(); setCreatingIn(value); }} />} />
+              {/* 목록 위 간격은 접히는 부분 안에 둠 (접으면 간격도 같이 사라짐) */}
+              <Collapse expanded={!collapsedSections.includes(value)} transitionDuration={180}>
+                <Box pt={2}>
+                  <SpaceList spaces={spaces.filter((space) => sectionOf(space) === value)}
+                    onMove={(id, index) => reorder.mutate({ id, index, section: value })} />
+                </Box>
+              </Collapse>
+            </Stack>
           ))}
           {/* 링크는 프로젝트 목록 바로 아래에 붙음 */}
           {/* 팀이 함께 쓰는 외부 주소 (새 탭으로 열림) */}
           {user && <LinkList />}
-          <SidebarMenuLink to="/trash" label="휴지통" icon={<TrashIcon />} />
+          {/* 팀이 정해지지 않은 사람은 휴지통만 따로 */}
+          {!viewedTeam && <SidebarMenuLink to="/trash" label="휴지통" icon={<TrashIcon />} />}
+          {/* 관리자만 보는 메뉴는 팀 묶음 밖으로 (구분선으로 팀 묶음과 나눔) */}
+          {user?.admin && (
+            <>
+              <Group justify="space-between" mt={6} pt={10} mih={22} style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
+                <Text size="sm" fw={700}>관리 (관리자 전용)</Text>
+              </Group>
+              <Stack gap={0}>
+                <SidebarMenuLink to="/members" label="부서원 관리" icon={<UserCogIcon />} />
+              </Stack>
+            </>
+          )}
         </Stack>
       </ScrollArea>
       <CreateSpaceModal opened={creatingIn !== null} pending={create.isPending} error={create.error ? "만들지 못했습니다." : null}

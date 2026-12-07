@@ -81,7 +81,7 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
             </UnstyledButton>
           </Menu.Target>
           <Menu.Dropdown>
-            <Menu.Label>팀 페이지 이동(관리자 전용)</Menu.Label>
+            <Menu.Label>팀 페이지 이동 (관리자 전용)</Menu.Label>
             {teams.map((team) => <Menu.Item key={team} onClick={() => writeActiveTeam(team)}>{team}</Menu.Item>)}
           </Menu.Dropdown>
         </Menu>

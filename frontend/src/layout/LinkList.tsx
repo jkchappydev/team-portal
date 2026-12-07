@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { DragEvent, MouseEvent } from "react";
-import { ActionIcon, Alert, Box, Button, Group, Menu, Modal, NavLink, Stack, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Alert, Box, Button, Collapse, Group, Menu, Modal, NavLink, Stack, Text, Tooltip } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteLink, listLinks, LINKS_KEY, moveLink } from "../api/links";
 import type { LinkDto } from "../api/links";
@@ -13,6 +13,7 @@ import { isNewItem, useReorderAnimation } from "./reorderAnimation";
 import { useLastValue } from "./useLastValue";
 import { LinkIcon } from "./SidebarIcons";
 import { SidebarAddButton } from "./SidebarAddButton";
+import { SidebarSectionHeader, useSectionCollapsed } from "./SidebarSectionHeader";
 import { useActiveTeam } from "../useActiveTeam";
 
 const DRAG_TYPE = "application/x-portal-link";
@@ -58,6 +59,7 @@ export function LinkList() {
     const rows = Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-link-row]") ?? []);
     return dropSlotAt(e.clientY, rows.map((row) => row.getBoundingClientRect()));
   };
+  const [collapsed, toggleCollapsed] = useSectionCollapsed("links");
   const lineOf = (index: number) => {
     if (slot === index) return "before";
     if (slot === links.length && index === links.length - 1) return "after";
@@ -66,11 +68,13 @@ export function LinkList() {
 
   return (
     <>
-      <Group justify="space-between" mt="sm">
-        <Text size="xs" c="dimmed">링크</Text>
-        <SidebarAddButton label="링크 추가" onClick={() => setDialog({ editing: null })} />
-      </Group>
+      {/* 머리글과 목록을 한 덩어리로 (접힌 빈 목록이 사이드바 간격을 한 번 더 만들지 않게) */}
+      <Stack gap={0}>
+      <SidebarSectionHeader label="링크" collapsed={collapsed} onToggle={toggleCollapsed}
+        action={<SidebarAddButton label="링크 추가" onClick={() => setDialog({ editing: null })} />} />
+      <Collapse expanded={!collapsed} transitionDuration={180}>
       <Box
+        pt={2}
         data-testid="link-list"
         onDragOver={(e: DragEvent<HTMLDivElement>) => {
           if (draggingId === null) return;
@@ -104,6 +108,8 @@ export function LinkList() {
           ))}
         </Box>
       </Box>
+      </Collapse>
+      </Stack>
       <LinkDialog opened={dialog !== null} editing={shownDialog?.editing} onClose={() => setDialog(null)} />
       <LinkInfoDialog link={infoLink} onClose={() => setInfoLink(null)} />
     </>

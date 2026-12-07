@@ -13,6 +13,7 @@ import { Panel } from "./Panel";
 import { WeeklyReportPanel } from "./WeeklyReportPanel";
 import { ProjectGallery } from "./ProjectGallery";
 import { ServerMonitor } from "./ServerTable";
+import { showsMonitoring, useViewedTeam } from "../layout/teamMenus";
 import { TYPE_COLORS, chipColors } from "../workstatus/types";
 import { statusesByDay, monthsOf, thisWeekDays, weekDayLabel } from "./thisWeek";
 import { CURRENT_HIGHLIGHT_BACKGROUND } from "../workstatus/highlight";
@@ -200,6 +201,8 @@ function NewCsList() {
 const GRID_BREAKPOINTS = { xs: "400px", sm: "600px", md: "760px", lg: "900px", xl: "1200px" };
 
 export function MainPage() {
+  // 서버 모니터링은 개발팀 전용 (다른 팀은 주간 업무만 한 줄 전체로)
+  const monitoring = showsMonitoring(useViewedTeam());
   return (
     <Stack gap="md">
       <WeekStatuses />
@@ -209,8 +212,8 @@ export function MainPage() {
         <Grid.Col span={{ base: 12, lg: 6 }}><NewCsList /></Grid.Col>
       </Grid>
       <Grid gap="md" type="container" breakpoints={GRID_BREAKPOINTS}>
-        <Grid.Col span={{ base: 12, lg: 6 }}><WeeklyReportPanel /></Grid.Col>
-        <Grid.Col span={{ base: 12, lg: 6 }}><ServerMonitor /></Grid.Col>
+        <Grid.Col span={{ base: 12, lg: monitoring ? 6 : 12 }}><WeeklyReportPanel /></Grid.Col>
+        {monitoring && <Grid.Col span={{ base: 12, lg: 6 }}><ServerMonitor /></Grid.Col>}
       </Grid>
     </Stack>
   );

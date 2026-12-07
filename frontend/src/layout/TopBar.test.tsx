@@ -52,7 +52,7 @@ describe("TopBar", () => {
     fireEvent.click(screen.getByRole("button", { name: /^팀 공간 선택/ }));
     // 메뉴 전환 효과 중에는 역할 검색에서 숨김으로 보여 글자로 찾음
     expect(await screen.findByText("신설팀")).toBeTruthy();
-    expect(screen.getByText("팀 페이지 이동(관리자 전용)")).toBeTruthy();
+    expect(screen.getByText("팀 페이지 이동 (관리자 전용)")).toBeTruthy();
     expect(Array.from(document.querySelectorAll("[role='menuitem']")).map((item) => item.textContent)).toEqual(["개발팀", "운영팀", "신설팀"]);
   });
 });

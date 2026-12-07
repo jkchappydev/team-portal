@@ -5,6 +5,7 @@ import { listSpaces } from "../api/spaces";
 import { getTeamWeeklyReport } from "../api/weeklyReports";
 import { useCurrentUser } from "../user/currentUser";
 import { currentWeek, formatStamp } from "../weekly/week";
+import { useActiveTeam } from "../useActiveTeam";
 import { Panel } from "./Panel";
 
 const tagStyle = { flexShrink: 0, textTransform: "none" } as const;
@@ -13,7 +14,9 @@ const tagStyle = { flexShrink: 0, textTransform: "none" } as const;
 export function WeeklyReportPanel() {
   const week = currentWeek();
   const { user } = useCurrentUser();
-  const team = useQuery({ queryKey: ["weeklyReport", "team", week], queryFn: () => getTeamWeeklyReport(week) });
+  // 팀 전용: 고른 팀이 바뀌면 다시 받음 (팀은 요청 머리글로 감)
+  const activeTeam = useActiveTeam();
+  const team = useQuery({ queryKey: ["weeklyReport", "team", week, activeTeam], queryFn: () => getTeamWeeklyReport(week) });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
   const members = team.data?.members ?? [];
   const mine = members.find((m) => m.memberId === user?.id);
@@ -49,7 +52,7 @@ export function WeeklyReportPanel() {
         </Button>
       </Group>
       {groups.length === 0 ? (
-        <Text size="sm" c="dimmed" mt="sm">작성한 내용이 없습니다.</Text>
+        <Text size="sm" c="dimmed" mt="sm">아직 작성된 팀 주간 업무가 없습니다.</Text>
       ) : (
         <Box mt="sm" style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
           <ScrollArea.Autosize mah={320} type="auto">
