@@ -25,16 +25,16 @@ export function toMemberInfoValues(
   };
 }
 
-// 하위 팀 말고 모든 칸 필수, 전화번호는 국번 포함 9자리 이상
+// 팀(하위 팀) 말고 모든 칸 필수, 사업부는 저장할 때 자동으로 넣음, 전화번호는 국번 포함 9자리 이상
 export function isMemberInfoComplete(values: MemberInfoValues): boolean {
-  return !!values.department.trim() && !!values.team.trim() && !!values.jobRank
+  return !!values.team.trim() && !!values.jobRank
     && values.phone.replace(/\D/g, "").length >= 9 && !!values.extension.trim();
 }
 
-// 서버로 보낼 값 (앞뒤 공백 제거)
-export function memberInfoRequest(values: MemberInfoValues) {
+// 서버로 보낼 값 (앞뒤 공백 제거, 사업부는 한 곳이라 지금 사업부 이름)
+export function memberInfoRequest(values: MemberInfoValues, department: string) {
   return {
-    department: values.department.trim(),
+    department,
     team: values.team === DEPARTMENT_DIRECT ? "" : values.team.trim(),
     subTeam: values.team === DEPARTMENT_DIRECT ? "" : values.subTeam.trim(),
     jobRank: values.jobRank!,

@@ -103,7 +103,7 @@ describe("ProfileSettingsModal", () => {
     fireEvent.click(saveButton());
 
     await waitFor(() => expect(members.updateMember).toHaveBeenCalledWith(3, {
-      department: "개발팀", team: "운영팀", subTeam: "", jobRank: "SENIOR", phone: "010-9999-8888", extension: "12",
+      department: "문화콘텐츠사업부", team: "운영팀", subTeam: "", jobRank: "SENIOR", phone: "010-9999-8888", extension: "12",
     }));
     expect(await screen.findByText("저장했습니다.")).toBeTruthy();
     expect(saveButton().disabled).toBe(true);

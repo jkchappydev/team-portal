@@ -109,8 +109,8 @@ describe("AuthGate", () => {
     expect(screen.queryByText("포털 본문")).toBeNull();
     const start = screen.getByRole("button", { name: "시작하기" });
     expect(start.hasAttribute("disabled")).toBe(true);
-    // 부서는 목록에서 고름 (우선 문화콘텐츠사업부만), 팀은 부서 아래에서 고름
-    fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "문화콘텐츠사업부")!);
+    // 사업부는 자동, 부서는 서버 목록을 받은 뒤 고름
+    await waitFor(() => expect(Array.from(document.querySelectorAll("[data-combobox-option]")).some((o) => o.textContent === "운영팀")).toBe(true));
     fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "운영팀")!);
     const option = Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "선임");
     fireEvent.click(option!);

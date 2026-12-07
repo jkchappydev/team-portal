@@ -357,31 +357,32 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
 
   return (
     // 가입 요청 상자도 같은 폭 (표 열 폭 합 + 상자 안쪽 여백), 부서원 목록은 오른쪽에 전화기 사용법을 나란히 두어 더 넓게
-    <Stack maw={mode === "manage" ? 980 : 890 + 32 + 320} gap="xl">
+    <Stack maw={mode === "manage" ? 980 + 32 + 400 : 890 + 32 + 320} gap="xl">
       <Title order={3}>{mode === "manage" ? "부서원 관리" : "부서원 목록"}</Title>
 
-      {admin && <Stack gap="sm">
-        <Group gap="xs">
-          <Title order={5}>가입 요청</Title>
-          {pendingCount > 0 && <Badge size="sm" variant="filled">{pendingCount}</Badge>}
-        </Group>
-        {requests.length === 0 ? (
-          <Paper withBorder radius="md" p="md"><Text size="sm" c="dimmed">가입 요청이 없습니다.</Text></Paper>
-        ) : (
-          requests.map((request) => <RequestCard key={request.id} request={request} members={members} refresh={refresh} />)
-        )}
-      </Stack>}
-
-      {/* 부서원 관리: 팀 › 소속 › 부서원 묶음에서 팀·소속과 부서원을 함께 관리 */}
+      {/* 부서원 관리: 왼쪽에 부서 › 팀 › 부서원 트리, 오른쪽에 가입 요청 (칸이 좁아 줄이 나뉘면 wrap-reverse로 가입 요청이 트리 위로 올라감, 그래서 위쪽 맞춤은 flex-end) */}
       {mode === "manage" && (
-        <>
-          {error && <Alert color="red">부서원 목록을 불러오지 못했습니다.</Alert>}
-          <OrgTree members={members} canDrag={!mobile} onMembersChanged={refresh}
-            renderMemberActions={(member) => (
-              <OrgMemberActions member={member} me={member.id === user?.id} admin={admin}
-                developer={admin && !!user?.developer} showRole refresh={refresh} />
-            )} />
-        </>
+        <Group align="flex-end" gap="xl" style={{ flexWrap: "wrap-reverse" }}>
+          <Stack gap="sm" style={{ flex: "1 1 560px", maxWidth: 980, minWidth: 0 }}>
+            {error && <Alert color="red">부서원 목록을 불러오지 못했습니다.</Alert>}
+            <OrgTree members={members} canDrag={!mobile} onMembersChanged={refresh}
+              renderMemberActions={(member) => (
+                <OrgMemberActions member={member} me={member.id === user?.id} admin={admin}
+                  developer={admin && !!user?.developer} showRole refresh={refresh} />
+              )} />
+          </Stack>
+          {admin && <Stack gap="sm" style={{ flex: "1 1 320px", maxWidth: 400, minWidth: 0 }}>
+            <Group gap="xs">
+              <Title order={5}>가입 요청</Title>
+              {pendingCount > 0 && <Badge size="sm" variant="filled">{pendingCount}</Badge>}
+            </Group>
+            {requests.length === 0 ? (
+              <Paper withBorder radius="md" p="md"><Text size="sm" c="dimmed">가입 요청이 없습니다.</Text></Paper>
+            ) : (
+              requests.map((request) => <RequestCard key={request.id} request={request} members={members} refresh={refresh} />)
+            )}
+          </Stack>}
+        </Group>
       )}
 
       {/* 부서원 목록: 표 옆에 전화기 사용법 (칸이 좁으면 아래로 내려감) */}

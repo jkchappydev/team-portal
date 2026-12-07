@@ -142,7 +142,6 @@ describe("팀원 관리", () => {
     fireEvent.click(await screen.findByText("정보 수정"));
     const dialog = await screen.findByRole("dialog");
     expect((within(dialog).getByLabelText("이름") as HTMLInputElement).readOnly).toBe(true);
-    pickOption("문화콘텐츠사업부");
     // 팀은 부서 아래에서 고름 (서버 팀 목록을 받은 뒤)
     await waitFor(() => pickOption("운영팀"));
     // 전화번호·내선번호는 필수라 비어 있으면 저장할 수 없음
@@ -225,7 +224,6 @@ describe("팀원 관리", () => {
     expect(screen.queryByText("관리자 권한 주기")).toBeNull();
     expect(screen.queryByText("팀원 삭제")).toBeNull();
     const dialog = await screen.findByRole("dialog");
-    pickOption("문화콘텐츠사업부");
     await waitFor(() => pickOption("기획팀"));
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
     await waitFor(() => expect(updateMember).toHaveBeenCalledWith(2, { department: "문화콘텐츠사업부", team: "기획팀", subTeam: "", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12" }));
@@ -327,7 +325,7 @@ describe("팀원 관리", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText(/^전화번호/), { target: { value: " 010-3333-4444 " } });
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "개발팀", team: "개발팀", subTeam: "", jobRank: "SENIOR", phone: "010-3333-4444", extension: "12" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "문화콘텐츠사업부", team: "개발팀", subTeam: "", jobRank: "SENIOR", phone: "010-3333-4444", extension: "12" }));
   });
 
   it("내선번호를 목록에 보여주고 정보 수정 창에서 고친다", async () => {
@@ -341,7 +339,7 @@ describe("팀원 관리", () => {
     fireEvent.change(within(dialog).getByLabelText(/^내선번호/), { target: { value: " 5678 " } });
     expect((within(dialog).getByLabelText(/^내선번호/) as HTMLInputElement).value).toBe("567");
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "개발팀", team: "개발팀", subTeam: "", jobRank: "SENIOR", phone: "010-1111-2222", extension: "567" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "문화콘텐츠사업부", team: "개발팀", subTeam: "", jobRank: "SENIOR", phone: "010-1111-2222", extension: "567" }));
   });
 
   // 좁은 화면(sm 미만)으로 보이게 matchMedia를 바꿈

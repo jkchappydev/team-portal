@@ -30,24 +30,20 @@ function withCurrent(options: string[], current: string | null | undefined): str
 interface FieldsProps {
   name: string;
   // 원래 부서·팀 (목록에 없는 예전 값도 고를 수 있게 함께 보여 줌)
-  originalDepartment: string | null | undefined;
   originalTeam?: string | null;
   values: MemberInfoValues;
   onChange: (values: MemberInfoValues) => void;
 }
 
 // 팀원 정보 입력 칸 (저장 버튼 없이 값만 다룸, 설정 창은 공통 저장 버튼으로 저장)
-export function MemberInfoFields({ name, originalDepartment, originalTeam, values, onChange }: FieldsProps) {
+export function MemberInfoFields({ name, originalTeam, values, onChange }: FieldsProps) {
   const set = (patch: Partial<MemberInfoValues>) => onChange({ ...values, ...patch });
-  // 고를 수 있는 부서 (부서 한 곳, 관리자가 부서원 관리에서 이름 수정)
-  const departments = [useDepartmentName()];
   // 고른 부서의 하위 팀 (원래 고른 부서·팀 그대로면 목록에 없는 예전 팀도 함께 보여 줌)
   const { data: allTeams = [] } = useQuery({ queryKey: ["teams"], queryFn: listTeams, staleTime: 5 * 60_000 });
-  const teamsOf = (department: string) => (departments.includes(department) ? allTeams : []);
-  const teams = teamsOf(values.department);
-  const listedTeams = values.department === (originalDepartment ?? "") ? withCurrent(teams, originalTeam) : teams;
-  // 팀 없이 부서에 바로 속하는 사람(상무 등)을 위해 맨 위에 "부서 직속"
-  const teamOptions = listedTeams.length > 0 ? [{ value: DEPARTMENT_DIRECT, label: "부서 직속 (팀 없음)" }, ...listedTeams] : [];
+    const teams = allTeams;
+  const listedTeams = withCurrent(teams, originalTeam);
+  // 부서 없이 사업부에 바로 속하는 사람(상무 등)을 위해 맨 위에 "사업부 직속"
+  const teamOptions = listedTeams.length > 0 ? [{ value: DEPARTMENT_DIRECT, label: "사업부 직속 (부서 없음)" }, ...listedTeams] : [];
   // 고른 팀의 하위 팀 (하위 팀이 없는 팀이면 칸을 숨김)
   const { data: subTeamsByTeam = {} } = useQuery({ queryKey: ["teams", "sub"], queryFn: listSubTeams, staleTime: 5 * 60_000 });
   const subTeamsOf = (team: string) => subTeamsByTeam[team] ?? [];
@@ -56,25 +52,17 @@ export function MemberInfoFields({ name, originalDepartment, originalTeam, value
     <Stack>
       {/* 이름은 가입한 구글 계정 이름 그대로 보여 주기만 함 */}
       <TextInput label="이름" value={name} readOnly variant="filled" description="구글 계정 이름으로 표시됩니다." />
-      {/* 부서는 정해진 목록에서 고름 (예전에 직접 적은 부서는 목록에 함께 보여 값이 사라지지 않게 함) */}
-      <Select label="부서" withAsterisk placeholder="부서 선택" data={withCurrent(departments, originalDepartment)} value={values.department || null}
-        onChange={(v) => {
-          const department = v ?? "";
-          // 부서를 바꾸면 그 부서에 없는 팀은 비움
-          const team = values.team === DEPARTMENT_DIRECT || teamsOf(department).includes(values.team) ? values.team : "";
-          set({ department, team, subTeam: subTeamsOf(team).includes(values.subTeam) ? values.subTeam : "" });
-        }} allowDeselect={false} />
-      {/* 팀은 고른 부서의 하위 팀에서 고름 */}
-      <Select label="팀" withAsterisk placeholder={teamOptions.length ? "팀 선택" : "부서를 먼저 고르세요"} data={teamOptions}
+      {/* 부서 (화면 용어 부서 = 서버의 team) */}
+      <Select label="부서" withAsterisk placeholder="부서 선택" data={teamOptions}
         disabled={teamOptions.length === 0} value={values.team || null}
         onChange={(v) => {
           // 팀을 바꾸면 그 팀에 없는 하위 팀은 비움
           const team = v ?? "";
           set({ team, subTeam: subTeamsOf(team).includes(values.subTeam) ? values.subTeam : "" });
         }} allowDeselect={false} />
-      {/* 소속(하위 팀)은 하위 팀이 있는 팀에서만, 고르지 않아도 됨 */}
+      {/* 팀 (서버의 subTeam): 팀이 있는 부서에서만, 비우면 부서 총괄(본부장 등) */}
       {subTeamOptions.length > 0 && (
-        <Select label="소속" placeholder="선택 안 함" data={subTeamOptions} value={values.subTeam || null}
+        <Select label="팀" placeholder="부서 총괄 (팀 없음)" data={subTeamOptions} value={values.subTeam || null}
           onChange={(v) => set({ subTeam: v ?? "" })} clearable />
       )}
       <Select label="직책" withAsterisk placeholder="직책 선택" data={JOB_RANKS} value={values.jobRank}
@@ -91,9 +79,10 @@ export function MemberInfoFields({ name, originalDepartment, originalTeam, value
 // 팀원 정보 입력 양식 (팀원 정보 수정 창과 승인 후 내 정보 입력 화면에서 같이 사용)
 // 이름은 구글 계정 이름 그대로 보여 주기만 하고, 부서·팀·직책·전화번호·내선번호는 모두 필수
 export function MemberInfoForm({ member, submitLabel, onSaved, onCancel, preview = false }: Props) {
+  const departmentName = useDepartmentName();
   const [values, setValues] = useState(() => toMemberInfoValues(member));
   const save = useMutation({
-    mutationFn: () => updateMember(member.id, memberInfoRequest(values)),
+    mutationFn: () => updateMember(member.id, memberInfoRequest(values, departmentName)),
     onSuccess: onSaved,
   });
   return (
@@ -103,7 +92,7 @@ export function MemberInfoForm({ member, submitLabel, onSaved, onCancel, preview
       else save.mutate();
     }}>
       <Stack>
-        <MemberInfoFields name={member.name} originalDepartment={member.department} originalTeam={member.team}
+        <MemberInfoFields name={member.name} originalTeam={member.team}
           values={values} onChange={setValues} />
         {save.error && <Alert color="red">{save.error instanceof ApiError ? save.error.message : "저장하지 못했습니다."}</Alert>}
         <Group justify="flex-end">

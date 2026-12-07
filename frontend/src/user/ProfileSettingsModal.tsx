@@ -8,6 +8,7 @@ import { ApiError } from "../api/client";
 import { JOB_RANKS, listMembers, updateMember } from "../api/members";
 import type { MemberDto } from "../api/members";
 import { MemberInfoFields } from "../members/MemberInfoForm";
+import { useDepartmentName } from "../members/department";
 import { isMemberInfoComplete, memberInfoRequest, toMemberInfoValues } from "../members/memberInfo";
 import type { MemberInfoValues } from "../members/memberInfo";
 import { NotificationSettingsForm } from "./NotificationSettingsForm";
@@ -57,6 +58,7 @@ export function ProfileSettingsModal({ user, opened, onClose }: Props) {
 
 // 세 탭에서 바꾼 내용은 모아 두었다가 창 아래 저장 버튼 하나로 함께 저장
 function SettingsContent({ user }: { user: MemberDto }) {
+  const departmentName = useDepartmentName();
   const queryClient = useQueryClient();
   // 내 부서·직책·연락처는 팀원 목록에서 가져옴
   const { data: members } = useQuery({ queryKey: ["members", true], queryFn: () => listMembers(true) });
@@ -115,7 +117,7 @@ function SettingsContent({ user }: { user: MemberDto }) {
   // 바꾼 것만 차례로 저장 (이미지 → 색 순서로 마지막 프로필 결과를 로그인 정보에 반영)
   const save = useMutation({
     mutationFn: async () => {
-      if (infoChanged) await updateMember(user.id, memberInfoRequest(infoDraft!));
+      if (infoChanged) await updateMember(user.id, memberInfoRequest(infoDraft!, departmentName));
       let profile: ProfileDto | undefined;
       if (imageDraft?.kind === "upload") profile = await uploadProfileImage(imageDraft.file);
       else if (imageDraft?.kind === "remove") profile = await removeProfileImage();
@@ -207,7 +209,7 @@ function SettingsContent({ user }: { user: MemberDto }) {
         <Tabs.Panel value="info" pt="md" h={PANEL_HEIGHT} className="settings-panel-scroll">
           {/* 가입 때 입력한 부서·직책·연락처 (최초 가입 정보 입력 화면과 같은 칸) */}
           {myInfo && infoValues ? (
-            <MemberInfoFields name={myInfo.name} originalDepartment={myInfo.department} originalTeam={myInfo.team} values={infoValues}
+            <MemberInfoFields name={myInfo.name} originalTeam={myInfo.team} values={infoValues}
               onChange={(values) => { edited(); setInfoDraft(values); }} />
           ) : (
             <Text size="xs" c="dimmed">내 정보를 불러오는 중...</Text>
