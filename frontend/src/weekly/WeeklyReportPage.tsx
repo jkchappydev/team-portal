@@ -50,15 +50,33 @@ function useProjectScroll(tableWidth: number) {
     observer.observe(head);
     return () => observer.disconnect();
   }, []);
+  // 맞춰 준 쪽에서 곧 올 scroll 이벤트 하나를 건너뜀
+  const echo = useRef<"view" | "bar" | null>(null);
+  const sync = (from: HTMLDivElement | null, to: HTMLDivElement | null, target: "view" | "bar") => {
+    if (!from || !to) return;
+    if (echo.current === (target === "bar" ? "view" : "bar")) {
+      echo.current = null;
+      return;
+    }
+    const fromMax = from.scrollWidth - from.clientWidth;
+    const toMax = to.scrollWidth - to.clientWidth;
+    const next = fromMax > 0 ? (from.scrollLeft / fromMax) * toMax : 0;
+    if (Math.abs(to.scrollLeft - next) < 0.5) return;
+    echo.current = target;
+    to.scrollLeft = next;
+    // 값이 안 바뀌어 이벤트가 안 오면 다음 프레임에 풂 (진짜 스크롤을 놓치지 않게)
+    requestAnimationFrame(() => { if (echo.current === target) echo.current = null; });
+  };
   return {
     wrapRef, viewRef, barRef, headRef,
     // 막대는 머리글 맨 아래 막대 자리 줄에 (그 줄 안쪽 아래선 1px 위)
     barTop: headHeight - HBAR_HEIGHT - 1,
     pinned: wrapWidth > PIN_BREAKPOINT,
     overflow: tableWidth > wrapWidth,
-    // 같은 값을 다시 넣으면 scroll 이벤트가 생기지 않아 서로 무한히 부르지 않음
-    onViewScroll: () => { if (barRef.current && viewRef.current) barRef.current.scrollLeft = viewRef.current.scrollLeft; },
-    onBarScroll: () => { if (barRef.current && viewRef.current) viewRef.current.scrollLeft = barRef.current.scrollLeft; },
+    // 한쪽을 움직여 다른 쪽을 맞춘 뒤 돌아오는 scroll 이벤트는 무시 (되받아 맞추면 한 박자 늦은 값으로 끌어당겨
+    // 막대를 끌 때 점점 느려지고 끝에서 잘 안 가던 문제), 두 막대의 움직일 수 있는 거리가 조금 달라도 비율로 맞춤
+    onViewScroll: () => sync(viewRef.current, barRef.current, "bar"),
+    onBarScroll: () => sync(barRef.current, viewRef.current, "view"),
   };
 }
 // 프로젝트를 고르지 않은 항목을 모으는 칸
