@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemberService {
 
   private final MemberRepository memberRepository;
+  private final TeamService teamService;
   private final AccountRepository accountRepository;
   private final Clock clock;
 
@@ -66,6 +67,9 @@ public class MemberService {
     }
     if (request.team() != null) {
       member.changeTeam(normalizeTeam(request.team()));
+    }
+    if (request.team() != null || request.subTeam() != null) {
+      member.changeSubTeam(resolveSubTeam(member, request.subTeam()));
     }
     if (request.phone() != null) {
       member.changePhone(normalizePhone(request.phone()));
@@ -157,6 +161,21 @@ public class MemberService {
   static String normalizeTeam(String team) {
     String value = team.trim();
     if (value.isEmpty() || value.length() > 50) throw new BusinessException(ErrorCode.INVALID_INPUT, "팀은 1~50자로 적어 주세요.");
+    return value;
+  }
+
+  // 하위 팀은 지금 팀의 하위 팀 목록에서만 고름 (빈 값은 없음)
+  // 하위 팀을 보내지 않고 팀만 바꿨으면, 새 팀에 없는 예전 하위 팀은 비움
+  private String resolveSubTeam(Member member, String requested) {
+    List<String> allowed = teamService.subTeamsOf(member.getTeam());
+    if (requested == null) {
+      return member.getSubTeam() != null && allowed.contains(member.getSubTeam()) ? member.getSubTeam() : null;
+    }
+    String value = requested.trim();
+    if (value.isEmpty()) return null;
+    if (!allowed.contains(value)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "고른 팀의 하위 팀만 선택할 수 있습니다.");
+    }
     return value;
   }
 

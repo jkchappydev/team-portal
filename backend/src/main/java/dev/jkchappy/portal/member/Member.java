@@ -45,9 +45,13 @@ public class Member {
   @Column(name = "job_rank", length = 20)
   private JobRank jobRank;
 
-  // 부서 아래 팀 (예: 개발팀·운영팀·기획팀, 정하지 않았으면 null)
+  // 부서 아래 팀 (예: 문화컨텐츠개발팀·문화컨텐츠기획팀·문화컨텐츠운영팀, 정하지 않았으면 null)
   @Column(length = 50)
   private String team;
+
+  // 팀 아래 하위 팀 (소속 표시용, 하위 팀이 없는 팀이거나 정하지 않았으면 null)
+  @Column(name = "sub_team", length = 50)
+  private String subTeam;
 
   @Column(length = 20)
   private String phone;
@@ -118,6 +122,10 @@ public class Member {
   public void setOrganization(String department, JobRank jobRank) {
     this.department = department;
     this.jobRank = jobRank;
+  }
+
+  public void changeSubTeam(String subTeam) {
+    this.subTeam = subTeam;
   }
 
   public void changeTeam(String team) {

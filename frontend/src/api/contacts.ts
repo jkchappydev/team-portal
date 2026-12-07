@@ -30,6 +30,8 @@ export interface ContactRequest {
   memo: string | null;
   // 카드 이름 동그라미 색 (#RRGGBB, null이면 자동 색)
   color: string | null;
+  // 추가할 때 고르는 등록 팀 (수정할 때는 보내지 않음)
+  registrationTeam?: string;
 }
 
 export const CONTACTS_KEY = ["contacts"];

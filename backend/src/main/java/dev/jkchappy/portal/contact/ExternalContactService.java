@@ -6,7 +6,7 @@ import dev.jkchappy.portal.contact.ExternalContact.ContactValues;
 import dev.jkchappy.portal.contact.dto.ContactRequest;
 import dev.jkchappy.portal.contact.dto.ContactResponse;
 import dev.jkchappy.portal.member.MemberService;
-import dev.jkchappy.portal.member.MemberRepository;
+import dev.jkchappy.portal.member.TeamService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,19 +17,24 @@ import org.springframework.transaction.annotation.Transactional;
 public class ExternalContactService {
 
   private final ExternalContactRepository contactRepository;
-  private final MemberRepository memberRepository;
+  private final TeamService teamService;
 
   @Transactional(readOnly = true)
   public List<ContactResponse> findAll() {
     return contactRepository.findAllByOrderBySortOrderAscIdAsc().stream().map(ContactResponse::from).toList();
   }
 
-  // 새 연락처는 목록 맨 아래
+  // 새 연락처는 목록 맨 아래, 등록 팀은 추가하는 사람이 팀 목록에서 골라야 함
   @Transactional
   public ContactResponse create(ContactRequest request, Long userId) {
     ContactValues values = normalize(request);
-    String registrationTeam = memberRepository.findById(userId)
-      .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND)).getTeam();
+    String registrationTeam = request.registrationTeam() == null ? "" : request.registrationTeam().trim();
+    if (registrationTeam.isEmpty()) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "등록 팀을 선택해 주세요.");
+    }
+    if (!teamService.exists(registrationTeam)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "등록된 팀만 선택할 수 있습니다.");
+    }
     int sortOrder = contactRepository.findNextSortOrder();
     return ContactResponse.from(contactRepository.save(ExternalContact.create(values, sortOrder, userId, registrationTeam)));
   }

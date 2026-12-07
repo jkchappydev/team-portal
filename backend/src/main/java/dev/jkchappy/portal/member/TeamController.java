@@ -2,6 +2,7 @@ package dev.jkchappy.portal.member;
 
 import dev.jkchappy.portal.common.ApiResponse;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,5 +20,11 @@ public class TeamController {
   @GetMapping
   public ApiResponse<List<String>> list(@CurrentUser Long userId) {
     return ApiResponse.ok(teamService.findAll());
+  }
+
+  // 팀별 하위 팀 (팀원 정보의 하위 팀 선택, 하위 팀이 없는 팀은 빈 목록)
+  @GetMapping("/sub-teams")
+  public ApiResponse<Map<String, List<String>>> subTeams(@CurrentUser Long userId) {
+    return ApiResponse.ok(teamService.findSubTeams());
   }
 }

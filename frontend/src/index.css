@@ -2546,3 +2546,31 @@ html[data-pointer-block-drag] .bn-side-menu {
 @media (prefers-reduced-motion: reduce) {
   .sidebar-section-chevron { transition: none; }
 }
+
+/* 팀 페이지 이동 창의 팀 한 줄 (layout/SidebarTeamSwitch): 지금 보는 팀은 연한 강조 */
+.team-switch-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 8px;
+  transition: background-color 0.12s ease-out, border-color 0.12s ease-out;
+}
+.team-switch-option:hover {
+  background: var(--mantine-color-default-hover);
+}
+.team-switch-option[data-current] {
+  border-color: var(--mantine-primary-color-light-color);
+  background: var(--mantine-primary-color-light);
+}
+
+/* 사이드바 메뉴가 연 창이 떠 있는 동안 (layout/SidebarMenuLink pressed): 지금 화면 표시(파란색)와 다른 연한 회색 */
+:root .sidebar-menu-link[data-pressed] {
+  /* 창 뒤 어두운 덮개 아래서도 보이게 마우스 올림 배경보다 한 단계 진하게 */
+  background: var(--mantine-color-gray-2);
+}
+
+[data-mantine-color-scheme="dark"] .sidebar-menu-link[data-pressed] {
+  background: var(--mantine-color-dark-5);
+}

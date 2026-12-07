@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { Alert, Avatar, Button, CheckIcon, ColorSwatch, Group, Modal, SimpleGrid, Stack, Text, TextInput, Textarea } from "@mantine/core";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Alert, Avatar, Button, CheckIcon, ColorSwatch, Group, Modal, Select, SimpleGrid, Stack, Text, TextInput, Textarea } from "@mantine/core";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { listTeams } from "../api/teams";
 import { ApiError } from "../api/client";
 import { CONTACTS_KEY, createContact, updateContact } from "../api/contacts";
 import type { ContactDto } from "../api/contacts";
@@ -30,6 +31,10 @@ function ContactForm({ editing, onClose }: { editing: ContactDto | null; onClose
   const [project, setProject] = useState(editing?.project ?? "");
   // null이면 자동 색 (카드에서 연락처 번호로 정함)
   const [color, setColor] = useState<string | null>(editing?.color ?? null);
+  // 추가할 때만 등록 팀을 고름 (처음엔 "선택", 고르기 전에는 추가할 수 없음)
+  const [registrationTeam, setRegistrationTeam] = useState<string | null>(null);
+  const { data: teams = [] } = useQuery({ queryKey: ["teams"], queryFn: listTeams, staleTime: 5 * 60_000, enabled: !editing });
+  const canSubmit = !!name.trim() && (!!editing || !!registrationTeam);
 
   const save = useMutation({
     mutationFn: () => {
@@ -44,7 +49,7 @@ function ContactForm({ editing, onClose }: { editing: ContactDto | null; onClose
         memo: memo.trim() || null,
         color,
       };
-      return editing ? updateContact(editing.id, body) : createContact(body);
+      return editing ? updateContact(editing.id, body) : createContact({ ...body, registrationTeam: registrationTeam! });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: CONTACTS_KEY });
@@ -53,7 +58,7 @@ function ContactForm({ editing, onClose }: { editing: ContactDto | null; onClose
   });
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) save.mutate(); }}
+    <form onSubmit={(e) => { e.preventDefault(); if (canSubmit) save.mutate(); }}
       onCompositionStartCapture={(e) => { composingTarget.current = e.target; }}
       onCompositionEndCapture={() => { composingTarget.current = null; }}
       onBlurCapture={() => { composingTarget.current = null; }}
@@ -101,6 +106,11 @@ function ContactForm({ editing, onClose }: { editing: ContactDto | null; onClose
         {/* 정해진 이름이 없어 자유롭게 (여러 개면 쉼표로 이어서) */}
         <TextInput label="연관 프로젝트" placeholder="예: 교과서 개발, 전자책 제작" value={project} maxLength={500}
           onChange={(e) => setProject(e.currentTarget.value)} />
+        {/* 등록 팀은 추가할 때만 고름 (연관 프로젝트 다음) */}
+        {!editing && (
+          <Select label="등록 팀" required placeholder="선택" data={teams} value={registrationTeam}
+            onChange={setRegistrationTeam} allowDeselect={false} comboboxProps={{ withinPortal: true }} />
+        )}
         {/* 메모는 창 맨 아래 (통화 가능 시간 등 자유롭게) */}
         <Textarea label="메모" value={memo} maxLength={1000} autosize minRows={2} maxRows={6}
           onChange={(e) => setMemo(e.currentTarget.value)} />
@@ -109,7 +119,7 @@ function ContactForm({ editing, onClose }: { editing: ContactDto | null; onClose
         )}
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>취소</Button>
-          <Button type="submit" loading={save.isPending} disabled={!name.trim()}>{editing ? "저장" : "추가"}</Button>
+          <Button type="submit" loading={save.isPending} disabled={!canSubmit}>{editing ? "저장" : "추가"}</Button>
         </Group>
       </Stack>
     </form>

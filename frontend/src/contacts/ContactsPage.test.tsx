@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { createContact, deleteContact, listContacts, updateContact } from "../api/contacts";
 import { ContactsPage } from "./ContactsPage";
 
+vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["문화컨텐츠개발팀", "문화컨텐츠운영팀"]) }));
 vi.mock("../api/contacts", () => ({
   CONTACTS_KEY: ["contacts"],
   listContacts: vi.fn(),
@@ -151,7 +152,7 @@ describe("ContactsPage", () => {
     }
   });
 
-  it("연락처를 추가하면 빈 항목은 null, 연관 프로젝트는 입력한 글 그대로 보낸다", async () => {
+  it("연락처를 추가하면 빈 항목은 null, 연관 프로젝트는 입력한 글 그대로, 고른 등록 팀과 함께 보낸다", async () => {
     vi.mocked(createContact).mockResolvedValue({ ...kim, id: 3, name: "이영희" });
     renderPage();
     await screen.findByText("홍길동");
@@ -163,10 +164,17 @@ describe("ContactsPage", () => {
     fireEvent.change(screen.getByLabelText("연관 프로젝트"), { target: { value: " 전자책, 교과서 개발 " } });
     // 색을 고름 (다시 누르면 자동으로 돌아가므로 한 번만)
     fireEvent.click(screen.getByLabelText("색 #1971c2"));
-    fireEvent.click(screen.getByRole("button", { name: "추가" }));
+    // 등록 팀은 처음에 "선택"이고, 고르기 전에는 추가할 수 없음
+    const add = screen.getByRole("button", { name: "추가" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    fireEvent.click(screen.getAllByPlaceholderText("선택").find((el) => el.tagName === "INPUT")!);
+    fireEvent.click(await screen.findByRole("option", { name: "문화컨텐츠운영팀", hidden: true }));
+    expect(add.disabled).toBe(false);
+    fireEvent.click(add);
 
     await waitFor(() => expect(createContact).toHaveBeenCalledWith({
       name: "이영희", company: null, email: null, phone: "02-1234-5678", phone2: "031-123-4567", project: "전자책, 교과서 개발", memo: "평일 오후 연락", color: "#1971c2",
+      registrationTeam: "문화컨텐츠운영팀",
     }));
   });
 

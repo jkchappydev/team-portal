@@ -14,6 +14,17 @@ class TeamServiceTest {
     assertThat(service.findAll()).containsExactly("개발팀", "운영팀", "기획팀");
   }
 
+  // 하위 팀 설정: 팀 목록 순서대로, 하위 팀이 없는 팀은 빈 목록, 목록에 없는 팀의 하위 팀은 버림
+  @Test
+  void findSubTeams_parsesConfig() {
+    TeamService service = new TeamService("가팀,나팀", " 가팀 = 하위1 | 하위2 |하위1 ; 없는팀=하위3");
+
+    assertThat(service.findSubTeams()).containsExactly(
+      java.util.Map.entry("가팀", java.util.List.of("하위1", "하위2")), java.util.Map.entry("나팀", java.util.List.of()));
+    assertThat(service.subTeamsOf("가팀")).containsExactly("하위1", "하위2");
+    assertThat(service.subTeamsOf(null)).isEmpty();
+  }
+
   // 팀원이 아직 없어도 목록에 있으면 있는 팀
   @Test
   void exists_onlyListedTeams() {

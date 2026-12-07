@@ -8,7 +8,7 @@ import { updateMember } from "../api/members";
 import { AuthGate, CONNECTION_RETRY_MS, LoginPage, PENDING_RECHECK_MS, connectionErrorCode, pendingRecheckInterval } from "./AuthGate";
 
 vi.mock("../api/auth", () => ({ getMe: vi.fn(), logout: vi.fn() }));
-vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]) }));
+vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]), listSubTeams: vi.fn(async () => ({})) }));
 vi.mock("../api/members", async (importOriginal) => ({ ...(await importOriginal<typeof import("../api/members")>()), updateMember: vi.fn() }));
 
 describe("AuthGate", () => {
@@ -109,8 +109,8 @@ describe("AuthGate", () => {
     expect(screen.queryByText("포털 본문")).toBeNull();
     const start = screen.getByRole("button", { name: "시작하기" });
     expect(start.hasAttribute("disabled")).toBe(true);
-    // 부서는 목록에서 고름 (우선 개발팀만), 팀은 부서 아래에서 고름
-    fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "개발팀")!);
+    // 부서는 목록에서 고름 (우선 콘텐츠사업부만), 팀은 부서 아래에서 고름
+    fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "콘텐츠사업부")!);
     fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "운영팀")!);
     const option = Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "선임");
     fireEvent.click(option!);
@@ -118,7 +118,7 @@ describe("AuthGate", () => {
     fireEvent.change(screen.getByLabelText(/^전화번호/), { target: { value: "01000000000" } });
     fireEvent.change(screen.getByLabelText(/^내선번호/), { target: { value: "3861" } });
     fireEvent.click(start);
-    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(4, { department: "개발팀", team: "운영팀", jobRank: "SENIOR", phone: "010-0000-0000", extension: "386" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(4, { department: "콘텐츠사업부", team: "운영팀", subTeam: "", jobRank: "SENIOR", phone: "010-0000-0000", extension: "386" }));
     expect(await screen.findByText("포털 본문")).toBeTruthy();
   });
 

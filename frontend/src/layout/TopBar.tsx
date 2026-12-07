@@ -32,15 +32,10 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeTeam, setActiveTeam] = useState<string | null>(readActiveTeam());
   const canSwitchTeam = !!user?.admin || !!user?.developer;
-  const portalName = process.env.NEXT_PUBLIC_PORTAL_NAME || "개발팀";
+  const portalName = process.env.NEXT_PUBLIC_PORTAL_NAME || "콘텐츠사업부";
   const departmentName = user?.department || portalName;
-  const teamDisplayName = user?.team ? `${activeTeam || user.team}(${departmentName})` : departmentName;
-  // 팀원이 아직 없는 새 팀도 고를 수 있게 서버의 팀 목록을 씀
-  const [teams, setTeams] = useState<string[]>([]);
-  useEffect(() => {
-    if (!canSwitchTeam) return;
-    void listTeams().then(setTeams).catch(() => setTeams([]));
-  }, [canSwitchTeam]);
+  const teamDisplayName = user?.team ? `${activeTeam || user.team} (${departmentName})` : departmentName;
+  // 팀 바꾸기는 사이드바 관리 칸(SidebarTeamSwitch), 여기서는 지금 보는 팀만 표시
   useEffect(() => {
     const sync = () => setActiveTeam(readActiveTeam());
     window.addEventListener("portal:team-changed", sync);
@@ -48,6 +43,15 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
   }, []);
   useEffect(() => {
     if (!canSwitchTeam && activeTeam) writeActiveTeam(null);
+  }, [canSwitchTeam, activeTeam]);
+  // 팀 이름이 바뀌거나 없어진 팀이 브라우저에 골라져 있으면 지움 (서버가 등록되지 않은 팀은 거절하므로 내 팀으로 돌아감)
+  useEffect(() => {
+    if (!canSwitchTeam || !activeTeam) return;
+    let cancelled = false;
+    void listTeams().then((teams) => {
+      if (!cancelled && !teams.includes(activeTeam)) writeActiveTeam(null);
+    }).catch(() => {});
+    return () => { cancelled = true; };
   }, [canSwitchTeam, activeTeam]);
   // 노션처럼 어디서든 Ctrl/Cmd+K로 검색 창 열기
   useHotkeys([["mod+K", () => setSearching(true)]], []);
@@ -71,21 +75,6 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
           {teamDisplayName}
         </Text>
       </Box>
-      {canSwitchTeam && (
-        <Menu position="bottom-start" withinPortal>
-          <Menu.Target>
-            <UnstyledButton aria-label={`팀 공간 선택 (${activeTeam || user?.team || "팀 선택"})`} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, color: "var(--mantine-color-dimmed)" }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </UnstyledButton>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Label>팀 페이지 이동 (관리자 전용)</Menu.Label>
-            {teams.map((team) => <Menu.Item key={team} onClick={() => writeActiveTeam(team)}>{team}</Menu.Item>)}
-          </Menu.Dropdown>
-        </Menu>
-      )}
       {!mobile && (
         <Group justify="center" style={{ flex: 1, minWidth: 0 }}>
           <UnstyledButton className="top-search" aria-label="검색" onClick={() => setSearching(true)}>

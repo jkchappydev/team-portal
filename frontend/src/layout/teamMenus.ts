@@ -1,8 +1,8 @@
 import { useActiveTeam } from "../useActiveTeam";
 import { useCurrentUser } from "../user/currentUser";
 
-// 팀 전용 메뉴를 쓰는 팀 (모니터링은 서버를 다루는 개발팀만)
-const MONITORING_TEAMS = ["개발팀"];
+// 팀 전용 메뉴를 쓰는 팀 (모니터링은 서버를 다루는 문화컨텐츠개발팀만)
+const MONITORING_TEAMS = ["문화컨텐츠개발팀"];
 
 export function showsMonitoring(team: string | null): boolean {
   return team !== null && MONITORING_TEAMS.includes(team);

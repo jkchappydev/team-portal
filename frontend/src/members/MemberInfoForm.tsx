@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, Button, Group, Select, Stack, TextInput } from "@mantine/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { listTeams } from "../api/teams";
+import { listSubTeams, listTeams } from "../api/teams";
 import { ApiError } from "../api/client";
 import { JOB_RANKS, updateMember } from "../api/members";
 import { formatExtension, formatPhone } from "./phone";
@@ -10,7 +10,7 @@ import { isMemberInfoComplete, memberInfoRequest, toMemberInfoValues } from "./m
 import type { MemberInfoValues } from "./memberInfo";
 
 interface Props {
-  member: Pick<MemberDto, "id" | "name" | "department" | "team" | "jobRank" | "phone" | "extension">;
+  member: Pick<MemberDto, "id" | "name" | "department" | "team" | "subTeam" | "jobRank" | "phone" | "extension">;
   submitLabel: string;
   onSaved: () => void;
   onCancel?: () => void;
@@ -19,7 +19,7 @@ interface Props {
 }
 
 // 부서 이름은 포털 이름과 같음 (그 컴퓨터의 .env.local NEXT_PUBLIC_PORTAL_NAME으로만 바꿀 수 있음)
-const DEPARTMENT = process.env.NEXT_PUBLIC_PORTAL_NAME || "개발팀";
+const DEPARTMENT = process.env.NEXT_PUBLIC_PORTAL_NAME || "콘텐츠사업부";
 
 // 고를 수 있는 부서 (우선 부서 한 곳, 그 아래 팀은 서버 설정의 팀 목록)
 export const DEPARTMENTS = [DEPARTMENT];
@@ -46,6 +46,10 @@ export function MemberInfoFields({ name, originalDepartment, originalTeam, value
   const teamsOf = (department: string) => (DEPARTMENTS.includes(department) ? allTeams : []);
   const teams = teamsOf(values.department);
   const teamOptions = values.department === (originalDepartment ?? "") ? withCurrent(teams, originalTeam) : teams;
+  // 고른 팀의 하위 팀 (하위 팀이 없는 팀이면 칸을 숨김)
+  const { data: subTeamsByTeam = {} } = useQuery({ queryKey: ["teams", "sub"], queryFn: listSubTeams, staleTime: 5 * 60_000 });
+  const subTeamsOf = (team: string) => subTeamsByTeam[team] ?? [];
+  const subTeamOptions = subTeamsOf(values.team);
   return (
     <Stack>
       {/* 이름은 가입한 구글 계정 이름 그대로 보여 주기만 함 */}
@@ -55,12 +59,22 @@ export function MemberInfoFields({ name, originalDepartment, originalTeam, value
         onChange={(v) => {
           const department = v ?? "";
           // 부서를 바꾸면 그 부서에 없는 팀은 비움
-          set({ department, team: teamsOf(department).includes(values.team) ? values.team : "" });
+          const team = teamsOf(department).includes(values.team) ? values.team : "";
+          set({ department, team, subTeam: subTeamsOf(team).includes(values.subTeam) ? values.subTeam : "" });
         }} allowDeselect={false} />
       {/* 팀은 고른 부서의 하위 팀에서 고름 */}
       <Select label="팀" withAsterisk placeholder={teamOptions.length ? "팀 선택" : "부서를 먼저 고르세요"} data={teamOptions}
         disabled={teamOptions.length === 0} value={values.team || null}
-        onChange={(v) => set({ team: v ?? "" })} allowDeselect={false} />
+        onChange={(v) => {
+          // 팀을 바꾸면 그 팀에 없는 하위 팀은 비움
+          const team = v ?? "";
+          set({ team, subTeam: subTeamsOf(team).includes(values.subTeam) ? values.subTeam : "" });
+        }} allowDeselect={false} />
+      {/* 소속(하위 팀)은 하위 팀이 있는 팀에서만, 고르지 않아도 됨 */}
+      {subTeamOptions.length > 0 && (
+        <Select label="소속" placeholder="선택 안 함" data={subTeamOptions} value={values.subTeam || null}
+          onChange={(v) => set({ subTeam: v ?? "" })} clearable />
+      )}
       <Select label="직책" withAsterisk placeholder="직책 선택" data={JOB_RANKS} value={values.jobRank}
         onChange={(v) => set({ jobRank: v as JobRank | null })} />
       {/* 숫자만 쳐도 하이픈을 넣고, 내선번호는 숫자 3자리까지 */}

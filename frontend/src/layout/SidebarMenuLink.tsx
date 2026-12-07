@@ -9,10 +9,12 @@ interface Props {
   to?: string;
   onClick?: () => void;
   rightSection?: ReactNode;
+  // 이 메뉴가 연 창이 떠 있는 동안 눌린 것처럼 연한 회색 (지금 화면 표시인 파란색과 구분)
+  pressed?: boolean;
 }
 
 // 사이드바 고정 메뉴(검색·근무 상황표·휴지통)를 페이지 트리 줄과 같은 높이·아이콘 칸으로 표시
-export function SidebarMenuLink({ label, icon, to, onClick, rightSection }: Props) {
+export function SidebarMenuLink({ label, icon, to, onClick, rightSection, pressed }: Props) {
   const location = useLocation();
   const common = {
     label,
@@ -28,5 +30,5 @@ export function SidebarMenuLink({ label, icon, to, onClick, rightSection }: Prop
   if (to) {
     return <NavLink {...common} component={RouterLink} to={to} active={location.pathname.startsWith(to)} />;
   }
-  return <NavLink {...common} component="button" type="button" onClick={onClick} />;
+  return <NavLink {...common} component="button" type="button" onClick={onClick} data-pressed={pressed || undefined} />;
 }

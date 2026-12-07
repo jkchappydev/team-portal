@@ -24,7 +24,7 @@ vi.mock("../api/monitor", () => ({ getServerStatuses: vi.fn() }));
 vi.mock("../api/spaces", () => ({ listSpaces: vi.fn() }));
 vi.mock("../api/workStatuses", () => ({ listWorkStatuses: vi.fn() }));
 vi.mock("../api/weeklyReports", () => ({ getTeamWeeklyReport: vi.fn() }));
-vi.mock("../user/currentUser", () => ({ useCurrentUser: () => ({ user: { id: 1, name: "나", team: "개발팀" }, me: null }) }));
+vi.mock("../user/currentUser", () => ({ useCurrentUser: () => ({ user: { id: 1, name: "나", team: "문화컨텐츠개발팀" }, me: null }) }));
 vi.mock("../api/notifications", () => ({ listRecentChanges: vi.fn(() => Promise.resolve([])), listUnreadChanges: vi.fn() }));
 
 // 이동한 페이지와 함께 넘겨받은 바뀐 블록 확인용

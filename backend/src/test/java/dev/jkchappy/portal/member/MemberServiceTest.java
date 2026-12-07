@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -33,6 +34,10 @@ class MemberServiceTest {
 
   @Mock
   private AccountRepository accountRepository;
+
+  // 문화컨텐츠개발팀에만 하위 팀이 있는 설정
+  @Spy
+  private TeamService teamService = new TeamService("문화컨텐츠개발팀,문화컨텐츠기획팀", "문화컨텐츠개발팀=문화플랫폼사업팀|Ebook개발사업팀");
 
   @InjectMocks
   private MemberService memberService;
@@ -144,7 +149,7 @@ class MemberServiceTest {
 
   // 한국 시간 2027-01-01 00:30 (UTC로는 2026-12-31)
   private MemberService serviceAt(String instant) {
-    return new MemberService(memberRepository, accountRepository,
+    return new MemberService(memberRepository, teamService, accountRepository,
       Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
   }
 
@@ -240,6 +245,29 @@ class MemberServiceTest {
     when(memberRepository.findAllById(List.of(2L))).thenReturn(List.of(deleted));
 
     assertThat(memberService.findNamesByIds(List.of(2L))).containsEntry(2L, "퇴사자");
+  }
+
+  // 하위 팀은 지금 팀의 하위 팀만, 빈 값은 없음, 팀을 바꾸면 맞지 않는 예전 하위 팀은 비움
+  @Test
+  void update_subTeam_onlyWithinTeam() {
+    Member member = saved(3L, "팀원");
+    when(memberRepository.findById(3L)).thenReturn(Optional.of(member));
+
+    MemberResponse saved = memberService.update(3L,
+      new MemberUpdateRequest(null, null, null, null, null, null, "문화컨텐츠개발팀", " 문화플랫폼사업팀 "));
+    assertThat(saved.team()).isEqualTo("문화컨텐츠개발팀");
+    assertThat(saved.subTeam()).isEqualTo("문화플랫폼사업팀");
+
+    assertThatThrownBy(() -> memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, null, "없는하위팀")))
+      .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
+    assertThat(member.getSubTeam()).isEqualTo("문화플랫폼사업팀");
+
+    // 하위 팀이 없는 팀으로 옮기면 예전 하위 팀은 비움
+    assertThat(memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "문화컨텐츠기획팀")).subTeam()).isNull();
+
+    // 빈 값은 하위 팀 없음
+    memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "문화컨텐츠개발팀", "Ebook개발사업팀"));
+    assertThat(memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, null, "")).subTeam()).isNull();
   }
 
   @Test

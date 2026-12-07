@@ -17,6 +17,8 @@ export interface MemberDto {
   department?: string | null;
   // 부서 아래 팀 (정하지 않았으면 null)
   team?: string | null;
+  // 팀 아래 하위 팀 (소속 표시용, 없으면 null)
+  subTeam?: string | null;
   jobRank?: JobRank | null;
   phone?: string | null;
   extension?: string | null;
@@ -31,7 +33,7 @@ export function listMembers(includeInactive: boolean): Promise<MemberDto[]> {
 
 // phone, extension: 빈 문자열이면 지움
 export function updateMember(id: number, patch: {
-  name?: string; active?: boolean; department?: string; team?: string; jobRank?: JobRank; phone?: string; extension?: string;
+  name?: string; active?: boolean; department?: string; team?: string; subTeam?: string; jobRank?: JobRank; phone?: string; extension?: string;
 }): Promise<MemberDto> {
   return apiFetch<MemberDto>(`/api/members/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
 }

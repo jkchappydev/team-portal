@@ -9,7 +9,7 @@ import { useCurrentUser } from "../user/currentUser";
 import { MembersPage } from "./MembersPage";
 
 vi.mock("../api/admin", () => ({ listSignupRequests: vi.fn(), approveSignup: vi.fn(), rejectSignup: vi.fn(), reopenSignup: vi.fn(), setMemberAdmin: vi.fn(), setMemberDeveloper: vi.fn() }));
-vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]) }));
+vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]), listSubTeams: vi.fn(async () => ({})) }));
 vi.mock("../api/members", async (importOriginal) => ({ ...(await importOriginal<typeof import("../api/members")>()), listMembers: vi.fn(), updateMember: vi.fn(), moveMember: vi.fn(), deleteMember: vi.fn() }));
 vi.mock("../user/currentUser", () => ({ useCurrentUser: vi.fn() }));
 
@@ -136,7 +136,7 @@ describe("팀원 관리", () => {
     fireEvent.click(await screen.findByText("정보 수정"));
     const dialog = await screen.findByRole("dialog");
     expect((within(dialog).getByLabelText("이름") as HTMLInputElement).readOnly).toBe(true);
-    pickOption("개발팀");
+    pickOption("콘텐츠사업부");
     // 팀은 부서 아래에서 고름 (서버 팀 목록을 받은 뒤)
     await waitFor(() => pickOption("운영팀"));
     // 전화번호·내선번호는 필수라 비어 있으면 저장할 수 없음
@@ -144,7 +144,7 @@ describe("팀원 관리", () => {
     fireEvent.change(within(dialog).getByLabelText(/^전화번호/), { target: { value: "01012345678" } });
     fireEvent.change(within(dialog).getByLabelText(/^내선번호/), { target: { value: "123" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "개발팀", team: "운영팀", jobRank: "SENIOR", phone: "010-1234-5678", extension: "123" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "콘텐츠사업부", team: "운영팀", subTeam: "", jobRank: "SENIOR", phone: "010-1234-5678", extension: "123" }));
   });
 
   it("⋯ 메뉴의 팀원 삭제는 확인 후 처리하고, 본인 줄에는 삭제 메뉴가 없다", async () => {
@@ -193,7 +193,7 @@ describe("팀원 관리", () => {
     renderPage("list");
 
     expect(await screen.findByText("김관리")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "부서원 목록" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "팀원 목록" })).toBeTruthy();
     expect(screen.queryByText("가입 요청")).toBeNull();
     expect(listSignupRequests).not.toHaveBeenCalled();
     expect(screen.queryByLabelText("팀원 순서 변경")).toBeNull();
@@ -204,10 +204,10 @@ describe("팀원 관리", () => {
     expect(screen.queryByText("관리자 권한 주기")).toBeNull();
     expect(screen.queryByText("팀원 삭제")).toBeNull();
     const dialog = await screen.findByRole("dialog");
-    pickOption("개발팀");
+    pickOption("콘텐츠사업부");
     await waitFor(() => pickOption("기획팀"));
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(2, { department: "개발팀", team: "기획팀", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(2, { department: "콘텐츠사업부", team: "기획팀", subTeam: "", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12" }));
   });
 
   it("관리자도 팀원 목록에서는 끌기·가입 요청 없이 본인 줄만 고친다", async () => {
@@ -227,18 +227,19 @@ describe("팀원 관리", () => {
     expect(screen.queryByRole("columnheader", { name: "권한" })).toBeNull();
   });
 
-  it("부서원 목록 표에 부서와 직책 사이 팀 열을 보여준다", async () => {
+  it("팀원 목록 표는 이름 다음에 팀과 소속(하위 팀)을 보여준다 (부서는 모두 같아 표에 없음)", async () => {
     vi.mocked(listMembers).mockResolvedValue([
-      { id: 1, name: "기존 팀원", active: true, email: null, department: "개발부", team: "운영팀", jobRank: "SENIOR" },
+      { id: 1, name: "기존 팀원", active: true, email: null, department: "개발부", team: "운영팀", subTeam: "플랫폼팀", jobRank: "SENIOR" },
       { id: 2, name: "팀 없는 팀원", active: true, email: null, department: "개발부", jobRank: "SENIOR" },
     ]);
     renderPage();
     expect(await screen.findByText("운영팀")).toBeTruthy();
     const heads = Array.from(document.querySelectorAll("thead th")).map((th) => th.textContent);
-    expect(heads.slice(0, 4)).toEqual(["이름", "부서", "팀", "직책"]);
-    // 팀을 정하지 않은 사람은 -
-    const row = screen.getByText("팀 없는 팀원").closest("tr")!;
-    expect(Array.from(row.querySelectorAll("td")).map((td) => td.textContent)[2]).toBe("-");
+    expect(heads.slice(0, 4)).toEqual(["이름", "팀", "소속", "직책"]);
+    const cells = (name: string) => Array.from(screen.getByText(name).closest("tr")!.querySelectorAll("td")).map((td) => td.textContent);
+    expect(cells("기존 팀원").slice(1, 3)).toEqual(["운영팀", "플랫폼팀"]);
+    // 팀·소속을 정하지 않은 사람은 -
+    expect(cells("팀 없는 팀원").slice(1, 3)).toEqual(["-", "-"]);
   });
 
   it("팀원 목록 아래에 전화기 사용법을 보여준다 (팀원 관리에는 없음)", async () => {
@@ -262,7 +263,7 @@ describe("팀원 관리", () => {
       me: { email: "b@example.com", status: "APPROVED", memberId: 2, memberName: "팀원", admin: false },
     });
     renderPage("manage");
-    expect(await screen.findByRole("heading", { name: "부서원 목록" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "팀원 목록" })).toBeTruthy();
   });
 
   it("개발자 권한은 권한 칸에 개발자로 보이고 권한 변경·삭제 메뉴가 없다", async () => {
@@ -305,7 +306,7 @@ describe("팀원 관리", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText(/^전화번호/), { target: { value: " 010-3333-4444 " } });
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "개발팀", team: "개발팀", jobRank: "SENIOR", phone: "010-3333-4444", extension: "12" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "개발팀", team: "개발팀", subTeam: "", jobRank: "SENIOR", phone: "010-3333-4444", extension: "12" }));
   });
 
   it("내선번호를 목록에 보여주고 정보 수정 창에서 고친다", async () => {
@@ -319,7 +320,7 @@ describe("팀원 관리", () => {
     fireEvent.change(within(dialog).getByLabelText(/^내선번호/), { target: { value: " 5678 " } });
     expect((within(dialog).getByLabelText(/^내선번호/) as HTMLInputElement).value).toBe("567");
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "개발팀", team: "개발팀", jobRank: "SENIOR", phone: "010-1111-2222", extension: "567" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "개발팀", team: "개발팀", subTeam: "", jobRank: "SENIOR", phone: "010-1111-2222", extension: "567" }));
   });
 
   // 좁은 화면(sm 미만)으로 보이게 matchMedia를 바꿈

@@ -11,8 +11,7 @@ import dev.jkchappy.portal.common.ErrorCode;
 import dev.jkchappy.portal.contact.ExternalContact.ContactValues;
 import dev.jkchappy.portal.contact.dto.ContactRequest;
 import dev.jkchappy.portal.contact.dto.ContactResponse;
-import dev.jkchappy.portal.member.Member;
-import dev.jkchappy.portal.member.MemberRepository;
+import dev.jkchappy.portal.member.TeamService;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,39 +25,34 @@ class ExternalContactServiceTest {
   @Mock
   private ExternalContactRepository contactRepository;
 
-  @Mock
-  private MemberRepository memberRepository;
-
   private ExternalContactService service() {
-    return new ExternalContactService(contactRepository, memberRepository);
+    return new ExternalContactService(contactRepository, new TeamService("개발팀,운영팀"));
   }
 
+  // 등록 팀은 추가할 때 꼭 골라야 하고, 팀 목록에 있는 팀만 됨
   @Test
-  void create_withoutTeam_keepsRegistrationTeamNull() {
-    when(memberRepository.findById(1L)).thenReturn(Optional.of(Member.create("등록자")));
-    when(contactRepository.save(any(ExternalContact.class))).thenAnswer(inv -> inv.getArgument(0));
-
-    ContactResponse created = service().create(new ContactRequest("홍길동", null, null, null, null, null, null, null), 1L);
-
-    assertThat(created.registrationTeam()).isNull();
+  void create_requiresListedRegistrationTeam() {
+    assertThatThrownBy(() -> service().create(new ContactRequest("홍길동", null, null, null, null, null, null, null), 1L))
+      .isInstanceOf(BusinessException.class).hasMessage("등록 팀을 선택해 주세요.");
+    assertThatThrownBy(() -> service().create(new ContactRequest("홍길동", null, null, null, null, null, null, null, " "), 1L))
+      .isInstanceOf(BusinessException.class).hasMessage("등록 팀을 선택해 주세요.");
+    assertThatThrownBy(() -> service().create(new ContactRequest("홍길동", null, null, null, null, null, null, null, "없는팀"), 1L))
+      .isInstanceOf(BusinessException.class).hasMessage("등록된 팀만 선택할 수 있습니다.");
+    verify(contactRepository, org.mockito.Mockito.never()).save(any(ExternalContact.class));
   }
 
   // 앞뒤 공백 제거, 빈 값은 null, 전화번호 하이픈 정리, 연관 프로젝트는 글 그대로 저장, 맨 아래에 놓임
   @Test
   void create_normalizesValuesAndGoesLast() {
     when(contactRepository.findNextSortOrder()).thenReturn(4);
-    Member creator = Member.create("등록자");
-    creator.changeTeam("개발팀");
-    when(memberRepository.findById(5L)).thenReturn(Optional.of(creator));
     when(contactRepository.save(any(ExternalContact.class))).thenAnswer(inv -> inv.getArgument(0));
 
     ContactResponse created = service().create(new ContactRequest(" 홍길동 ", " 가나출판 ", " ", "01012345678", " ",
-      " 교과서 개발, 전자책 ", " ", " "), 5L);
+      " 교과서 개발, 전자책 ", " ", null, " 운영팀 "), 5L);
 
     assertThat(created.name()).isEqualTo("홍길동");
-    assertThat(created.registrationTeam()).isEqualTo("개발팀");
-    creator.changeTeam("운영팀");
-    assertThat(created.registrationTeam()).isEqualTo("개발팀");
+    // 등록 팀은 추가하는 사람이 고른 팀 (내 팀과 상관없음)
+    assertThat(created.registrationTeam()).isEqualTo("운영팀");
     assertThat(created.company()).isEqualTo("가나출판");
     assertThat(created.email()).isNull();
     assertThat(created.phone()).isEqualTo("010-1234-5678");
@@ -75,7 +69,7 @@ class ExternalContactServiceTest {
   // 전화번호에 허용하지 않는 글자가 있으면 거부
   @Test
   void create_invalidPhone_throwsInvalidInput() {
-    assertThatThrownBy(() -> service().create(new ContactRequest("홍길동", null, null, "전화 없음", null, null, null, null), 1L))
+    assertThatThrownBy(() -> service().create(new ContactRequest("홍길동", null, null, "전화 없음", null, null, null, null, "개발팀"), 1L))
       .isInstanceOf(BusinessException.class)
       .extracting(e -> ((BusinessException) e).getErrorCode())
       .isEqualTo(ErrorCode.INVALID_INPUT);

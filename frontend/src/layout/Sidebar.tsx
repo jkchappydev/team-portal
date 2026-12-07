@@ -11,6 +11,7 @@ import { focusTitleState } from "../documents/titleFocus";
 import { SidebarMenuLink } from "./SidebarMenuLink";
 import { SidebarAddButton } from "./SidebarAddButton";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
+import { SidebarTeamSwitch } from "./SidebarTeamSwitch";
 import { ActivityIcon, ArchiveIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
 import { SpaceList } from "./SpaceList";
 import { LinkList } from "./LinkList";
@@ -88,8 +89,8 @@ export function Sidebar({ user }: Props) {
           <Stack gap={0}>
             <SidebarMenuLink to="/main" label="메인" icon={<HomeIcon />} />
             <SidebarMenuLink to="/work-status" label="근무 상황표" icon={<CalendarIcon />} />
-            {/* 부서원 목록은 누구나 보고 본인 정보만 수정, 부서원 관리는 관리자만 */}
-            <SidebarMenuLink to="/team" label="부서원 목록" icon={<UsersIcon />} />
+            {/* 팀원 목록은 누구나 보고 본인 정보만 수정, 부서원 관리는 관리자만 */}
+            <SidebarMenuLink to="/team" label="팀원 목록" icon={<UsersIcon />} />
             {/* 회사 밖 업체 담당자 연락처 (팀 공용) */}
             <SidebarMenuLink to="/contacts" label="외부 연락처" icon={<ContactBookIcon />} />
             {/* 팀이 함께 쓰는 양식·자료 파일 (올리기·미리보기·다운로드) */}
@@ -107,7 +108,7 @@ export function Sidebar({ user }: Props) {
               <Stack gap={0}>
                 {/* 팀 주간 업무 작성·모아보기 (고른 팀의 팀원만) */}
                 <SidebarMenuLink to="/weekly-report" label="주간 업무" icon={<ClipboardIcon />} />
-                {/* 포털 서버 자원과 서버에서 도는 애플리케이션·DB 상태 (개발팀만) */}
+                {/* 포털 서버 자원과 서버에서 도는 애플리케이션·DB 상태 (문화컨텐츠개발팀만) */}
                 {showsMonitoring(viewedTeam) && <SidebarMenuLink to="/monitoring" label="모니터링" icon={<ActivityIcon />} />}
                 {/* 팀 프로젝트에서 지운 항목 */}
                 <SidebarMenuLink to="/trash" label="휴지통" icon={<TrashIcon />} />
@@ -144,6 +145,7 @@ export function Sidebar({ user }: Props) {
               </Group>
               <Stack gap={0}>
                 <SidebarMenuLink to="/members" label="부서원 관리" icon={<UserCogIcon />} />
+                <SidebarTeamSwitch />
               </Stack>
             </>
           )}

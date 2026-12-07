@@ -16,6 +16,7 @@ import { useCurrentUser } from "../user/currentUser";
 import { useMemberReorder } from "./useMemberReorder";
 import { MemberInfoForm } from "./MemberInfoForm";
 import { RankBadge } from "./RankBadge";
+import { SeatChart } from "./SeatChart";
 
 
 // 권한 표시: 개발자(연두) > 관리자(파랑) > 팀원(회색)
@@ -221,7 +222,7 @@ function MemberMenu({ member, me, admin, developer, refresh, actions }: MemberIt
       <ConfirmModal
         opened={open === "delete"}
         title="팀원 삭제"
-        message={`${member.name} 님을 부서원 목록에서 삭제할까요? 작성한 문서, 근무 상황, 연차 기록은 그대로 남고 이름도 그대로 보입니다. 연차 표에는 삭제한 해까지만 나오고, 삭제한 팀원은 로그인할 수 없습니다. 삭제는 되돌릴 수 없습니다.`}
+        message={`${member.name} 님을 팀원 목록에서 삭제할까요? 작성한 문서, 근무 상황, 연차 기록은 그대로 남고 이름도 그대로 보입니다. 연차 표에는 삭제한 해까지만 나오고, 삭제한 팀원은 로그인할 수 없습니다. 삭제는 되돌릴 수 없습니다.`}
         confirmLabel="삭제"
         pending={action.isPending}
         onClose={() => setOpen(null)}
@@ -291,8 +292,9 @@ function MemberRow({ reorder, ...props }: MemberItemProps & { reorder: ReturnTyp
         <Text size="xs" c="dimmed">{member.email ?? "구글 계정 연결 안 됨"}</Text>
         {action.error && <Text size="xs" c="red">{errorMessage(action.error, "바꾸지 못했습니다.")}</Text>}
       </Table.Td>
-      <Table.Td><Text size="sm">{member.department || "-"}</Text></Table.Td>
+      {/* 팀(문화컨텐츠개발팀 등)과 그 아래 소속(하위 팀), 상위 부서 콘텐츠사업부는 모두 같아 상단 이름에만 보임 */}
       <Table.Td><Text size="sm">{member.team || "-"}</Text></Table.Td>
+      <Table.Td><Text size="sm">{member.subTeam || "-"}</Text></Table.Td>
       <Table.Td>
         {member.jobRank
           ? <RankBadge rank={member.jobRank} />
@@ -338,8 +340,8 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
 
   return (
     // 가입 요청 상자도 같은 폭 (표 열 폭 합 + 상자 안쪽 여백), 팀원 목록은 오른쪽에 전화기 사용법을 나란히 두어 더 넓게
-    <Stack maw={mode === "manage" ? 920 : 830 + 32 + 320} gap="xl">
-      <Title order={3}>{mode === "manage" ? "부서원 관리" : "부서원 목록"}</Title>
+    <Stack maw={mode === "manage" ? 980 : 890 + 32 + 320} gap="xl">
+      <Title order={3}>{mode === "manage" ? "부서원 관리" : "팀원 목록"}</Title>
 
       {admin && <Stack gap="sm">
         <Group gap="xs">
@@ -355,15 +357,15 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
 
       {/* 팀원 표 옆에 전화기 사용법 (칸이 좁으면 아래로 내려감) */}
       <Group align="flex-start" gap="xl" wrap="wrap">
-      <Stack gap="sm" style={{ flex: "1 1 520px", maxWidth: mode === "manage" ? undefined : 770, minWidth: 0 }}>
+      <Stack gap="sm" style={{ flex: "1 1 520px", maxWidth: mode === "manage" ? undefined : 830, minWidth: 0 }}>
         <Group justify="space-between">
           <Group gap="xs">
-            <Title order={5}>부서원</Title>
+            <Title order={5}>팀원</Title>
             <Text size="sm" c="dimmed">{members.filter((m) => m.active).length}명</Text>
           </Group>
           {admin && !mobile && <Text size="xs" c="dimmed">끌어서 순서를 바꿀 수 있습니다.</Text>}
         </Group>
-        {error && <Alert color="red">부서원 목록을 불러오지 못했습니다.</Alert>}
+        {error && <Alert color="red">팀원 목록을 불러오지 못했습니다.</Alert>}
         {reorder.error && <Alert color="red">팀원 순서를 저장하지 못했습니다.</Alert>}
         {mobile ? (
           <Stack gap="xs">
@@ -375,14 +377,14 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
         ) : (
         <Paper withBorder radius="md" px="md" py="xs">
           {/* 표보다 좁은 창은 열을 찌그러뜨리지 않고 가로 스크롤 (최소 폭 = 열 폭 합) */}
-          <Table.ScrollContainer minWidth={mode === "manage" ? 870 : 780} type="native">
+          <Table.ScrollContainer minWidth={mode === "manage" ? 930 : 840} type="native">
           <Table verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
                 {/* 모든 열은 내용 길이에 맞춘 고정 폭, 화면 폭(maw)도 열 합에 맞춰 열 사이가 벌어지지 않게 함 */}
                 <Table.Th w={200}>이름</Table.Th>
-                <Table.Th w={130}>부서</Table.Th>
-                <Table.Th w={100}>팀</Table.Th>
+                <Table.Th w={150}>팀</Table.Th>
+                <Table.Th w={140}>소속</Table.Th>
                 <Table.Th w={80}>직책</Table.Th>
                 <Table.Th w={90}>내선번호</Table.Th>
                 <Table.Th w={140}>전화번호</Table.Th>
@@ -422,6 +424,9 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
         </Stack>
       )}
       </Group>
+
+      {/* 팀원 목록에서만: 사무실 자리 배치도 (자리가 바뀌면 관리자가 이미지를 바꿈) */}
+      {mode === "list" && <SeatChart admin={!!user?.admin} />}
     </Stack>
   );
 }
