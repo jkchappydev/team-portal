@@ -2698,3 +2698,15 @@ html[data-pointer-block-drag] .bn-side-menu {
     transition: none;
   }
 }
+
+/* 부서·팀 머리 줄은 버튼이 없는 보기 전용(부서원 목록)에서도 부서 관리와 같은 높이 */
+.org-dept-row {
+  min-height: 52px;
+}
+.org-head-row {
+  min-height: 44px;
+}
+/* 부서 묶음 마지막 줄과 아래 구분선 사이 여백 (구분선 위아래 간격을 비슷하게) */
+.org-team-block {
+  padding-bottom: 6px;
+}

@@ -56,9 +56,9 @@ function LoanForm({ laptops, loan, onClose, onSaved }: Props) {
   const { data: members = [] } = useQuery({ queryKey: ["members", false], queryFn: () => listMembers(false) });
   const { data: teams = [] } = useQuery({ queryKey: ["teams"], queryFn: listTeams, staleTime: 5 * 60_000 });
   const { data: subTeams = {} } = useQuery({ queryKey: ["teams", "sub"], queryFn: listSubTeams, staleTime: 5 * 60_000 });
-  // 포털 부서·팀 이름에서만 고름 (예전 기록의 목록에 없는 값은 고칠 때 함께 보여 줌)
-  const organizations = Array.from(new Set([...teams.flatMap((team) => [team, ...(subTeams[team] ?? [])]),
-    ...(loan?.organization ? [loan.organization] : [])]));
+  // 부서 관리에 있는 부서·팀에서만 고름 (예전 기록의 목록에 없는 값은 비워서 다시 고르게 함)
+  const organizations = Array.from(new Set(teams.flatMap((team) => [team, ...(subTeams[team] ?? [])])));
+  const validOrganization = organizations.includes(organization) ? organization : "";
 
   // 담당자는 주관부서/팀을 고른 뒤 그 부서·팀 사람 중에서 (부서를 고르면 그 아래 팀 사람까지)
   const inOrganization = (m: MemberDto, org: string) => !!org && (m.team === org || m.subTeam === org);
@@ -72,7 +72,7 @@ function LoanForm({ laptops, loan, onClose, onSaved }: Props) {
   const from = fromLocalInput(startsAt);
   const to = fromLocalInput(endsAt);
   const periodError = from && to && to <= from ? "종료 일시는 시작 일시보다 뒤여야 합니다." : null;
-  const canSave = !!laptopId && !!from && !!to && !periodError && purpose.trim().length > 0 && !!organization && !!memberId;
+  const canSave = !!laptopId && !!from && !!to && !periodError && purpose.trim().length > 0 && !!validOrganization && !!memberId;
 
   const save = useMutation({
     mutationFn: () => {
@@ -98,8 +98,8 @@ function LoanForm({ laptops, loan, onClose, onSaved }: Props) {
         <TextInput label="내용" withAsterisk placeholder="예: 기획1팀 회의" maxLength={200} value={purpose}
           onChange={(e) => setPurpose(e.currentTarget.value)} />
         <Select label="주관부서 / 팀" withAsterisk placeholder="선택" searchable data={organizations}
-          value={organization || null} onChange={(v) => pickOrganization(v ?? "")} />
-        <Select label="담당자" withAsterisk searchable disabled={!organization} placeholder={organization ? "선택" : "주관 부서/팀을 먼저 선택해 주세요."}
+          value={validOrganization || null} onChange={(v) => pickOrganization(v ?? "")} />
+        <Select label="담당자" withAsterisk searchable disabled={!validOrganization} placeholder={validOrganization ? "선택" : "주관 부서/팀을 먼저 선택해 주세요."}
           data={candidates.map((m) => ({ value: String(m.id), label: m.name }))}
           value={memberId} onChange={setMemberId} />
         <Textarea label="비고" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.currentTarget.value)} />
