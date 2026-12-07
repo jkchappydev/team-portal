@@ -12,7 +12,7 @@ import {
 } from "./appTabs";
 import type { AppTab, AppTabsState } from "./appTabs";
 import {
-  ActivityIcon, ArchiveIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon,
+  ActivityIcon, ArchiveIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TeamsIcon, TrashIcon, UserCogIcon, UsersIcon,
 } from "./SidebarIcons";
 
 // 메뉴 화면 탭 아이콘 (사이드바 메뉴와 같은 아이콘)
@@ -26,6 +26,7 @@ const MENU_ICONS: Record<string, () => ReactElement> = {
   "/weekly-report": ClipboardIcon,
   "/weekly-report/write": ClipboardIcon,
   "/members": UserCogIcon,
+  "/teams": TeamsIcon,
   "/favorites": StarIcon,
   "/trash": TrashIcon,
 };

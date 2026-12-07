@@ -118,3 +118,15 @@ export function TrashIcon() {
 export function SwitchIcon() {
   return <LineIcon><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4" /></LineIcon>;
 }
+
+// 팀 관리 (lucide network: 위 하나에서 아래 둘로 갈라지는 조직도)
+export function TeamsIcon() {
+  return (
+    <LineIcon>
+      <rect x="16" y="16" width="6" height="6" rx="1" />
+      <rect x="2" y="16" width="6" height="6" rx="1" />
+      <rect x="9" y="2" width="6" height="6" rx="1" />
+      <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8" />
+    </LineIcon>
+  );
+}

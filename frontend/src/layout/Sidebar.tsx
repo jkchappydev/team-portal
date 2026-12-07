@@ -12,7 +12,7 @@ import { SidebarMenuLink } from "./SidebarMenuLink";
 import { SidebarAddButton } from "./SidebarAddButton";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
 import { SidebarTeamSwitch } from "./SidebarTeamSwitch";
-import { ActivityIcon, ArchiveIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
+import { ActivityIcon, ArchiveIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, TeamsIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
 import { SpaceList } from "./SpaceList";
 import { LinkList } from "./LinkList";
 import { markNewItem } from "./reorderAnimation";
@@ -145,6 +145,7 @@ export function Sidebar({ user }: Props) {
               </Group>
               <Stack gap={0}>
                 <SidebarMenuLink to="/members" label="부서원 관리" icon={<UserCogIcon />} />
+                <SidebarMenuLink to="/teams" label="팀 관리" icon={<TeamsIcon />} />
                 <SidebarTeamSwitch />
               </Stack>
             </>

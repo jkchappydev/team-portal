@@ -43,7 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({TestcontainersConfig.class, WbsService.class, DocumentService.class, TrashService.class, ClockConfig.class,
-  dev.jkchappy.portal.member.TeamService.class})
+  dev.jkchappy.portal.member.TeamService.class, dev.jkchappy.portal.member.JdbcTeamCatalog.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class WbsServiceTest {
 

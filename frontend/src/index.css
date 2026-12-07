@@ -2574,3 +2574,34 @@ html[data-pointer-block-drag] .bn-side-menu {
 [data-mantine-color-scheme="dark"] .sidebar-menu-link[data-pressed] {
   background: var(--mantine-color-dark-5);
 }
+
+/* 팀 관리 화면 (teams/TeamsPage): 팀 묶음 사이 구분선, 끌어서 놓일 자리는 줄 사이 가로선 */
+.team-admin-block + .team-admin-block {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.team-admin-row {
+  cursor: grab;
+  border-radius: 6px;
+}
+.team-admin-row:hover {
+  background: var(--mantine-color-default-hover);
+}
+[data-drag-row] {
+  position: relative;
+}
+[data-drag-row][data-drop-position]::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--mantine-primary-color-filled);
+  pointer-events: none;
+}
+[data-drag-row][data-drop-position="before"]::after {
+  top: -1px;
+}
+[data-drag-row][data-drop-position="after"]::after {
+  bottom: -1px;
+}

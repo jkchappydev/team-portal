@@ -61,7 +61,7 @@ export function SeatChart({ admin }: { admin: boolean }) {
           </UnstyledButton>
         ) : (
           <Text size="sm" c="dimmed">
-            {admin ? "아직 자리 배치도가 없습니다. 이미지 올리기로 추가할 수 있습니다." : "아직 자리 배치도가 없습니다."}
+            {admin ? "자리 배치도를 등록해주세요." : "아직 자리 배치도가 없습니다."}
           </Text>
         )}
       </Paper>

@@ -213,7 +213,7 @@ describe("ContactsPage", () => {
     // 카드 순서 (카드마다 ⋯ 메뉴 버튼 이름에 연락처 이름이 들어 있음)
     const names = () => screen.getAllByLabelText(/ 메뉴$/).map((button) => button.getAttribute("aria-label")!.replace(" 메뉴", ""));
     expect(names()).toEqual(["김철수", "홍길동"]);
-    expect(screen.queryByText("끌어서 순서를 바꿀 수 있습니다.")).toBeNull();
+    expect(screen.queryByText("드래그하여 순서를 변경할 수 있습니다.")).toBeNull();
     fireEvent.click(screen.getByLabelText("이름 정렬"));
     expect(names()).toEqual(["홍길동", "김철수"]);
     fireEvent.click(screen.getByLabelText("이름 정렬"));

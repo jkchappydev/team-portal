@@ -24,7 +24,7 @@ import org.springframework.context.annotation.Import;
 // 실제 DB로 즐겨찾기 추가·순서·숨김·영구 삭제 시 정리 확인
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({TestcontainersConfig.class, ClockConfig.class, FavoriteService.class, dev.jkchappy.portal.member.TeamService.class})
+@Import({TestcontainersConfig.class, ClockConfig.class, FavoriteService.class, dev.jkchappy.portal.member.TeamService.class, dev.jkchappy.portal.member.JdbcTeamCatalog.class})
 class FavoriteServiceTest {
 
   @Autowired

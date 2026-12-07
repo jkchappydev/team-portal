@@ -50,7 +50,7 @@ describe("SeatChart", () => {
   it("배치도가 없으면 안내 문구와 관리자에게 올리기 버튼을 보여 준다", async () => {
     vi.mocked(getSeatChart).mockResolvedValue({ exists: false, version: null, updatedAt: null, updatedByName: null });
     renderChart(true);
-    expect(await screen.findByText(/아직 자리 배치도가 없습니다/)).toBeTruthy();
+    expect(await screen.findByText("자리 배치도를 등록해주세요.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "이미지 올리기" })).toBeTruthy();
   });
 });

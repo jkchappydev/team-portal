@@ -363,7 +363,7 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
             <Title order={5}>부서원</Title>
             <Text size="sm" c="dimmed">{members.filter((m) => m.active).length}명</Text>
           </Group>
-          {admin && !mobile && <Text size="xs" c="dimmed">끌어서 순서를 바꿀 수 있습니다.</Text>}
+          {admin && !mobile && <Text size="xs" c="dimmed">드래그하여 순서를 변경할 수 있습니다.</Text>}
         </Group>
         {error && <Alert color="red">부서원 목록을 불러오지 못했습니다.</Alert>}
         {reorder.error && <Alert color="red">팀원 순서를 저장하지 못했습니다.</Alert>}
