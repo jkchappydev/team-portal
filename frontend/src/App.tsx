@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./layout/AppLayout";
 import { MembersPage } from "./members/MembersPage";
-import { TeamsPage } from "./teams/TeamsPage";
 import { DocumentPage } from "./documents/DocumentPage";
 import { FilePage } from "./documents/FilePage";
 import { SpacePage } from "./documents/SpacePage";
@@ -56,7 +55,8 @@ export default function App() {
               <Route path="/weekly-report" element={<WeeklyReportPage />} />
               <Route path="/weekly-report/write" element={<MyWeeklyReportPage />} />
               <Route path="/members" element={<MembersPage />} />
-              <Route path="/teams" element={<TeamsPage />} />
+              {/* 팀 관리는 부서원 관리에 합쳐짐 (예전 주소로 들어오면 부서원 관리로) */}
+              <Route path="/teams" element={<Navigate to="/members" replace />} />
             </Route>
           </Routes>
         </BrowserRouter>

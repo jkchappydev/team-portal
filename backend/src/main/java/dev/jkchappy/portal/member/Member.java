@@ -45,7 +45,7 @@ public class Member {
   @Column(name = "job_rank", length = 20)
   private JobRank jobRank;
 
-  // 부서 아래 팀 (예: 문화컨텐츠개발팀·문화컨텐츠기획팀·문화컨텐츠운영팀, 정하지 않았으면 null)
+  // 부서 아래 팀 (예: 개발팀·문화콘텐츠기획부·문화콘텐츠운영부, 정하지 않았으면 null)
   @Column(length = 50)
   private String team;
 

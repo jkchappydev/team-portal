@@ -35,9 +35,9 @@ class MemberServiceTest {
   @Mock
   private AccountRepository accountRepository;
 
-  // 문화컨텐츠개발팀에만 하위 팀이 있는 설정
+  // 개발팀에만 하위 팀이 있는 설정
   @Spy
-  private TeamService teamService = new TeamService("문화컨텐츠개발팀,문화컨텐츠기획팀", "문화컨텐츠개발팀=문화플랫폼사업팀|Ebook개발사업팀");
+  private TeamService teamService = new TeamService("개발팀,문화콘텐츠기획부", "개발팀=문화플랫폼사업팀|Ebook개발사업팀");
 
   @InjectMocks
   private MemberService memberService;
@@ -247,6 +247,30 @@ class MemberServiceTest {
     assertThat(memberService.findNamesByIds(List.of(2L))).containsEntry(2L, "퇴사자");
   }
 
+  // 끌어 놓기: 팀·소속을 바꾸고 순서도 옮김, 팀 목록에 없는 팀이나 그 팀에 없는 소속은 거절, 팀 null은 팀 미지정
+  @Test
+  void place_changesTeamSubTeamAndOrder() {
+    Member first = saved(1L, "가");
+    Member second = saved(2L, "나");
+    first.changeSortOrder(0L);
+    second.changeSortOrder(1L);
+    when(memberRepository.findById(2L)).thenReturn(Optional.of(second));
+    when(memberRepository.lockAllForOrder()).thenReturn(new java.util.ArrayList<>(List.of(first, second)));
+
+    memberService.place(2L, "개발팀", "Ebook개발사업팀", 1L);
+
+    assertThat(second.getTeam()).isEqualTo("개발팀");
+    assertThat(second.getSubTeam()).isEqualTo("Ebook개발사업팀");
+    assertThat(second.getSortOrder()).isEqualTo(0L);
+    assertThat(first.getSortOrder()).isEqualTo(1L);
+
+    assertThatThrownBy(() -> memberService.place(2L, "없는팀", null, null)).isInstanceOf(BusinessException.class);
+    assertThatThrownBy(() -> memberService.place(2L, "문화콘텐츠기획부", "Ebook개발사업팀", null)).isInstanceOf(BusinessException.class);
+    memberService.place(2L, null, null, null);
+    assertThat(second.getTeam()).isNull();
+    assertThat(second.getSubTeam()).isNull();
+  }
+
   // 하위 팀은 지금 팀의 하위 팀만, 빈 값은 없음, 팀을 바꾸면 맞지 않는 예전 하위 팀은 비움
   @Test
   void update_subTeam_onlyWithinTeam() {
@@ -254,8 +278,8 @@ class MemberServiceTest {
     when(memberRepository.findById(3L)).thenReturn(Optional.of(member));
 
     MemberResponse saved = memberService.update(3L,
-      new MemberUpdateRequest(null, null, null, null, null, null, "문화컨텐츠개발팀", " 문화플랫폼사업팀 "));
-    assertThat(saved.team()).isEqualTo("문화컨텐츠개발팀");
+      new MemberUpdateRequest(null, null, null, null, null, null, "개발팀", " 문화플랫폼사업팀 "));
+    assertThat(saved.team()).isEqualTo("개발팀");
     assertThat(saved.subTeam()).isEqualTo("문화플랫폼사업팀");
 
     assertThatThrownBy(() -> memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, null, "없는하위팀")))
@@ -263,10 +287,10 @@ class MemberServiceTest {
     assertThat(member.getSubTeam()).isEqualTo("문화플랫폼사업팀");
 
     // 하위 팀이 없는 팀으로 옮기면 예전 하위 팀은 비움
-    assertThat(memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "문화컨텐츠기획팀")).subTeam()).isNull();
+    assertThat(memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "문화콘텐츠기획부")).subTeam()).isNull();
 
     // 빈 값은 하위 팀 없음
-    memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "문화컨텐츠개발팀", "Ebook개발사업팀"));
+    memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "개발팀", "Ebook개발사업팀"));
     assertThat(memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, null, "")).subTeam()).isNull();
   }
 
@@ -307,7 +331,7 @@ class MemberServiceTest {
   }
 
   @Test
-  void update_team_savesTrimmedAndRejectsEmpty() {
+  void update_team_savesTrimmed_emptyMeansDepartmentDirect() {
     Member member = saved(3L, "팀원");
     when(memberRepository.findById(3L)).thenReturn(Optional.of(member));
 
@@ -316,12 +340,12 @@ class MemberServiceTest {
     // 팀을 보내지 않으면 그대로 둠
     assertThat(memberService.update(3L, new MemberUpdateRequest("팀원", null)).team()).isEqualTo("운영팀");
 
-    // 보낸 팀이 비어 있거나 너무 길면 거부
-    assertThatThrownBy(() -> memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, " ")))
-      .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
+    // 너무 긴 팀은 거부
     assertThatThrownBy(() -> memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "가".repeat(51))))
       .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
     assertThat(member.getTeam()).isEqualTo("운영팀");
+    // 빈 팀은 팀 없이 부서 직속 (상무 등)
+    assertThat(memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, " ")).team()).isNull();
   }
 
   @Test

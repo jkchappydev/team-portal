@@ -2575,21 +2575,38 @@ html[data-pointer-block-drag] .bn-side-menu {
   background: var(--mantine-color-dark-5);
 }
 
-/* 팀 관리 화면 (teams/TeamsPage): 팀 묶음 사이 구분선, 끌어서 놓일 자리는 줄 사이 가로선 */
-.team-admin-block + .team-admin-block {
+/* 부서원 관리의 팀 › 소속 › 부서원 묶음 (members/OrgTree)
+   팀 묶음 사이 구분선, 끌 수 있는 줄은 잡는 손 모양, 부서원을 끌고 있으면 놓일 묶음을 연하게 강조하고 놓일 자리는 줄 사이 가로선 */
+/* 부서 줄과 부서 직속 부서원 묶음 아래에 구분선 */
+.org-member-group:has(> .org-dept-row) {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.org-team-block + .org-team-block {
   border-top: 1px solid var(--mantine-color-default-border);
 }
-.team-admin-row {
+.org-head-row[data-draggable],
+.org-member-row[draggable="true"] {
   cursor: grab;
+}
+.org-head-row,
+.org-member-row {
   border-radius: 6px;
 }
-.team-admin-row:hover {
+.org-member-row:hover {
   background: var(--mantine-color-default-hover);
 }
-[data-drag-row] {
+.org-member-group[data-drop-target] .org-member-row:hover {
+  background: transparent;
+}
+.org-member-group[data-drop-target] {
+  background: var(--mantine-primary-color-light);
+  border-radius: 6px;
+}
+[data-drag-row],
+[data-member-row] {
   position: relative;
 }
-[data-drag-row][data-drop-position]::after {
+:is([data-drag-row], [data-member-row])[data-drop-position]::after {
   content: "";
   position: absolute;
   left: 8px;
@@ -2599,9 +2616,9 @@ html[data-pointer-block-drag] .bn-side-menu {
   background: var(--mantine-primary-color-filled);
   pointer-events: none;
 }
-[data-drag-row][data-drop-position="before"]::after {
+:is([data-drag-row], [data-member-row])[data-drop-position="before"]::after {
   top: -1px;
 }
-[data-drag-row][data-drop-position="after"]::after {
+:is([data-drag-row], [data-member-row])[data-drop-position="after"]::after {
   bottom: -1px;
 }

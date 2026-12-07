@@ -5,7 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { createContact, deleteContact, listContacts, updateContact } from "../api/contacts";
 import { ContactsPage } from "./ContactsPage";
 
-vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["문화컨텐츠개발팀", "문화컨텐츠운영팀"]) }));
+vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "문화콘텐츠운영부"]) }));
 vi.mock("../api/contacts", () => ({
   CONTACTS_KEY: ["contacts"],
   listContacts: vi.fn(),
@@ -168,13 +168,13 @@ describe("ContactsPage", () => {
     const add = screen.getByRole("button", { name: "추가" }) as HTMLButtonElement;
     expect(add.disabled).toBe(true);
     fireEvent.click(screen.getAllByPlaceholderText("선택").find((el) => el.tagName === "INPUT")!);
-    fireEvent.click(await screen.findByRole("option", { name: "문화컨텐츠운영팀", hidden: true }));
+    fireEvent.click(await screen.findByRole("option", { name: "문화콘텐츠운영부", hidden: true }));
     expect(add.disabled).toBe(false);
     fireEvent.click(add);
 
     await waitFor(() => expect(createContact).toHaveBeenCalledWith({
       name: "이영희", company: null, email: null, phone: "02-1234-5678", phone2: "031-123-4567", project: "전자책, 교과서 개발", memo: "평일 오후 연락", color: "#1971c2",
-      registrationTeam: "문화컨텐츠운영팀",
+      registrationTeam: "문화콘텐츠운영부",
     }));
   });
 

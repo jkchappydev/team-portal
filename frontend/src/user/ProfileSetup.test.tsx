@@ -46,7 +46,7 @@ describe("최초 가입 정보 입력 미리보기", () => {
     expect(screen.getByText("내 정보 입력")).toBeTruthy();
     expect(screen.getByText("미리보기 화면입니다. 입력해도 저장되지 않습니다.")).toBeTruthy();
 
-    fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "콘텐츠사업부")!);
+    fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "문화콘텐츠사업부")!);
     // 팀은 서버 팀 목록을 받은 뒤 고름
     await waitFor(() => expect(Array.from(document.querySelectorAll("[data-combobox-option]")).some((o) => o.textContent === "기획팀")).toBe(true));
     fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "기획팀")!);

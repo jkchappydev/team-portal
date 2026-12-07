@@ -216,7 +216,7 @@ function ContactTable({ contacts, onEdit, onDelete }: {
             <Table.Th w={130}>전화번호 2</Table.Th>
             <Table.Th>연관 프로젝트</Table.Th>
             <Table.Th>메모</Table.Th>
-            <Table.Th w={100}>등록팀</Table.Th>
+            <Table.Th w={140}>등록팀</Table.Th>
             <Table.Th w={100}>최종 수정일</Table.Th>
             <Table.Th w={44}><VisuallyHidden>메뉴</VisuallyHidden></Table.Th>
           </Table.Tr>

@@ -201,7 +201,7 @@ function NewCsList() {
 const GRID_BREAKPOINTS = { xs: "400px", sm: "600px", md: "760px", lg: "900px", xl: "1200px" };
 
 export function MainPage() {
-  // 서버 모니터링은 문화컨텐츠개발팀 전용 (다른 팀은 주간 업무만 한 줄 전체로)
+  // 서버 모니터링은 개발팀 전용 (다른 팀은 주간 업무만 한 줄 전체로)
   const monitoring = showsMonitoring(useViewedTeam());
   return (
     <Stack gap="md">

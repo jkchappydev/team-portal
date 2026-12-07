@@ -56,12 +56,12 @@ class TeamAdminControllerTest {
 
   @Test
   void list_byAdmin() throws Exception {
-    when(teamAdminService.list()).thenReturn(List.of(new TeamAdminItem(1L, "문화컨텐츠개발팀", 8,
+    when(teamAdminService.list()).thenReturn(List.of(new TeamAdminItem(1L, "개발팀", 8,
       List.of(new TeamAdminItem.SubTeam(2L, "문화플랫폼사업팀", 0)))));
 
     mockMvc.perform(get("/api/admin/teams").with(loginAs(1L)))
       .andExpect(status().isOk())
-      .andExpect(jsonPath("$.data[0].name").value("문화컨텐츠개발팀"))
+      .andExpect(jsonPath("$.data[0].name").value("개발팀"))
       .andExpect(jsonPath("$.data[0].subTeams[0].name").value("문화플랫폼사업팀"));
   }
 

@@ -6,11 +6,6 @@ import { deleteSeatChart, getSeatChart, seatChartImageUrl, uploadSeatChart } fro
 const SEAT_CHART_KEY = ["seatChart"];
 const ACCEPT = "image/png,image/jpeg,image/gif,image/webp";
 
-function formatStamp(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
-}
-
 // 부서원 목록의 자리 배치도: 누구나 보고 누르면 크게 보기, 자리가 바뀌면 관리자가 새 이미지로 바꿈
 export function SeatChart({ admin }: { admin: boolean }) {
   const client = useQueryClient();
@@ -33,12 +28,7 @@ export function SeatChart({ admin }: { admin: boolean }) {
   return (
     <Stack gap="sm">
       <Group justify="space-between">
-        <Group gap="xs">
-          <Title order={5}>자리 배치도</Title>
-          {data?.exists && data.updatedAt && (
-            <Text size="xs" c="dimmed">{formatStamp(data.updatedAt)}{data.updatedByName ? ` · ${data.updatedByName}` : ""}</Text>
-          )}
-        </Group>
+        <Title order={5}>자리 배치도</Title>
         {admin && (
           <Group gap="xs">
             <FileButton accept={ACCEPT} onChange={(file) => file && upload.mutate(file)}>

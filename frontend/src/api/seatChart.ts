@@ -5,7 +5,6 @@ export interface SeatChartDto {
   // 이미지가 바뀔 때마다 달라지는 값 (이미지 주소에 붙여 새 이미지를 받게 함)
   version: number | null;
   updatedAt: string | null;
-  updatedByName: string | null;
 }
 
 export function getSeatChart(): Promise<SeatChartDto> {

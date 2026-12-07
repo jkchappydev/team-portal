@@ -45,7 +45,7 @@ public class SeatChartController {
   @PostMapping
   public ApiResponse<SeatChartInfo> replace(@RequestParam("file") MultipartFile file, @CurrentUser Long userId) {
     accountService.requireAdmin(userId);
-    return ApiResponse.ok(seatChartService.replace(userId, file));
+    return ApiResponse.ok(seatChartService.replace(file));
   }
 
   @DeleteMapping

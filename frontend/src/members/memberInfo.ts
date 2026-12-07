@@ -1,5 +1,8 @@
 import type { JobRank, MemberDto } from "../api/members";
 
+// 팀 선택 칸에서 "부서 직속"(팀 없이 부서에 바로 속함, 예: 상무)을 뜻하는 값 (서버에는 빈 팀으로 보냄)
+export const DEPARTMENT_DIRECT = "__department_direct__";
+
 // 부서·팀·직책·전화번호·내선번호 입력값
 export interface MemberInfoValues {
   department: string;
@@ -15,7 +18,9 @@ export function toMemberInfoValues(
   member: Pick<MemberDto, "department" | "team" | "subTeam" | "jobRank" | "phone" | "extension">,
 ): MemberInfoValues {
   return {
-    department: member.department ?? "", team: member.team ?? "", subTeam: member.subTeam ?? "", jobRank: member.jobRank ?? null,
+    department: member.department ?? "",
+    // 부서는 정했는데 팀이 없으면 부서 직속
+    team: member.team ?? (member.department ? DEPARTMENT_DIRECT : ""), subTeam: member.subTeam ?? "", jobRank: member.jobRank ?? null,
     phone: member.phone ?? "", extension: member.extension ?? "",
   };
 }
@@ -29,7 +34,10 @@ export function isMemberInfoComplete(values: MemberInfoValues): boolean {
 // 서버로 보낼 값 (앞뒤 공백 제거)
 export function memberInfoRequest(values: MemberInfoValues) {
   return {
-    department: values.department.trim(), team: values.team.trim(), subTeam: values.subTeam.trim(), jobRank: values.jobRank!,
+    department: values.department.trim(),
+    team: values.team === DEPARTMENT_DIRECT ? "" : values.team.trim(),
+    subTeam: values.team === DEPARTMENT_DIRECT ? "" : values.subTeam.trim(),
+    jobRank: values.jobRank!,
     phone: values.phone.trim(), extension: values.extension.trim(),
   };
 }

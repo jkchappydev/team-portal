@@ -66,7 +66,8 @@ public class MemberService {
         request.jobRank() == null ? member.getJobRank() : request.jobRank());
     }
     if (request.team() != null) {
-      member.changeTeam(normalizeTeam(request.team()));
+      // 빈 값은 팀 없이 부서에 바로 속함 (예: 상무)
+      member.changeTeam(request.team().isBlank() ? null : normalizeTeam(request.team()));
     }
     if (request.team() != null || request.subTeam() != null) {
       member.changeSubTeam(resolveSubTeam(member, request.subTeam()));
@@ -130,6 +131,25 @@ public class MemberService {
     }
     memberRepository.findAllById(ids).forEach(m -> names.put(m.getId(), m.getName()));
     return names;
+  }
+
+  // 부서원 관리에서 다른 팀·소속 아래로 끌어 놓기: 팀·소속을 바꾸고 beforeId 앞으로 순서 이동 (팀이 null이면 팀 미지정)
+  @Transactional
+  public void place(Long memberId, String team, String subTeam, Long beforeId) {
+    Member member = memberRepository.findById(memberId)
+      .filter(m -> !m.isDeleted())
+      .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    String teamValue = team == null || team.isBlank() ? null : team.trim();
+    String subTeamValue = subTeam == null || subTeam.isBlank() ? null : subTeam.trim();
+    if (teamValue != null && !teamService.exists(teamValue)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "등록된 팀만 선택할 수 있습니다.");
+    }
+    if (subTeamValue != null && !teamService.subTeamsOf(teamValue).contains(subTeamValue)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "고른 팀의 소속만 선택할 수 있습니다.");
+    }
+    member.changeTeam(teamValue);
+    member.changeSubTeam(subTeamValue);
+    move(memberId, beforeId);
   }
 
   @Transactional

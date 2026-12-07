@@ -50,12 +50,12 @@ class FavoriteServiceTest {
   void setUp() {
     me = memberRepository.save(teamMember("나")).getId();
     other = memberRepository.save(teamMember("동료")).getId();
-    space = spaceRepository.save(teamSpace("개발", "문화컨텐츠개발팀"));
+    space = spaceRepository.save(teamSpace("개발", "개발팀"));
   }
 
   private static Member teamMember(String name) {
     Member member = Member.create(name);
-    member.changeTeam("문화컨텐츠개발팀");
+    member.changeTeam("개발팀");
     return member;
   }
 
@@ -152,12 +152,12 @@ class FavoriteServiceTest {
   // 넣을 때는 볼 팀 페이지만 (일반 팀원은 자기 팀), 목록은 개인 메뉴라 팀과 상관없이 모두 보임
   @Test
   void add_onlyVisibleTeamPages_listShowsAll() {
-    Space ops = spaceRepository.save(teamSpace("운영", "문화컨텐츠운영팀"));
+    Space ops = spaceRepository.save(teamSpace("운영", "문화콘텐츠운영부"));
     Document mine = page("개발팀 회의록");
     Document opsPage = documentRepository.saveAndFlush(Document.create(ops.getId(), "운영팀 회의록", me));
 
     // 일반 팀원은 다른 팀을 골라도 자기 팀 페이지만
-    assertThatThrownBy(() -> favoriteService.add(me, opsPage.getId(), "문화컨텐츠운영팀")).isInstanceOf(BusinessException.class);
+    assertThatThrownBy(() -> favoriteService.add(me, opsPage.getId(), "문화콘텐츠운영부")).isInstanceOf(BusinessException.class);
 
     // 관리자·개발자는 그 팀을 골랐을 때만 넣을 수 있음
     Member developer = memberRepository.findById(me).orElseThrow();
@@ -165,7 +165,7 @@ class FavoriteServiceTest {
     memberRepository.saveAndFlush(developer);
     assertThatThrownBy(() -> favoriteService.add(me, opsPage.getId(), null)).isInstanceOf(BusinessException.class);
     favoriteService.add(me, mine.getId(), null);
-    favoriteService.add(me, opsPage.getId(), "문화컨텐츠운영팀");
+    favoriteService.add(me, opsPage.getId(), "문화콘텐츠운영부");
 
     assertThat(titles(favoriteService.list(me))).containsExactly("개발팀 회의록", "운영팀 회의록");
   }

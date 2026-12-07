@@ -38,14 +38,14 @@ public class SeatChartService {
   public record Image(Resource resource, String contentType) {
   }
 
-  private record Row(String storedName, String contentType, Instant updatedAt, String updatedByName) {
+  private record Row(String storedName, String contentType, Instant updatedAt) {
   }
 
   @Transactional(readOnly = true)
   public SeatChartInfo find() {
     Row row = current();
     if (row == null) return SeatChartInfo.none();
-    return new SeatChartInfo(true, row.updatedAt().toEpochMilli(), row.updatedAt(), row.updatedByName());
+    return new SeatChartInfo(true, row.updatedAt().toEpochMilli());
   }
 
   @Transactional(readOnly = true)
@@ -57,7 +57,7 @@ public class SeatChartService {
 
   // 새 이미지를 저장하고, 커밋되면 이전 이미지 파일 삭제 (롤백되면 새 파일 삭제)
   @Transactional
-  public SeatChartInfo replace(Long userId, MultipartFile file) {
+  public SeatChartInfo replace(MultipartFile file) {
     if (file == null || file.isEmpty()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT, "비어 있는 파일은 올릴 수 없습니다.");
     }
@@ -75,10 +75,10 @@ public class SeatChartService {
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
-    jdbcTemplate.update("insert into seat_chart (id, stored_name, content_type, updated_by, updated_at) values (1, ?, ?, ?, ?) "
+    jdbcTemplate.update("insert into seat_chart (id, stored_name, content_type, updated_at) values (1, ?, ?, ?) "
         + "on conflict (id) do update set stored_name = excluded.stored_name, content_type = excluded.content_type, "
-        + "updated_by = excluded.updated_by, updated_at = excluded.updated_at",
-      storedName, contentType, userId, Timestamp.from(clock.instant()));
+        + "updated_at = excluded.updated_at",
+      storedName, contentType, Timestamp.from(clock.instant()));
     afterCompletion(previous == null ? null : previous.storedName(), storedName);
     return find();
   }
@@ -92,15 +92,14 @@ public class SeatChartService {
   }
 
   private Row current() {
-    return first(jdbcTemplate.query("select s.stored_name, s.content_type, s.updated_at, m.name from seat_chart s "
-      + "left join member m on m.id = s.updated_by where s.id = 1", (rs, i) -> new Row(rs.getString(1), rs.getString(2),
-      rs.getTimestamp(3).toInstant(), rs.getString(4))));
+    return first(jdbcTemplate.query("select stored_name, content_type, updated_at from seat_chart where id = 1", (rs, i) -> new Row(rs.getString(1), rs.getString(2),
+      rs.getTimestamp(3).toInstant())));
   }
 
   // 동시에 두 사람이 바꿔도 이전 파일을 정확히 지우도록 행을 잠그고 읽음
   private Row lockCurrent() {
     return first(jdbcTemplate.query("select stored_name, content_type, updated_at from seat_chart where id = 1 for update",
-      (rs, i) -> new Row(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant(), null)));
+      (rs, i) -> new Row(rs.getString(1), rs.getString(2), rs.getTimestamp(3).toInstant())));
   }
 
   private static Row first(List<Row> rows) {

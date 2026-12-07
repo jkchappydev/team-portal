@@ -23,7 +23,6 @@ import dev.jkchappy.portal.document.InternalTokenInterceptor;
 import dev.jkchappy.portal.member.CurrentUserArgumentResolver;
 import dev.jkchappy.portal.member.MemberService;
 import dev.jkchappy.portal.support.ControllerTestSecurity;
-import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,12 +57,11 @@ class SeatChartControllerTest {
 
   @Test
   void info_isVisibleToEveryMember() throws Exception {
-    when(seatChartService.find()).thenReturn(new SeatChartInfo(true, 1L, Instant.parse("2026-12-07T01:00:00Z"), "관리자"));
+    when(seatChartService.find()).thenReturn(new SeatChartInfo(true, 1L));
 
     mockMvc.perform(get("/api/seat-chart").with(loginAs(2L)))
       .andExpect(status().isOk())
-      .andExpect(jsonPath("$.data.exists").value(true))
-      .andExpect(jsonPath("$.data.updatedByName").value("관리자"));
+      .andExpect(jsonPath("$.data.exists").value(true));
   }
 
   @Test
@@ -72,13 +70,13 @@ class SeatChartControllerTest {
     MockMultipartFile file = new MockMultipartFile("file", "seat.png", "image/png", new byte[] {1});
 
     mockMvc.perform(multipart("/api/seat-chart").file(file).with(loginAs(2L))).andExpect(status().isForbidden());
-    verify(seatChartService, never()).replace(any(), any());
+    verify(seatChartService, never()).replace(any());
   }
 
   @Test
   void upload_byAdmin_replacesChart() throws Exception {
     MockMultipartFile file = new MockMultipartFile("file", "seat.png", "image/png", new byte[] {1});
-    when(seatChartService.replace(eq(1L), any())).thenReturn(new SeatChartInfo(true, 5L, Instant.parse("2026-12-07T01:00:00Z"), "관리자"));
+    when(seatChartService.replace(any())).thenReturn(new SeatChartInfo(true, 5L));
 
     mockMvc.perform(multipart("/api/seat-chart").file(file).with(loginAs(1L)))
       .andExpect(status().isOk())

@@ -32,7 +32,7 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeTeam, setActiveTeam] = useState<string | null>(readActiveTeam());
   const canSwitchTeam = !!user?.admin || !!user?.developer;
-  const portalName = process.env.NEXT_PUBLIC_PORTAL_NAME || "콘텐츠사업부";
+  const portalName = process.env.NEXT_PUBLIC_PORTAL_NAME || "문화콘텐츠사업부";
   const departmentName = user?.department || portalName;
   const teamDisplayName = user?.team ? `${activeTeam || user.team} (${departmentName})` : departmentName;
   // 팀 바꾸기는 사이드바 관리 칸(SidebarTeamSwitch), 여기서는 지금 보는 팀만 표시

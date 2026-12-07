@@ -1,7 +1,7 @@
 ﻿import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  ActionIcon, Alert, Anchor, Badge, Button, Group, Menu, Modal, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Title,
+  ActionIcon, Alert, Anchor, Badge, Box, Button, Group, Menu, Modal, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Title,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,6 +17,7 @@ import { useMemberReorder } from "./useMemberReorder";
 import { MemberInfoForm } from "./MemberInfoForm";
 import { RankBadge } from "./RankBadge";
 import { SeatChart } from "./SeatChart";
+import { OrgTree } from "./OrgTree";
 
 
 // 권한 표시: 개발자(연두) > 관리자(파랑) > 팀원(회색)
@@ -267,6 +268,22 @@ function MemberCard(props: MemberItemProps) {
   );
 }
 
+// 부서원 관리 묶음(OrgTree)의 부서원 줄 오른쪽: 권한 배지와 ⋯ 메뉴 (메뉴로 한 변경이 실패하면 이유)
+function OrgMemberActions(props: MemberItemProps) {
+  const actions = useMemberActions(props.refresh);
+  const { member } = props;
+  return (
+    <Group gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
+      {actions.action.error && <Text size="xs" c="red">{errorMessage(actions.action.error, "바꾸지 못했습니다.")}</Text>}
+      {!member.active && <Badge color="gray" variant="light" size="xs">비활성</Badge>}
+      <Box w={64} style={{ display: "flex", justifyContent: "flex-start" }}>
+        <Badge variant="light" size="sm" color={roleBadge(member).color}>{roleBadge(member).label}</Badge>
+      </Box>
+      <MemberMenu {...props} actions={actions} />
+    </Group>
+  );
+}
+
 // 팀원 한 줄: 정보는 읽기 전용으로 보여주고 변경은 ⋯ 메뉴에서
 function MemberRow({ reorder, ...props }: MemberItemProps & { reorder: ReturnType<typeof useMemberReorder> }) {
   const { member, admin, showRole } = props;
@@ -292,7 +309,7 @@ function MemberRow({ reorder, ...props }: MemberItemProps & { reorder: ReturnTyp
         <Text size="xs" c="dimmed">{member.email ?? "구글 계정 연결 안 됨"}</Text>
         {action.error && <Text size="xs" c="red">{errorMessage(action.error, "바꾸지 못했습니다.")}</Text>}
       </Table.Td>
-      {/* 팀(문화컨텐츠개발팀 등)과 그 아래 소속(하위 팀), 상위 부서 콘텐츠사업부는 모두 같아 상단 이름에만 보임 */}
+      {/* 팀(개발팀 등)과 그 아래 소속(하위 팀), 상위 부서 문화콘텐츠사업부는 모두 같아 상단 이름에만 보임 */}
       <Table.Td><Text size="sm">{member.team || "-"}</Text></Table.Td>
       <Table.Td><Text size="sm">{member.subTeam || "-"}</Text></Table.Td>
       <Table.Td>
@@ -355,15 +372,27 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
         )}
       </Stack>}
 
-      {/* 팀원 표 옆에 전화기 사용법 (칸이 좁으면 아래로 내려감) */}
+      {/* 부서원 관리: 팀 › 소속 › 부서원 묶음에서 팀·소속과 부서원을 함께 관리 */}
+      {mode === "manage" && (
+        <>
+          {error && <Alert color="red">부서원 목록을 불러오지 못했습니다.</Alert>}
+          <OrgTree members={members} canDrag={!mobile} onMembersChanged={refresh}
+            renderMemberActions={(member) => (
+              <OrgMemberActions member={member} me={member.id === user?.id} admin={admin}
+                developer={admin && !!user?.developer} showRole refresh={refresh} />
+            )} />
+        </>
+      )}
+
+      {/* 부서원 목록: 표 옆에 전화기 사용법 (칸이 좁으면 아래로 내려감) */}
+      {mode === "list" && (
       <Group align="flex-start" gap="xl" wrap="wrap">
-      <Stack gap="sm" style={{ flex: "1 1 520px", maxWidth: mode === "manage" ? undefined : 830, minWidth: 0 }}>
+      <Stack gap="sm" style={{ flex: "1 1 520px", maxWidth: 830, minWidth: 0 }}>
         <Group justify="space-between">
           <Group gap="xs">
             <Title order={5}>부서원</Title>
             <Text size="sm" c="dimmed">{members.filter((m) => m.active).length}명</Text>
           </Group>
-          {admin && !mobile && <Text size="xs" c="dimmed">드래그하여 순서를 변경할 수 있습니다.</Text>}
         </Group>
         {error && <Alert color="red">부서원 목록을 불러오지 못했습니다.</Alert>}
         {reorder.error && <Alert color="red">팀원 순서를 저장하지 못했습니다.</Alert>}
@@ -371,13 +400,13 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
           <Stack gap="xs">
             {members.map((member) => (
               <MemberCard key={member.id} member={member} me={member.id === user?.id} admin={admin}
-                developer={admin && !!user?.developer} showRole={mode === "manage"} refresh={refresh} />
+                developer={admin && !!user?.developer} showRole={false} refresh={refresh} />
             ))}
           </Stack>
         ) : (
         <Paper withBorder radius="md" px="md" py="xs">
           {/* 표보다 좁은 창은 열을 찌그러뜨리지 않고 가로 스크롤 (최소 폭 = 열 폭 합) */}
-          <Table.ScrollContainer minWidth={mode === "manage" ? 930 : 840} type="native">
+          <Table.ScrollContainer minWidth={840} type="native">
           <Table verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
@@ -388,14 +417,12 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
                 <Table.Th w={80}>직책</Table.Th>
                 <Table.Th w={90}>내선번호</Table.Th>
                 <Table.Th w={140}>전화번호</Table.Th>
-                {/* 권한은 팀원 관리 화면에서만 표시 */}
-                {mode === "manage" && <Table.Th w={90}>권한</Table.Th>}
                 <Table.Th w={40} />
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody ref={bodyRef}>
               {members.map((member) => (
-                <MemberRow key={member.id} member={member} me={member.id === user?.id} admin={admin} developer={admin && !!user?.developer} showRole={mode === "manage"}
+                <MemberRow key={member.id} member={member} me={member.id === user?.id} admin={admin} developer={admin && !!user?.developer} showRole={false}
                   refresh={refresh} reorder={reorder} />
               ))}
             </Table.Tbody>
@@ -405,8 +432,8 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
         )}
       </Stack>
 
-      {/* 부서원 목록에서만: 사무실 전화기 사용법 */}
-      {mode === "list" && (
+      {/* 사무실 전화기 사용법 */}
+      {(
         <Stack gap="sm" style={{ flex: "1 1 260px", maxWidth: 320 }}>
           <Title order={5}>전화기 사용법</Title>
           <Paper withBorder radius="md" px="md" py="xs">
@@ -424,6 +451,7 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
         </Stack>
       )}
       </Group>
+      )}
 
       {/* 부서원 목록에서만: 사무실 자리 배치도 (자리가 바뀌면 관리자가 이미지를 바꿈) */}
       {mode === "list" && <SeatChart admin={!!user?.admin} />}

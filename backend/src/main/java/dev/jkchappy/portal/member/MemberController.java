@@ -60,6 +60,16 @@ public class MemberController {
 
   public record MoveRequest(Long beforeId) {}
 
+  // team·subTeam: 옮길 팀·소속 (null이면 팀 미지정·소속 없음), beforeId: 이 부서원 앞에 둠 (null이면 맨 뒤)
+  public record PlaceRequest(String team, String subTeam, Long beforeId) {}
+
+  @PatchMapping("/{id}/placement")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void place(@PathVariable Long id, @RequestBody PlaceRequest request, @CurrentUser Long userId) {
+    accountService.requireAdmin(userId);
+    memberService.place(id, request.team(), request.subTeam(), request.beforeId());
+  }
+
   @PatchMapping("/{id}/position")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void move(@PathVariable Long id, @RequestBody MoveRequest request, @CurrentUser Long userId) {

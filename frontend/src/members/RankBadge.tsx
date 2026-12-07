@@ -5,7 +5,7 @@ import type { JobRank } from "../api/members";
 
 // 직책 표시 색: 권한 배지(연두·파랑·회색)와 겹치지 않게 직책마다 구분
 const RANK_COLORS: Record<JobRank, string> = {
-  HEAD: "grape", TEAM_LEAD: "violet", RESPONSIBLE: "cyan", SENIOR: "orange",
+  EXECUTIVE: "pink", HEAD: "grape", TEAM_LEAD: "violet", RESPONSIBLE: "cyan", SENIOR: "orange",
 };
 
 // 직책 배지 (팀원 목록·관리 표와 사이드바 이름 옆에서 같은 모양으로 사용)

@@ -9,7 +9,7 @@ import { TopBar } from "./TopBar";
 vi.mock("../notifications/DocumentUpdatesBell", () => ({ DocumentUpdatesBell: () => null }));
 vi.mock("../documents/SearchDialog", () => ({ SearchDialog: () => null }));
 vi.mock("../user/ProfileSettingsModal", () => ({ ProfileSettingsModal: () => null }));
-vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["문화컨텐츠개발팀", "문화컨텐츠기획팀"]), listSubTeams: vi.fn(async () => ({})) }));
+vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발팀", "문화콘텐츠기획부"]), listSubTeams: vi.fn(async () => ({})) }));
 
 const user: MemberDto = { id: 1, name: "홍길동", active: true, jobRank: "SENIOR" };
 
@@ -48,15 +48,15 @@ describe("TopBar", () => {
   // 팀 이름을 바꾸기 전에 골라 둔 팀("개발팀")은 서버가 거절하므로 지우고 내 팀으로 돌아감
   it("브라우저에 골라 둔 팀이 지금 팀 목록에 없으면 선택을 지운다", async () => {
     localStorage.setItem("portal.activeTeam", "개발팀");
-    renderTopBar(false, { ...user, developer: true, team: "문화컨텐츠개발팀" });
+    renderTopBar(false, { ...user, developer: true, team: "개발팀" });
     await waitFor(() => expect(localStorage.getItem("portal.activeTeam")).toBeNull());
   });
 
   it("지금 팀 목록에 있는 팀은 그대로 둔다", async () => {
-    localStorage.setItem("portal.activeTeam", "문화컨텐츠기획팀");
-    renderTopBar(false, { ...user, developer: true, team: "문화컨텐츠개발팀" });
+    localStorage.setItem("portal.activeTeam", "문화콘텐츠기획부");
+    renderTopBar(false, { ...user, developer: true, team: "개발팀" });
     await new Promise((r) => setTimeout(r, 20));
-    expect(localStorage.getItem("portal.activeTeam")).toBe("문화컨텐츠기획팀");
+    expect(localStorage.getItem("portal.activeTeam")).toBe("문화콘텐츠기획부");
     localStorage.removeItem("portal.activeTeam");
   });
 

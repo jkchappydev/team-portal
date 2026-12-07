@@ -77,7 +77,7 @@ describe("AppLayout 좁은 화면 메뉴", () => {
       );
       const header = screen.getByRole("banner");
       expect(within(header).getByRole("button", { name: "수정 알림" })).toBeTruthy();
-      fireEvent.click(within(header).getByText("콘텐츠사업부"));
+      fireEvent.click(within(header).getByText("문화콘텐츠사업부"));
       expect(screen.getByText("메인 본문")).toBeTruthy();
     } finally {
       window.matchMedia = original;
@@ -100,7 +100,7 @@ describe("AppLayout 좁은 화면 메뉴", () => {
     const header = screen.getByRole("banner");
     expect(within(header).queryByRole("button", { name: "메뉴 열기" })).toBeNull();
     expect(within(header).getByRole("button", { name: "수정 알림" })).toBeTruthy();
-    expect(within(header).getByText("콘텐츠사업부")).toBeTruthy();
+    expect(within(header).getByText("문화콘텐츠사업부")).toBeTruthy();
 
     // 검색 칸을 누르면 검색 창
     fireEvent.click(within(header).getByRole("button", { name: "검색" }));

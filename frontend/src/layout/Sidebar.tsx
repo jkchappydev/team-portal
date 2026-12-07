@@ -12,7 +12,7 @@ import { SidebarMenuLink } from "./SidebarMenuLink";
 import { SidebarAddButton } from "./SidebarAddButton";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
 import { SidebarTeamSwitch } from "./SidebarTeamSwitch";
-import { ActivityIcon, ArchiveIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, TeamsIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
+import { ActivityIcon, ArchiveIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
 import { SpaceList } from "./SpaceList";
 import { LinkList } from "./LinkList";
 import { markNewItem } from "./reorderAnimation";
@@ -108,7 +108,7 @@ export function Sidebar({ user }: Props) {
               <Stack gap={0}>
                 {/* 팀 주간 업무 작성·모아보기 (고른 팀의 팀원만) */}
                 <SidebarMenuLink to="/weekly-report" label="주간 업무" icon={<ClipboardIcon />} />
-                {/* 포털 서버 자원과 서버에서 도는 애플리케이션·DB 상태 (문화컨텐츠개발팀만) */}
+                {/* 포털 서버 자원과 서버에서 도는 애플리케이션·DB 상태 (개발팀만) */}
                 {showsMonitoring(viewedTeam) && <SidebarMenuLink to="/monitoring" label="모니터링" icon={<ActivityIcon />} />}
                 {/* 팀 프로젝트에서 지운 항목 */}
                 <SidebarMenuLink to="/trash" label="휴지통" icon={<TrashIcon />} />
@@ -145,7 +145,6 @@ export function Sidebar({ user }: Props) {
               </Group>
               <Stack gap={0}>
                 <SidebarMenuLink to="/members" label="부서원 관리" icon={<UserCogIcon />} />
-                <SidebarMenuLink to="/teams" label="팀 관리" icon={<TeamsIcon />} />
                 <SidebarTeamSwitch />
               </Stack>
             </>

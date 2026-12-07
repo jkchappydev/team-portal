@@ -6,7 +6,7 @@ import { ApiError } from "../api/client";
 import { JOB_RANKS, updateMember } from "../api/members";
 import { formatExtension, formatPhone } from "./phone";
 import type { JobRank, MemberDto } from "../api/members";
-import { isMemberInfoComplete, memberInfoRequest, toMemberInfoValues } from "./memberInfo";
+import { DEPARTMENT_DIRECT, isMemberInfoComplete, memberInfoRequest, toMemberInfoValues } from "./memberInfo";
 import type { MemberInfoValues } from "./memberInfo";
 
 interface Props {
@@ -19,7 +19,7 @@ interface Props {
 }
 
 // 부서 이름은 포털 이름과 같음 (그 컴퓨터의 .env.local NEXT_PUBLIC_PORTAL_NAME으로만 바꿀 수 있음)
-const DEPARTMENT = process.env.NEXT_PUBLIC_PORTAL_NAME || "콘텐츠사업부";
+const DEPARTMENT = process.env.NEXT_PUBLIC_PORTAL_NAME || "문화콘텐츠사업부";
 
 // 고를 수 있는 부서 (우선 부서 한 곳, 그 아래 팀은 서버 설정의 팀 목록)
 export const DEPARTMENTS = [DEPARTMENT];
@@ -45,7 +45,9 @@ export function MemberInfoFields({ name, originalDepartment, originalTeam, value
   const { data: allTeams = [] } = useQuery({ queryKey: ["teams"], queryFn: listTeams, staleTime: 5 * 60_000 });
   const teamsOf = (department: string) => (DEPARTMENTS.includes(department) ? allTeams : []);
   const teams = teamsOf(values.department);
-  const teamOptions = values.department === (originalDepartment ?? "") ? withCurrent(teams, originalTeam) : teams;
+  const listedTeams = values.department === (originalDepartment ?? "") ? withCurrent(teams, originalTeam) : teams;
+  // 팀 없이 부서에 바로 속하는 사람(상무 등)을 위해 맨 위에 "부서 직속"
+  const teamOptions = listedTeams.length > 0 ? [{ value: DEPARTMENT_DIRECT, label: "부서 직속 (팀 없음)" }, ...listedTeams] : [];
   // 고른 팀의 하위 팀 (하위 팀이 없는 팀이면 칸을 숨김)
   const { data: subTeamsByTeam = {} } = useQuery({ queryKey: ["teams", "sub"], queryFn: listSubTeams, staleTime: 5 * 60_000 });
   const subTeamsOf = (team: string) => subTeamsByTeam[team] ?? [];
@@ -59,7 +61,7 @@ export function MemberInfoFields({ name, originalDepartment, originalTeam, value
         onChange={(v) => {
           const department = v ?? "";
           // 부서를 바꾸면 그 부서에 없는 팀은 비움
-          const team = teamsOf(department).includes(values.team) ? values.team : "";
+          const team = values.team === DEPARTMENT_DIRECT || teamsOf(department).includes(values.team) ? values.team : "";
           set({ department, team, subTeam: subTeamsOf(team).includes(values.subTeam) ? values.subTeam : "" });
         }} allowDeselect={false} />
       {/* 팀은 고른 부서의 하위 팀에서 고름 */}
