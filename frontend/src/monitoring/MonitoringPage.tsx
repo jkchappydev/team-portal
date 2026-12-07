@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Box, Group, Paper, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Box, Group, Paper, Stack, Text, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
-import { getServiceStatus } from "../api/monitor";
+import { getGrafanaLinks, getServiceStatus } from "../api/monitor";
 import type { ServiceCheckDto } from "../api/monitor";
-import { ServerOverview, ServerPicker, useServerSelection } from "../home/ServerMonitor";
+import { ServerOverview, ServerPicker, splitServerName, useServerSelection } from "../home/ServerMonitor";
 import { ServerHistory } from "./ServerHistory";
 
 // 정상은 초록, 장애는 빨강 점과 글자
@@ -17,10 +17,13 @@ function StatusMark({ up }: { up: boolean }) {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <Paper withBorder radius="md" p="md" component="section" aria-label={title}>
-      <Title order={5} mb="sm">{title}</Title>
+      <Group justify="space-between" align="baseline" mb="sm">
+        <Title order={5}>{title}</Title>
+        {action}
+      </Group>
       {children}
     </Paper>
   );
@@ -105,6 +108,9 @@ export function MonitoringPage() {
   const current = selection.current;
   const mine = (check: ServiceCheckDto) => current !== undefined && belongsTo(check, current.serverName, selection.isPortalServer);
   const apps = data?.apps.filter(mine) ?? [];
+  // 고른 서버의 Grafana 상세 대시보드 (등록된 서버만)
+  const { data: grafanaLinks } = useQuery({ queryKey: ["monitor", "grafana-links"], queryFn: getGrafanaLinks, staleTime: 10 * 60_000 });
+  const grafana = current ? grafanaLinks?.[splitServerName(current.serverName).title] ?? null : null;
 
   return (
     <Stack maw={1000} gap="md">
@@ -116,7 +122,9 @@ export function MonitoringPage() {
       </Group>
       {/* 서버 고르기는 기본 정보·사용 기록·애플리케이션 전체에 적용되므로 칸 바깥 위에 둠 */}
       <ServerPicker selection={selection} />
-      <Section title="기본 정보">
+      <Section title="기본 정보" action={grafana && (
+        <Anchor href={grafana} target="_blank" rel="noopener noreferrer" size="sm">Grafana에서 자세히 보기</Anchor>
+      )}>
         <ServerOverview selection={selection} picker="none" />
       </Section>
       {/* 고른 서버의 CPU·메모리·네트워크 사용 기록 그래프 */}

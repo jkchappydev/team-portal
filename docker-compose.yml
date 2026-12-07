@@ -51,6 +51,7 @@ services:
       MONITOR_TARGETS: ${MONITOR_TARGETS:-}
       # 다른 운영 서버 자원 (각 서버 node_exporter 주소, 서버 .env에 둠)
       MONITOR_REMOTE_SERVERS: ${MONITOR_REMOTE_SERVERS:-}
+      MONITOR_GRAFANA_LINKS: ${MONITOR_GRAFANA_LINKS:-}
     # 컨테이너에서 서버(호스트)의 다른 애플리케이션 포트로 연결할 이름
     extra_hosts:
       - "host.docker.internal:host-gateway"

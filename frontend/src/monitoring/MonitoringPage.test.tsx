@@ -3,11 +3,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { getServerHistory, getServerStatuses, getServiceStatus } from "../api/monitor";
+import { getServerHistory, getGrafanaLinks, getServerStatuses, getServiceStatus } from "../api/monitor";
 import { splitServerName } from "../home/ServerMonitor";
 import { MonitoringPage } from "./MonitoringPage";
 
-vi.mock("../api/monitor", () => ({ getServerStatuses: vi.fn(), getServiceStatus: vi.fn(), getServerHistory: vi.fn() }));
+vi.mock("../api/monitor", () => ({ getServerStatuses: vi.fn(), getServiceStatus: vi.fn(), getServerHistory: vi.fn(), getGrafanaLinks: vi.fn(async () => ({})) }));
 
 describe("MonitoringPage", () => {
   beforeAll(() => {
@@ -74,7 +74,8 @@ describe("MonitoringPage", () => {
     expect(await screen.findByText("모니터링할 애플리케이션이 없습니다.")).toBeTruthy();
   });
 
-  it("고른 서버의 애플리케이션만 보여준다", async () => {
+  it("고른 서버의 애플리케이션만 보여주고, Grafana 링크는 설정된 서버에서만 보인다", async () => {
+    vi.mocked(getGrafanaLinks).mockResolvedValue({ 스쿨북스: "http://grafana.example.com/d/school" });
     const base = { osName: null, kernel: null, cpuPercent: 1, cpuCores: 4, memoryUsedBytes: null, memoryTotalBytes: null,
       uptimeSeconds: null, disks: [], networkRxBytesPerSec: null, networkTxBytesPerSec: null, checkedAt: new Date().toISOString() };
     vi.mocked(getServerStatuses).mockResolvedValue([
@@ -96,9 +97,11 @@ describe("MonitoringPage", () => {
     const apps = await screen.findByRole("region", { name: "애플리케이션" });
     expect(within(apps).getByText("팀 포털")).toBeTruthy();
     expect(within(apps).queryByText("스쿨북스")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Grafana에서 자세히 보기" })).toBeNull();
 
     fireEvent.click(await screen.findByRole("button", { name: "10.0.0.2 (스쿨북스) Online" }));
     expect(within(apps).getByText("스쿨북스")).toBeTruthy();
+    expect((await screen.findByRole("link", { name: "Grafana에서 자세히 보기" })).getAttribute("href")).toBe("http://grafana.example.com/d/school");
     expect(within(apps).queryByText("팀 포털")).toBeNull();
 
     // 서버 고르기는 화면 전체에 적용되므로 기본 정보 칸 바깥에 이름·IP 칸으로 하나만 있음

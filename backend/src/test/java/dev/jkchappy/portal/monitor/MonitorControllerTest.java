@@ -57,10 +57,22 @@ class MonitorControllerTest {
   @MockitoBean
   private MetricHistoryService metricHistoryService;
 
+  @MockitoBean
+  private GrafanaLinks grafanaLinks;
+
   @BeforeEach
   void stubAuthenticatedMember() {
     lenient().when(accountService.requireActiveMemberId(anyString())).thenAnswer(invocation ->
       Long.parseLong(invocation.<String>getArgument(0).substring("test-sub-".length())));
+  }
+
+  @Test
+  void grafanaLinks_returnsConfiguredLinks() throws Exception {
+    when(grafanaLinks.all()).thenReturn(java.util.Map.of("업무서버", "http://grafana.example.com/d/a"));
+
+    mockMvc.perform(get("/api/monitor/grafana-links").with(dev.jkchappy.portal.support.ControllerTestSecurity.loginAs(1L)))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.업무서버").value("http://grafana.example.com/d/a"));
   }
 
   @Test

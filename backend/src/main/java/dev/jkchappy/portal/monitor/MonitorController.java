@@ -6,6 +6,7 @@ import dev.jkchappy.portal.monitor.dto.ServerStatusResponse;
 import dev.jkchappy.portal.monitor.dto.ServiceStatusResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,6 +23,13 @@ public class MonitorController {
   private final ServerStatusStream serverStatusStream;
   private final ServiceCheckService serviceCheckService;
   private final MetricHistoryService metricHistoryService;
+  private final GrafanaLinks grafanaLinks;
+
+  // 서버별 Grafana 상세 대시보드 주소 (설정한 서버만)
+  @GetMapping("/grafana-links")
+  public ApiResponse<Map<String, String>> grafanaLinks() {
+    return ApiResponse.ok(grafanaLinks.all());
+  }
 
   // 포털 서버를 맨 앞에, 그 뒤로 설정한 다른 운영 서버들의 자원
   @GetMapping("/servers")

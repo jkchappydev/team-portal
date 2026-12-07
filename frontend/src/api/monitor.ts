@@ -1,5 +1,8 @@
 import { apiFetch } from "./client";
 
+// 서버별 Grafana 상세 대시보드 주소 (서버 이름 괄호 안의 이름 → 주소, 서버 설정에서 옴)
+export const getGrafanaLinks = () => apiFetch<Record<string, string>>("/api/monitor/grafana-links");
+
 export interface ServerDiskDto {
   name: string;
   usedBytes: number;

@@ -73,3 +73,5 @@ app:
     targets: ${MONITOR_TARGETS:}
     # 다른 운영 서버 자원: "이름=http://주소:9100/metrics"를 ; 으로 나열 (각 서버 node_exporter, 비면 포털 서버만)
     remote-servers: ${MONITOR_REMOTE_SERVERS:}
+    # 모니터링 상세의 서버별 Grafana 대시보드: "서버 이름(괄호 안)=http://주소"를 ; 으로 나열
+    grafana-links: ${MONITOR_GRAFANA_LINKS:}
