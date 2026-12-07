@@ -261,7 +261,7 @@ export function OrgTree({ members, renderMemberActions, canDrag: canDragProp, on
         {header}
         {/* 빈 묶음: 평소엔 "부서원 없음", 끌어서 올리면 글이 서서히 사라짐 (높이는 그대로라 들썩이지 않음) */}
         {group.members.length === 0 && showEmpty && group.team !== null && (
-          <Text className="org-empty-text" data-hidden={active || undefined} size="xs" c="dimmed" pl={indent} py={6}>부서원 없음</Text>
+          <Text className="org-empty-text" data-hidden={active || undefined} size="xs" c="dimmed" pl={indent} py={6}>{group.subTeam !== null ? "팀원 없음" : "부서원 없음"}</Text>
         )}
         {/* 글이 없는 빈 묶음(부서 직속 등): 끄는 동안만 두고, 올리면 놓을 자리가 부드럽게 열림 */}
         {group.members.length === 0 && !(showEmpty && group.team !== null) && draggingMember !== null && (
