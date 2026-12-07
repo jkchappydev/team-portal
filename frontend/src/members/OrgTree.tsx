@@ -208,6 +208,9 @@ export function OrgTree({ members, renderMemberActions, canDrag, onMembersChange
       return dropSlotAt(e.clientY, rows.map((row) => row.getBoundingClientRect()));
     };
     const active = memberDrop?.key === group.key;
+    // 끄는 부서원의 제자리(바로 위·아래)는 옮겨지지 않으므로 틈을 벌리지 않음
+    const own = group.members.findIndex((m) => m.id === draggingMember);
+    const slot = active && !(own >= 0 && (memberDrop!.slot === own || memberDrop!.slot === own + 1)) ? memberDrop!.slot : null;
     return (
       <Box className="org-member-group" data-drop-target={active || undefined} pb={2}
         onDragOver={(e) => {
@@ -235,15 +238,18 @@ export function OrgTree({ members, renderMemberActions, canDrag, onMembersChange
           place.mutate({ id, group, beforeId: before ? before.id : null });
         }}>
         {header}
-        {/* 빈 묶음: 평소엔 "부서원 없음", 끌어서 이 묶음 위에 올렸을 때만 글 없이 놓을 자리 (벗어나면 다시 원래대로) */}
-        {group.members.length === 0 && active && <Box h={showEmpty && group.team !== null ? 30 : 28} />}
-        {group.members.length === 0 && !active && showEmpty && group.team !== null && (
-          <Text size="xs" c="dimmed" pl={indent} py={6}>부서원 없음</Text>
+        {/* 빈 묶음: 평소엔 "부서원 없음", 끌어서 올리면 글이 서서히 사라짐 (높이는 그대로라 들썩이지 않음) */}
+        {group.members.length === 0 && showEmpty && group.team !== null && (
+          <Text className="org-empty-text" data-hidden={active || undefined} size="xs" c="dimmed" pl={indent} py={6}>부서원 없음</Text>
+        )}
+        {/* 글이 없는 빈 묶음(부서 직속 등): 끄는 동안만 두고, 올리면 놓을 자리가 부드럽게 열림 */}
+        {group.members.length === 0 && !(showEmpty && group.team !== null) && draggingMember !== null && (
+          <Box className="org-drop-slot" data-open={active || undefined} />
         )}
         {group.members.map((member, index) => (
           <Group key={member.id} data-member-row className="org-member-row" pl={indent} pr={12} py={6} justify="space-between" wrap="nowrap"
-            data-drop-position={active && memberDrop!.slot === index ? "before"
-              : active && memberDrop!.slot === group.members.length && index === group.members.length - 1 ? "after" : undefined}
+            data-drop-position={slot === index ? "before"
+              : slot === group.members.length && index === group.members.length - 1 ? "after" : undefined}
             style={member.active ? undefined : { opacity: 0.55 }}
             {...(canDrag ? {
               draggable: true,

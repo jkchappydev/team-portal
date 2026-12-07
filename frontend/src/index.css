@@ -2622,3 +2622,45 @@ html[data-pointer-block-drag] .bn-side-menu {
 :is([data-drag-row], [data-member-row])[data-drop-position="after"]::after {
   bottom: -1px;
 }
+
+/* 부서원 끌기: 놓을 묶음 강조와 빈 자리가 부드럽게 바뀌게 */
+.org-member-group {
+  transition: background-color 150ms ease;
+}
+.org-empty-text {
+  transition: opacity 150ms ease;
+}
+.org-empty-text[data-hidden] {
+  opacity: 0;
+}
+.org-drop-slot {
+  height: 0;
+  transition: height 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* 부서원 줄 사이에 놓을 때는 그 자리가 벌어지며 공간이 생기고, 가로선은 벌어진 틈 가운데 */
+[data-member-row] {
+  transition: margin 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-member-row][data-drop-position="before"] {
+  margin-top: 28px;
+}
+[data-member-row][data-drop-position="after"] {
+  margin-bottom: 28px;
+}
+[data-member-row][data-drop-position="before"]::after {
+  top: -15px;
+}
+[data-member-row][data-drop-position="after"]::after {
+  bottom: -15px;
+}
+.org-drop-slot[data-open] {
+  height: 28px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .org-member-group,
+  .org-empty-text,
+  .org-drop-slot,
+  [data-member-row] {
+    transition: none;
+  }
+}
