@@ -2637,30 +2637,14 @@ html[data-pointer-block-drag] .bn-side-menu {
   height: 0;
   transition: height 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-/* 부서원 줄 사이에 놓을 때는 그 자리가 벌어지며 공간이 생기고, 가로선은 벌어진 틈 가운데 */
-[data-member-row] {
-  transition: margin 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-[data-member-row][data-drop-position="before"] {
-  margin-top: 28px;
-}
-[data-member-row][data-drop-position="after"] {
-  margin-bottom: 28px;
-}
-[data-member-row][data-drop-position="before"]::after {
-  top: -15px;
-}
-[data-member-row][data-drop-position="after"]::after {
-  bottom: -15px;
-}
+/* 부서원이 있는 묶음 사이에 놓을 때는 가로선만 (틈을 벌리는 애니메이션은 빈 묶음에 처음 넣을 때만) */
 .org-drop-slot[data-open] {
   height: 28px;
 }
 @media (prefers-reduced-motion: reduce) {
   .org-member-group,
   .org-empty-text,
-  .org-drop-slot,
-  [data-member-row] {
+  .org-drop-slot {
     transition: none;
   }
 }
