@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Modal, Stack, Text, UnstyledButton } from "@mantine/core";
 import { listTeams } from "../api/teams";
 import { writeActiveTeam } from "../teamScope";
+import { showToast } from "../toast/toastStore";
 import { SidebarMenuLink } from "./SidebarMenuLink";
 import { SwitchIcon } from "./SidebarIcons";
 import { useViewedTeam } from "./teamMenus";
@@ -27,6 +28,8 @@ export function SidebarTeamSwitch() {
   const choose = (team: string) => {
     writeActiveTeam(team);
     setOpened(false);
+    // 다른 팀을 골랐을 때만 알림 (지금 팀을 다시 누르면 그냥 닫기)
+    if (team !== shownCurrent) showToast("이동했습니다.");
   };
 
   return (

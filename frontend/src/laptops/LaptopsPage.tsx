@@ -1,0 +1,204 @@
+import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
+import { ActionIcon, Alert, Button, Group, Menu, Modal, Paper, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "../api/client";
+import { deleteLoan, LAPTOPS_KEY, listLaptops, listLoans, LOANS_KEY, toggleReturned } from "../api/laptops";
+import type { LaptopDto, LoanDto } from "../api/laptops";
+import { useCurrentUser } from "../user/currentUser";
+import { RankBadge } from "../members/RankBadge";
+import { CalendarIcon } from "../layout/SidebarIcons";
+import { useLastValue } from "../layout/useLastValue";
+import { showToast } from "../toast/toastStore";
+import { LaptopListDialog } from "./LaptopListDialog";
+import { LoanDialog } from "./LoanDialog";
+import { formatDate, formatDay, formatPeriod, inUse, monthRange } from "./loanTime";
+
+const DAY_MS = 24 * 3_600_000;
+
+// 노트북 한 대의 지금 상태: 사용 중 → 반납 전(끝났는데 반납 안 함) → 다음 예약 → 예약 없음
+// word: 막대와 같은 색으로 보일 상태 글자, detail: 그 뒤 시간·담당자 (없으면 null)
+function laptopStatus(laptop: LaptopDto, loans: LoanDto[], now: Date): { color: string; label: string; word: string; detail: string | null } {
+  const mine = loans.filter((loan) => loan.laptopId === laptop.id);
+  const current = mine.find((loan) => inUse(loan, now));
+  if (current) return { color: "orange", label: "사용 중", word: "사용 중", detail: `${formatPeriod(current.startsAt, current.endsAt)} · ${current.memberName ?? "-"}` };
+  const overdue = mine.find((loan) => !loan.returnedOn && new Date(loan.endsAt) <= now);
+  if (overdue) return { color: "red", label: "반납 전", word: "반납 전", detail: `${formatPeriod(overdue.startsAt, overdue.endsAt)} · ${overdue.memberName ?? "-"}` };
+  const next = mine.filter((loan) => new Date(loan.startsAt) > now).sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+  if (next) return { color: "green", label: "사용 가능", word: "다음 예약", detail: `${formatPeriod(next.startsAt, next.endsAt)} · ${next.memberName ?? "-"}` };
+  return { color: "green", label: "사용 가능", word: "예약 없음", detail: null };
+}
+
+// 노트북 관리: 위에 노트북별 지금 상태, 아래에 달별 대여 기록 (누구나 예약·반납, 고치고 지우는 건 등록한 사람·담당자·관리자)
+export function LaptopsPage() {
+  const client = useQueryClient();
+  const { user } = useCurrentUser();
+  const admin = !!user?.admin;
+  // 지금 시각 (상태 표시용, 1분마다 갱신)
+  const [today, setToday] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setToday(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const [month, setMonth] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() }));
+  const [dialog, setDialog] = useState<{ loan: LoanDto | null; seq: number } | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [deleting, setDeleting] = useState<LoanDto | null>(null);
+  // 삭제 확인 창이 닫히는 동안에도 문구 유지
+  const deletingShown = useLastValue(deleting);
+  // 즉시 반납 확인 창
+  const [returning, setReturning] = useState<LoanDto | null>(null);
+  const returningShown = useLastValue(returning);
+
+  const { data: laptops = [] } = useQuery({ queryKey: LAPTOPS_KEY, queryFn: listLaptops });
+  const range = monthRange(month.year, month.month);
+  const { data: loans = [], error } = useQuery({
+    queryKey: [...LOANS_KEY, month.year, month.month],
+    queryFn: () => listLoans(range.from, range.to),
+  });
+  // 지금 상태: 앞뒤 30일 대여 (1분마다 새로 받음)
+  const { data: around = [] } = useQuery({
+    queryKey: [...LOANS_KEY, "around"],
+    queryFn: () => listLoans(new Date(Date.now() - 30 * DAY_MS), new Date(Date.now() + 30 * DAY_MS)),
+    refetchInterval: 60_000,
+  });
+  const refresh = () => void client.invalidateQueries({ queryKey: LOANS_KEY });
+
+  const returned = useMutation({ mutationFn: (id: number) => toggleReturned(id), onSuccess: () => { refresh(); setReturning(null); } });
+  const remove = useMutation({ mutationFn: (id: number) => deleteLoan(id), onSuccess: () => { refresh(); setDeleting(null); } });
+  const canEdit = (loan: LoanDto) => admin || (user !== null && (loan.createdBy === user.id || loan.memberId === user.id));
+  const shift = (delta: number) => setMonth(({ year, month: m }) => {
+    const date = new Date(year, m + delta, 1);
+    return { year: date.getFullYear(), month: date.getMonth() };
+  });
+
+  return (
+    <Stack maw={1340} gap="xl">
+      <Group justify="space-between">
+        <Title order={3}>노트북 관리</Title>
+        <Group gap="xs">
+          {admin && <Button variant="default" size="xs" onClick={() => setListOpen(true)}>노트북 목록</Button>}
+          <Button size="xs" onClick={() => setDialog({ loan: null, seq: Date.now() })} disabled={laptops.length === 0}>+ 예약하기</Button>
+        </Group>
+      </Group>
+
+      {/* 노트북별 지금 상태 */}
+      <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
+        {laptops.map((laptop) => {
+          const status = laptopStatus(laptop, around, today);
+          return (
+            // 왼쪽 세로 막대 색으로 상태 (주황 사용 중, 빨강 반납 전, 초록 사용 가능), 아래 줄에 시간·담당자
+            <Paper key={laptop.id} withBorder radius="md" py="md" pr="md" pl={30} className="laptop-card"
+              style={{ "--laptop-status": `var(--mantine-color-${status.color}-5)` } as CSSProperties}
+              aria-label={`${laptop.name} ${status.label}`}>
+              <Group gap={6} wrap="nowrap" align="baseline">
+                <Text fw={600} truncate>{laptop.name}</Text>
+                {laptop.memo && <Text size="xs" c="dimmed" truncate style={{ flexShrink: 1 }}>{laptop.memo}</Text>}
+              </Group>
+              <Group gap={6} wrap="nowrap" mt={6} c={`${status.color}.7`}>
+                <CalendarIcon />
+                <Text size="sm" truncate>
+                  <Text span size="sm" fw={500} c={`${status.color}.7`}>{status.word}</Text>
+                  {status.detail && <Text span size="sm" c="dimmed">{` · ${status.detail}`}</Text>}
+                </Text>
+              </Group>
+            </Paper>
+          );
+        })}
+      </SimpleGrid>
+
+      {/* 달별 대여 기록 (비고는 남는 폭을 쓰고, 가로 스크롤은 나머지 열이 다 안 들어갈 때만) */}
+      <Stack gap="sm">
+        <Group justify="space-between">
+          <Group gap={4}>
+            <ActionIcon variant="subtle" color="gray" aria-label="이전 달" onClick={() => shift(-1)}>‹</ActionIcon>
+            <Title order={5} w={110} ta="center">{month.year}년 {month.month + 1}월</Title>
+            <ActionIcon variant="subtle" color="gray" aria-label="다음 달" onClick={() => shift(1)}>›</ActionIcon>
+          </Group>
+          <Text size="xs" c="dimmed">사용 후 반납하기 버튼을 눌러 주세요.</Text>
+        </Group>
+        {error && <Alert color="red">대여 기록을 불러오지 못했습니다.</Alert>}
+        {returned.error && returning === null && <Alert color="red">{returned.error instanceof ApiError ? returned.error.message : "반납 처리하지 못했습니다."}</Alert>}
+        <Paper withBorder radius="md" px="md" py="xs">
+          <Table.ScrollContainer minWidth={1150} type="native">
+            <Table verticalSpacing="sm">
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th w={90}>신청일</Table.Th>
+                  <Table.Th w={190}>노트북</Table.Th>
+                  <Table.Th w={190}>사용 일시</Table.Th>
+                  <Table.Th miw={200}>내용</Table.Th>
+                  <Table.Th w={130}>주관부서 / 팀</Table.Th>
+                  <Table.Th w={150}>담당자</Table.Th>
+                  <Table.Th w={100}>반납일</Table.Th>
+                  <Table.Th miw={80}>비고</Table.Th>
+                  <Table.Th w={40} />
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {loans.length === 0 && (
+                  <Table.Tr><Table.Td colSpan={9}><Text size="sm" c="dimmed" ta="center" py="md">이 달의 대여 기록이 없습니다.</Text></Table.Td></Table.Tr>
+                )}
+                {loans.map((loan) => (
+                  <Table.Tr key={loan.id}>
+                    <Table.Td>{formatDay(new Date(loan.createdAt))}</Table.Td>
+                    <Table.Td>{loan.laptopName}</Table.Td>
+                    <Table.Td>{formatPeriod(loan.startsAt, loan.endsAt)}</Table.Td>
+                    <Table.Td>{loan.purpose}</Table.Td>
+                    <Table.Td>{loan.organization ?? "-"}</Table.Td>
+                    <Table.Td>
+                      {loan.memberName ? (
+                        <Group gap={6} wrap="nowrap">
+                          <Text size="sm">{loan.memberName}</Text>
+                          {loan.memberJobRank && <RankBadge rank={loan.memberJobRank} />}
+                        </Group>
+                      ) : "-"}
+                    </Table.Td>
+                    <Table.Td>
+                      {loan.returnedOn ? formatDate(loan.returnedOn) : (
+                        <Button className="laptop-return" size="compact-sm" variant="transparent" color="red" fw={400} onClick={() => { returned.reset(); setReturning(loan); }}>반납하기</Button>
+                      )}
+                    </Table.Td>
+                    <Table.Td><Text size="sm" lineClamp={2} title={loan.note ?? undefined}>{loan.note ?? ""}</Text></Table.Td>
+                    <Table.Td>
+                      <Menu position="bottom-end" withinPortal>
+                        <Menu.Target>
+                          <ActionIcon variant="subtle" color="gray" aria-label={`${loan.purpose} 메뉴`}>⋯</ActionIcon>
+                        </Menu.Target>
+                        <Menu.Dropdown>
+                          {loan.returnedOn && <Menu.Item onClick={() => returned.mutate(loan.id)}>반납 취소</Menu.Item>}
+                          {canEdit(loan) && <Menu.Item onClick={() => setDialog({ loan, seq: Date.now() })}>수정</Menu.Item>}
+                          {canEdit(loan) && <Menu.Item color="red" onClick={() => { remove.reset(); setDeleting(loan); }}>삭제</Menu.Item>}
+                          {!loan.returnedOn && !canEdit(loan) && <Menu.Item disabled>등록한 사람·담당자만 고칠 수 있습니다</Menu.Item>}
+                        </Menu.Dropdown>
+                      </Menu>
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Paper>
+      </Stack>
+
+      <LoanDialog dialog={dialog} laptops={laptops} onClose={() => setDialog(null)} onSaved={() => { refresh(); setDialog(null); showToast("저장되었습니다."); }} />
+      <LaptopListDialog opened={listOpen} laptops={laptops} onClose={() => setListOpen(false)} />
+      <Modal opened={returning !== null} onClose={() => setReturning(null)} title="지금 반납할까요?" centered>
+        {returned.error && <Alert color="red" mb="sm">{returned.error instanceof ApiError ? returned.error.message : "반납 처리하지 못했습니다."}</Alert>}
+        <Text size="sm" mb="md">{returningShown ? `${returningShown.laptopName} · ${formatPeriod(returningShown.startsAt, returningShown.endsAt)}` : ""} 오늘 날짜로 반납 처리합니다.</Text>
+        <Group justify="flex-end">
+          <Button variant="default" onClick={() => setReturning(null)}>취소</Button>
+          <Button color="red" loading={returned.isPending} onClick={() => returning && returned.mutate(returning.id)}>반납하기</Button>
+        </Group>
+      </Modal>
+      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title="예약을 삭제할까요?" centered>
+        {remove.error && <Alert color="red" mb="sm">{remove.error instanceof ApiError ? remove.error.message : "삭제하지 못했습니다."}</Alert>}
+        <Text size="sm" mb="md">{deletingShown ? `${deletingShown.laptopName} · ${formatPeriod(deletingShown.startsAt, deletingShown.endsAt)}` : ""} 삭제하면 되돌릴 수 없습니다.</Text>
+        <Group justify="flex-end">
+          <Button variant="default" onClick={() => setDeleting(null)}>취소</Button>
+          <Button color="red" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>삭제</Button>
+        </Group>
+      </Modal>
+    </Stack>
+  );
+}

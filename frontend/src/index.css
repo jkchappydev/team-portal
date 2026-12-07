@@ -2664,3 +2664,37 @@ html[data-pointer-block-drag] .bn-side-menu {
     transition: none;
   }
 }
+
+/* 노트북 카드: 왼쪽 안쪽에 상태 색 세로 막대 */
+.laptop-card {
+  position: relative;
+}
+.laptop-card::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 16px;
+  bottom: 16px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--laptop-status);
+}
+.laptop-card .sidebar-menu-icon {
+  flex-shrink: 0;
+  color: inherit;
+}
+
+/* 반납하기: 평소엔 빨간 글자만, 올리면 연한 빨간 배경이 서서히 (글자 위치는 칸 왼쪽에 맞춤) */
+.laptop-return {
+  margin-left: -8px;
+  padding-inline: 8px;
+  transition: background-color 150ms ease;
+}
+.laptop-return:hover {
+  background-color: var(--mantine-color-red-light);
+}
+@media (prefers-reduced-motion: reduce) {
+  .laptop-return {
+    transition: none;
+  }
+}

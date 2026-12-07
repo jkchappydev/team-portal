@@ -12,7 +12,7 @@ import { SidebarMenuLink } from "./SidebarMenuLink";
 import { SidebarAddButton } from "./SidebarAddButton";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
 import { SidebarTeamSwitch } from "./SidebarTeamSwitch";
-import { ActivityIcon, ArchiveIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
+import { ActivityIcon, ArchiveIcon, LaptopIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
 import { SpaceList } from "./SpaceList";
 import { LinkList } from "./LinkList";
 import { markNewItem } from "./reorderAnimation";
@@ -93,6 +93,8 @@ export function Sidebar({ user }: Props) {
             <SidebarMenuLink to="/team" label="부서원 목록" icon={<UsersIcon />} />
             {/* 회사 밖 업체 담당자 연락처 (팀 공용) */}
             <SidebarMenuLink to="/contacts" label="외부 연락처" icon={<ContactBookIcon />} />
+            {/* 부서 공용 노트북 예약·반납 기록 */}
+            <SidebarMenuLink to="/laptops" label="노트북 관리" icon={<LaptopIcon />} />
             {/* 팀이 함께 쓰는 양식·자료 파일 (올리기·미리보기·다운로드) */}
             <SidebarMenuLink to="/forms" label="공유 보관함" icon={<ArchiveIcon />} />
           </Stack>

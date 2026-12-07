@@ -10,6 +10,7 @@ import { TrashPage } from "./documents/TrashPage";
 import { FavoritesPage } from "./documents/FavoritesPage";
 import { WorkStatusPage } from "./workstatus/WorkStatusPage";
 import { ContactsPage } from "./contacts/ContactsPage";
+import { LaptopsPage } from "./laptops/LaptopsPage";
 import { FormsPage } from "./forms/FormsPage";
 import { MainPage } from "./home/MainPage";
 import { MonitoringPage } from "./monitoring/MonitoringPage";
@@ -50,6 +51,7 @@ export default function App() {
               <Route path="/favorites" element={<FavoritesPage />} />
               <Route path="/team" element={<MembersPage mode="list" />} />
               <Route path="/contacts" element={<ContactsPage />} />
+              <Route path="/laptops" element={<LaptopsPage />} />
               <Route path="/forms" element={<FormsPage />} />
               <Route path="/monitoring" element={<MonitoringPage />} />
               <Route path="/weekly-report" element={<WeeklyReportPage />} />

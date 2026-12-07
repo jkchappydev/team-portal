@@ -123,6 +123,7 @@ const MENU_TITLES: Record<string, string> = {
   "/work-status": "근무 상황표",
   "/team": "부서원 목록",
   "/contacts": "외부 연락처",
+  "/laptops": "노트북 관리",
   "/forms": "공유 보관함",
   "/monitoring": "모니터링",
   "/weekly-report": "주간 업무",
