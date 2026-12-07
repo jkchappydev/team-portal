@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CONTACTS_KEY, deleteContact, listContacts } from "../api/contacts";
 import type { ContactDto } from "../api/contacts";
 import { ContactDialog } from "./ContactDialog";
+import { ContactDetailDialog } from "./ContactDetailDialog";
 import { contactColor } from "./contactColor";
 import { formatDate } from "../documents/format";
 import { useLastValue } from "../layout/useLastValue";
@@ -198,8 +199,10 @@ function LinkCell({ value, href }: { value: string | null; href: string }) {
 }
 
 // 한 줄 보기: 카드 내용 전부를 연락처 입력 창 순서대로 한 줄에 (칸마다 한 줄로 자르고, 좁은 화면은 가로 스크롤)
-function ContactTable({ contacts, onEdit, onDelete }: {
+function ContactTable({ contacts, onOpen, onEdit, onDelete }: {
   contacts: ContactDto[];
+  // 줄을 누르면 전체 내용 보기 (메일·전화 링크와 메뉴는 그대로 동작)
+  onOpen: (contact: ContactDto) => void;
   onEdit: (contact: ContactDto) => void;
   onDelete: (contact: ContactDto) => void;
 }) {
@@ -223,7 +226,8 @@ function ContactTable({ contacts, onEdit, onDelete }: {
         </Table.Thead>
         <Table.Tbody>
           {contacts.map((contact) => (
-            <Table.Tr key={contact.id} className="contact-row">
+            <Table.Tr key={contact.id} className="contact-row" style={{ cursor: "pointer" }}
+              onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) onOpen(contact); }}>
               <Table.Td>
                 <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
                   <Avatar size={32} radius="xl" variant="filled" color={contactColor(contact)}>{contact.name.slice(0, 1)}</Avatar>
@@ -328,6 +332,8 @@ export function ContactsPage() {
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<{ editing: ContactDto | null } | null>(null);
   const [deleting, setDeleting] = useState<ContactDto | null>(null);
+  // 한 줄 보기에서 누른 연락처 (전체 내용 창)
+  const [viewing, setViewing] = useState<ContactDto | null>(null);
   // 창이 닫히는 동안에도 수정 중이던 연락처·삭제할 이름을 그대로 보임
   const shownDialog = useLastValue(dialog);
   const shownDeleting = useLastValue(deleting);
@@ -391,7 +397,7 @@ export function ContactsPage() {
       ) : view === "list" ? (
         mobile
           ? <ContactCompactList contacts={visible} onEdit={(contact) => setDialog({ editing: contact })} onDelete={setDeleting} />
-          : <ContactTable contacts={visible} onEdit={(contact) => setDialog({ editing: contact })} onDelete={setDeleting} />
+          : <ContactTable contacts={visible} onOpen={setViewing} onEdit={(contact) => setDialog({ editing: contact })} onDelete={setDeleting} />
       ) : (
         // 화면 폭에 맞춰 1~4장씩, 카드 높이는 같은 줄에서 맞춤
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} spacing="md" verticalSpacing="md">
@@ -402,6 +408,8 @@ export function ContactsPage() {
         </SimpleGrid>
       )}
 
+      <ContactDetailDialog contact={viewing} onClose={() => setViewing(null)}
+        onEdit={(contact) => { setViewing(null); setDialog({ editing: contact }); }} />
       <ContactDialog opened={dialog !== null} editing={shownDialog?.editing ?? null} onClose={() => setDialog(null)} />
 
       {/* 삭제 확인 (링크 삭제 확인 창과 같은 모양) */}

@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContact, deleteContact, listContacts, updateContact } from "../api/contacts";
 import { ContactsPage } from "./ContactsPage";
@@ -90,6 +90,18 @@ describe("ContactsPage", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "홍길동 메뉴" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "연락처 수정" }));
+    expect(await screen.findByDisplayValue("가나출판")).toBeTruthy();
+  });
+
+  it("한 줄 보기에서 줄을 누르면 메모 등 전체 내용을 보여 주고, 거기서 수정 창으로 간다", async () => {
+    localStorage.setItem("contacts-view", "list");
+    vi.mocked(listContacts).mockResolvedValue([{ ...hong, memo: "오전에만 통화 가능\n오후에는 문자로 연락" }, kim]);
+    renderPage();
+    fireEvent.click((await screen.findByText("홍길동")).closest("tr")!);
+    const detail = await screen.findByRole("dialog");
+    expect(within(detail).getByText(/오후에는 문자로 연락/)).toBeTruthy();
+    expect(within(detail).getByText("개발팀")).toBeTruthy();
+    fireEvent.click(within(detail).getByRole("button", { name: "연락처 수정" }));
     expect(await screen.findByDisplayValue("가나출판")).toBeTruthy();
   });
 
