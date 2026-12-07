@@ -11,7 +11,7 @@ function formatStamp(iso: string): string {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
-// 팀원 목록의 자리 배치도: 누구나 보고 누르면 크게 보기, 자리가 바뀌면 관리자가 새 이미지로 바꿈
+// 부서원 목록의 자리 배치도: 누구나 보고 누르면 크게 보기, 자리가 바뀌면 관리자가 새 이미지로 바꿈
 export function SeatChart({ admin }: { admin: boolean }) {
   const client = useQueryClient();
   const { data, error } = useQuery({ queryKey: SEAT_CHART_KEY, queryFn: getSeatChart });

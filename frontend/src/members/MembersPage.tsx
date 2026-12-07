@@ -222,7 +222,7 @@ function MemberMenu({ member, me, admin, developer, refresh, actions }: MemberIt
       <ConfirmModal
         opened={open === "delete"}
         title="팀원 삭제"
-        message={`${member.name} 님을 팀원 목록에서 삭제할까요? 작성한 문서, 근무 상황, 연차 기록은 그대로 남고 이름도 그대로 보입니다. 연차 표에는 삭제한 해까지만 나오고, 삭제한 팀원은 로그인할 수 없습니다. 삭제는 되돌릴 수 없습니다.`}
+        message={`${member.name} 님을 부서원 목록에서 삭제할까요? 작성한 문서, 근무 상황, 연차 기록은 그대로 남고 이름도 그대로 보입니다. 연차 표에는 삭제한 해까지만 나오고, 삭제한 팀원은 로그인할 수 없습니다. 삭제는 되돌릴 수 없습니다.`}
         confirmLabel="삭제"
         pending={action.isPending}
         onClose={() => setOpen(null)}
@@ -315,7 +315,7 @@ function MemberRow({ reorder, ...props }: MemberItemProps & { reorder: ReturnTyp
 }
 
 // manage: 관리자 전용 팀원 관리 (가입 승인, 팀원 정보·권한·순서 변경)
-// list: 누구나 보는 팀원 목록 (순서 변경 없이 본인 정보만 수정)
+// list: 누구나 보는 부서원 목록 (순서 변경 없이 본인 정보만 수정)
 export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
   const client = useQueryClient();
   const { user, me } = useCurrentUser();
@@ -335,13 +335,13 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
   // 좁은 화면(sm 미만)은 표 대신 팀원마다 한 칸씩
   const mobile = useMediaQuery("(max-width: 47.99em)") ?? false;
 
-  // 관리자가 아니면 팀원 관리 대신 팀원 목록으로 보냄 (로그인 정보를 받은 뒤 판단)
+  // 관리자가 아니면 팀원 관리 대신 부서원 목록으로 보냄 (로그인 정보를 받은 뒤 판단)
   if (mode === "manage" && me && !user?.admin) return <Navigate to="/team" replace />;
 
   return (
-    // 가입 요청 상자도 같은 폭 (표 열 폭 합 + 상자 안쪽 여백), 팀원 목록은 오른쪽에 전화기 사용법을 나란히 두어 더 넓게
+    // 가입 요청 상자도 같은 폭 (표 열 폭 합 + 상자 안쪽 여백), 부서원 목록은 오른쪽에 전화기 사용법을 나란히 두어 더 넓게
     <Stack maw={mode === "manage" ? 980 : 890 + 32 + 320} gap="xl">
-      <Title order={3}>{mode === "manage" ? "부서원 관리" : "팀원 목록"}</Title>
+      <Title order={3}>{mode === "manage" ? "부서원 관리" : "부서원 목록"}</Title>
 
       {admin && <Stack gap="sm">
         <Group gap="xs">
@@ -360,12 +360,12 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
       <Stack gap="sm" style={{ flex: "1 1 520px", maxWidth: mode === "manage" ? undefined : 830, minWidth: 0 }}>
         <Group justify="space-between">
           <Group gap="xs">
-            <Title order={5}>팀원</Title>
+            <Title order={5}>부서원</Title>
             <Text size="sm" c="dimmed">{members.filter((m) => m.active).length}명</Text>
           </Group>
           {admin && !mobile && <Text size="xs" c="dimmed">끌어서 순서를 바꿀 수 있습니다.</Text>}
         </Group>
-        {error && <Alert color="red">팀원 목록을 불러오지 못했습니다.</Alert>}
+        {error && <Alert color="red">부서원 목록을 불러오지 못했습니다.</Alert>}
         {reorder.error && <Alert color="red">팀원 순서를 저장하지 못했습니다.</Alert>}
         {mobile ? (
           <Stack gap="xs">
@@ -405,7 +405,7 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
         )}
       </Stack>
 
-      {/* 팀원 목록에서만: 사무실 전화기 사용법 */}
+      {/* 부서원 목록에서만: 사무실 전화기 사용법 */}
       {mode === "list" && (
         <Stack gap="sm" style={{ flex: "1 1 260px", maxWidth: 320 }}>
           <Title order={5}>전화기 사용법</Title>
@@ -425,7 +425,7 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
       )}
       </Group>
 
-      {/* 팀원 목록에서만: 사무실 자리 배치도 (자리가 바뀌면 관리자가 이미지를 바꿈) */}
+      {/* 부서원 목록에서만: 사무실 자리 배치도 (자리가 바뀌면 관리자가 이미지를 바꿈) */}
       {mode === "list" && <SeatChart admin={!!user?.admin} />}
     </Stack>
   );

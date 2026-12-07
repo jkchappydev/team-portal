@@ -193,7 +193,7 @@ describe("팀원 관리", () => {
     renderPage("list");
 
     expect(await screen.findByText("김관리")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "팀원 목록" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "부서원 목록" })).toBeTruthy();
     expect(screen.queryByText("가입 요청")).toBeNull();
     expect(listSignupRequests).not.toHaveBeenCalled();
     expect(screen.queryByLabelText("팀원 순서 변경")).toBeNull();
@@ -210,7 +210,7 @@ describe("팀원 관리", () => {
     await waitFor(() => expect(updateMember).toHaveBeenCalledWith(2, { department: "콘텐츠사업부", team: "기획팀", subTeam: "", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12" }));
   });
 
-  it("관리자도 팀원 목록에서는 끌기·가입 요청 없이 본인 줄만 고친다", async () => {
+  it("관리자도 부서원 목록에서는 끌기·가입 요청 없이 본인 줄만 고친다", async () => {
     vi.mocked(listMembers).mockResolvedValue([
       { id: 1, name: "관리자", active: true, email: null, admin: true },
       { id: 2, name: "팀원", active: true, email: null },
@@ -227,7 +227,7 @@ describe("팀원 관리", () => {
     expect(screen.queryByRole("columnheader", { name: "권한" })).toBeNull();
   });
 
-  it("팀원 목록 표는 이름 다음에 팀과 소속(하위 팀)을 보여준다 (부서는 모두 같아 표에 없음)", async () => {
+  it("부서원 목록 표는 이름 다음에 팀과 소속(하위 팀)을 보여준다 (부서는 모두 같아 표에 없음)", async () => {
     vi.mocked(listMembers).mockResolvedValue([
       { id: 1, name: "기존 팀원", active: true, email: null, department: "개발부", team: "운영팀", subTeam: "플랫폼팀", jobRank: "SENIOR" },
       { id: 2, name: "팀 없는 팀원", active: true, email: null, department: "개발부", jobRank: "SENIOR" },
@@ -242,7 +242,7 @@ describe("팀원 관리", () => {
     expect(cells("팀 없는 팀원").slice(1, 3)).toEqual(["-", "-"]);
   });
 
-  it("팀원 목록 아래에 전화기 사용법을 보여준다 (팀원 관리에는 없음)", async () => {
+  it("부서원 목록 아래에 전화기 사용법을 보여준다 (팀원 관리에는 없음)", async () => {
     vi.mocked(listMembers).mockResolvedValue([{ id: 1, name: "관리자", active: true, email: null, admin: true }]);
     renderPage("list");
     expect(await screen.findByRole("heading", { name: "전화기 사용법" })).toBeTruthy();
@@ -257,13 +257,13 @@ describe("팀원 관리", () => {
     expect(screen.queryByRole("heading", { name: "전화기 사용법" })).toBeNull();
   });
 
-  it("관리자가 아니면 팀원 관리 주소로 와도 팀원 목록으로 보낸다", async () => {
+  it("관리자가 아니면 팀원 관리 주소로 와도 부서원 목록으로 보낸다", async () => {
     vi.mocked(useCurrentUser).mockReturnValue({
       user: { id: 2, name: "팀원", active: true, admin: false },
       me: { email: "b@example.com", status: "APPROVED", memberId: 2, memberName: "팀원", admin: false },
     });
     renderPage("manage");
-    expect(await screen.findByRole("heading", { name: "팀원 목록" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "부서원 목록" })).toBeTruthy();
   });
 
   it("개발자 권한은 권한 칸에 개발자로 보이고 권한 변경·삭제 메뉴가 없다", async () => {

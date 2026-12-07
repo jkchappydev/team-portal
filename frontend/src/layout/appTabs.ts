@@ -121,7 +121,7 @@ export function moveTab(state: AppTabsState, id: string, to: number): AppTabsSta
 const MENU_TITLES: Record<string, string> = {
   "/main": "메인",
   "/work-status": "근무 상황표",
-  "/team": "팀원 목록",
+  "/team": "부서원 목록",
   "/contacts": "외부 연락처",
   "/forms": "공유 보관함",
   "/monitoring": "모니터링",

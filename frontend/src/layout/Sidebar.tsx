@@ -89,8 +89,8 @@ export function Sidebar({ user }: Props) {
           <Stack gap={0}>
             <SidebarMenuLink to="/main" label="메인" icon={<HomeIcon />} />
             <SidebarMenuLink to="/work-status" label="근무 상황표" icon={<CalendarIcon />} />
-            {/* 팀원 목록은 누구나 보고 본인 정보만 수정, 부서원 관리는 관리자만 */}
-            <SidebarMenuLink to="/team" label="팀원 목록" icon={<UsersIcon />} />
+            {/* 부서원 목록은 누구나 보고 본인 정보만 수정, 부서원 관리는 관리자만 */}
+            <SidebarMenuLink to="/team" label="부서원 목록" icon={<UsersIcon />} />
             {/* 회사 밖 업체 담당자 연락처 (팀 공용) */}
             <SidebarMenuLink to="/contacts" label="외부 연락처" icon={<ContactBookIcon />} />
             {/* 팀이 함께 쓰는 양식·자료 파일 (올리기·미리보기·다운로드) */}
