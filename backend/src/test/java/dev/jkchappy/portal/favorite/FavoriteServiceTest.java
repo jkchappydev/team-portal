@@ -50,14 +50,17 @@ class FavoriteServiceTest {
   void setUp() {
     me = memberRepository.save(teamMember("나")).getId();
     other = memberRepository.save(teamMember("동료")).getId();
-    space = spaceRepository.save(Space.create("개발", null, dev.jkchappy.portal.space.SpaceKind.PAGE,
-      dev.jkchappy.portal.space.SpaceSection.INTERNAL, me, "개발팀"));
+    space = spaceRepository.save(teamSpace("개발", "개발팀"));
   }
 
   private static Member teamMember(String name) {
     Member member = Member.create(name);
     member.changeTeam("개발팀");
     return member;
+  }
+
+  private Space teamSpace(String name, String team) {
+    return Space.create(name, null, dev.jkchappy.portal.space.SpaceKind.PAGE, dev.jkchappy.portal.space.SpaceSection.INTERNAL, me, team);
   }
 
   private Document page(String title) {
@@ -78,7 +81,7 @@ class FavoriteServiceTest {
     List<FavoriteResponse> result = favoriteService.add(me, b.getId(), null);
 
     assertThat(titles(result)).containsExactly("일정", "회의록");
-    assertThat(favoriteService.list(other, null)).isEmpty();
+    assertThat(favoriteService.list(other)).isEmpty();
   }
 
   @Test
@@ -100,11 +103,11 @@ class FavoriteServiceTest {
 
     a.softDelete();
     documentRepository.saveAndFlush(a);
-    assertThat(titles(favoriteService.list(me, null))).containsExactly("일정");
+    assertThat(titles(favoriteService.list(me))).containsExactly("일정");
 
     a.restore();
     documentRepository.saveAndFlush(a);
-    assertThat(titles(favoriteService.list(me, null))).containsExactly("회의록", "일정");
+    assertThat(titles(favoriteService.list(me))).containsExactly("회의록", "일정");
   }
 
   @Test
@@ -130,9 +133,9 @@ class FavoriteServiceTest {
     favoriteService.add(me, b.getId(), null);
     favoriteService.add(me, c.getId(), null);
 
-    assertThat(titles(favoriteService.move(me, c.getId(), 0, null))).containsExactly("다", "가", "나");
-    assertThat(titles(favoriteService.move(me, c.getId(), 9, null))).containsExactly("가", "나", "다");
-    assertThatThrownBy(() -> favoriteService.move(other, a.getId(), 0, null)).isInstanceOf(BusinessException.class);
+    assertThat(titles(favoriteService.move(me, c.getId(), 0))).containsExactly("다", "가", "나");
+    assertThat(titles(favoriteService.move(me, c.getId(), 9))).containsExactly("가", "나", "다");
+    assertThatThrownBy(() -> favoriteService.move(other, a.getId(), 0)).isInstanceOf(BusinessException.class);
   }
 
   @Test
@@ -141,26 +144,30 @@ class FavoriteServiceTest {
     favoriteService.add(me, a.getId(), null);
     favoriteService.add(other, a.getId(), null);
 
-    assertThat(favoriteService.remove(me, a.getId(), null)).isEmpty();
-    assertThat(favoriteService.remove(me, a.getId(), null)).isEmpty();
-    assertThat(titles(favoriteService.list(other, null))).containsExactly("회의록");
+    assertThat(favoriteService.remove(me, a.getId())).isEmpty();
+    assertThat(favoriteService.remove(me, a.getId())).isEmpty();
+    assertThat(titles(favoriteService.list(other))).containsExactly("회의록");
   }
 
-  // 다른 팀 프로젝트의 페이지는 그 팀을 고를 때만 보임 (개발자는 팀을 바꿔 볼 수 있음)
+  // 넣을 때는 볼 팀 페이지만 (일반 팀원은 자기 팀), 목록은 개인 메뉴라 팀과 상관없이 모두 보임
   @Test
-  void list_showsOnlyPagesOfVisibleTeam() {
-    Space ops = spaceRepository.save(Space.create("운영", null, dev.jkchappy.portal.space.SpaceKind.PAGE,
-      dev.jkchappy.portal.space.SpaceSection.INTERNAL, me, "운영팀"));
+  void add_onlyVisibleTeamPages_listShowsAll() {
+    Space ops = spaceRepository.save(teamSpace("운영", "운영팀"));
     Document mine = page("개발팀 회의록");
     Document opsPage = documentRepository.saveAndFlush(Document.create(ops.getId(), "운영팀 회의록", me));
+
+    // 일반 팀원은 다른 팀을 골라도 자기 팀 페이지만
+    assertThatThrownBy(() -> favoriteService.add(me, opsPage.getId(), "운영팀")).isInstanceOf(BusinessException.class);
+
+    // 관리자·개발자는 그 팀을 골랐을 때만 넣을 수 있음
     Member developer = memberRepository.findById(me).orElseThrow();
     developer.grantDeveloper();
     memberRepository.saveAndFlush(developer);
+    assertThatThrownBy(() -> favoriteService.add(me, opsPage.getId(), null)).isInstanceOf(BusinessException.class);
     favoriteService.add(me, mine.getId(), null);
     favoriteService.add(me, opsPage.getId(), "운영팀");
 
-    assertThat(titles(favoriteService.list(me, null))).containsExactly("개발팀 회의록");
-    assertThat(titles(favoriteService.list(me, "운영팀"))).containsExactly("운영팀 회의록");
+    assertThat(titles(favoriteService.list(me))).containsExactly("개발팀 회의록", "운영팀 회의록");
   }
 
   @Test

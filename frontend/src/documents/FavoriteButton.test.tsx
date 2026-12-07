@@ -4,6 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { FavoriteButton } from "./FavoriteButton";
 import { addFavorite } from "../api/favorites";
+import { ApiError } from "../api/client";
+import { showToast } from "../toast/toastStore";
+
+vi.mock("../toast/toastStore", () => ({ showToast: vi.fn() }));
 
 const favorite = { documentId: 7, spaceId: 1, title: "회의록", icon: null, kind: "PAGE" as const, home: false };
 
@@ -45,5 +49,20 @@ describe("FavoriteButton", () => {
 
     resolve([favorite]);
     await waitFor(() => expect(screen.getByLabelText("즐겨찾기에서 제거").getAttribute("aria-pressed")).toBe("true"));
+  });
+
+  it("다른 팀 페이지라 서버가 거절하면 빈 별로 돌아가고 이유를 알림으로 보여 준다", async () => {
+    vi.mocked(addFavorite).mockRejectedValue(new ApiError("INVALID_INPUT", "다른 팀 페이지는 즐겨찾기에 넣을 수 없습니다.", 400));
+    render(
+      <MantineProvider>
+        <QueryClientProvider client={new QueryClient()}>
+          <FavoriteButton documentId={7} />
+        </QueryClientProvider>
+      </MantineProvider>,
+    );
+    fireEvent.click(await screen.findByLabelText("즐겨찾기에 추가"));
+
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("다른 팀 페이지는 즐겨찾기에 넣을 수 없습니다."));
+    expect(screen.getByLabelText("즐겨찾기에 추가").getAttribute("aria-pressed")).toBe("false");
   });
 });

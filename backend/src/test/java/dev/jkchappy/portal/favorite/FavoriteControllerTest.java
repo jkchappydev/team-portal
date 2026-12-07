@@ -72,7 +72,7 @@ class FavoriteControllerTest {
     Account account = Account.createPending(subject, subject + "@example.com", "홍길동", Instant.now());
     account.approve(member, member.getId(), Instant.now());
     accountRepository.save(account);
-    // 즐겨찾기는 볼 팀(이 팀원의 팀) 프로젝트의 페이지만 보임
+    // 즐겨찾기는 자기 팀 프로젝트의 페이지만 넣을 수 있음
     Long spaceId = spaceRepository.save(Space.create("개발", null, dev.jkchappy.portal.space.SpaceKind.PAGE,
       dev.jkchappy.portal.space.SpaceSection.INTERNAL, member.getId(), "개발팀")).getId();
     first = documentRepository.save(Document.create(spaceId, "회의록", member.getId())).getId();
