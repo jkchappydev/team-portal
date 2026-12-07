@@ -144,7 +144,7 @@ export function Sidebar({ user }: Props) {
                 <Text size="sm" fw={700}>관리 (관리자 전용)</Text>
               </Group>
               <Stack gap={0}>
-                <SidebarMenuLink to="/members" label="부서원 관리" icon={<UserCogIcon />} />
+                <SidebarMenuLink to="/members" label="부서 관리" icon={<UserCogIcon />} />
                 <SidebarTeamSwitch />
               </Stack>
             </>

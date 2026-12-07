@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from "react";
+﻿import { useState } from "react";
 import type { ReactNode } from "react";
 import {
   ActionIcon, Alert, Anchor, Badge, Box, Button, Group, Menu, Modal, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Title,
@@ -9,13 +9,12 @@ import { ApiError } from "../api/client";
 import { approveSignup, listSignupRequests, rejectSignup, reopenSignup, setMemberAdmin, setMemberDeveloper } from "../api/admin";
 import type { SignupRequestDto } from "../api/admin";
 import { Navigate } from "react-router-dom";
-import { useReorderAnimation } from "../layout/reorderAnimation";
 import { deleteMember, listMembers, updateMember } from "../api/members";
 import type { MemberDto } from "../api/members";
 import { useCurrentUser } from "../user/currentUser";
-import { useMemberReorder } from "./useMemberReorder";
 import { MemberInfoForm } from "./MemberInfoForm";
 import { RankBadge } from "./RankBadge";
+import { canGrantDeveloper } from "../layout/teamMenus";
 import { SeatChart } from "./SeatChart";
 import { OrgTree } from "./OrgTree";
 
@@ -201,8 +200,8 @@ function MemberMenu({ member, me, admin, developer, refresh, actions }: MemberIt
               {member.admin ? "관리자 권한 제거" : "관리자 권한 주기"}
             </Menu.Item>
           )}
-          {/* 개발자 권한(루트 성격)은 개발자만 주거나 뺌 */}
-          {admin && developer && member.active && (
+          {/* 개발자 권한(루트 성격)은 개발자만 주거나 뺌, 새로 주는 것은 개발팀 소속에게만 */}
+          {admin && developer && member.active && (member.developer || canGrantDeveloper(member.team)) && (
             <Menu.Item onClick={() => action.mutate(() => setMemberDeveloper(member.id, !member.developer))}>
               {member.developer ? "개발자 권한 제거" : "개발자 권한 주기"}
             </Menu.Item>
@@ -276,58 +275,14 @@ function OrgMemberActions(props: MemberItemProps) {
     <Group gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
       {actions.action.error && <Text size="xs" c="red">{errorMessage(actions.action.error, "바꾸지 못했습니다.")}</Text>}
       {!member.active && <Badge color="gray" variant="light" size="xs">비활성</Badge>}
-      <Box w={64} style={{ display: "flex", justifyContent: "flex-start" }}>
-        <Badge variant="light" size="sm" color={roleBadge(member).color}>{roleBadge(member).label}</Badge>
-      </Box>
-      <MemberMenu {...props} actions={actions} />
-    </Group>
-  );
-}
-
-// 팀원 한 줄: 정보는 읽기 전용으로 보여주고 변경은 ⋯ 메뉴에서
-function MemberRow({ reorder, ...props }: MemberItemProps & { reorder: ReturnType<typeof useMemberReorder> }) {
-  const { member, admin, showRole } = props;
-  const actions = useMemberActions(props.refresh);
-  const { action } = actions;
-  return (
-    <Table.Tr
-      data-flip-id={`member-${member.id}`}
-      data-member-drop={reorder.target?.id === member.id ? (reorder.target.after ? "after" : "before") : undefined}
-      onDragOver={(e) => reorder.over(e, member.id)}
-      onDrop={(e) => reorder.drop(e, member.id)}
-      style={member.active ? undefined : { opacity: 0.55 }}
-    >
-      <Table.Td style={{ position: "relative" }}>
-        {admin && (
-          <button type="button" className="member-drag-handle" draggable aria-label={`${member.name} 순서 변경`}
-            onDragStart={(e) => reorder.start(e, member.id)} onDragEnd={reorder.end}>⠿</button>
-        )}
-        <Group gap={6}>
-          <Text size="sm" fw={500}>{member.name}</Text>
-          {!member.active && <Badge color="gray" variant="light" size="xs">비활성</Badge>}
-        </Group>
-        <Text size="xs" c="dimmed">{member.email ?? "구글 계정 연결 안 됨"}</Text>
-        {action.error && <Text size="xs" c="red">{errorMessage(action.error, "바꾸지 못했습니다.")}</Text>}
-      </Table.Td>
-      {/* 팀(개발팀 등)과 그 아래 소속(하위 팀), 상위 부서 문화콘텐츠사업부는 모두 같아 상단 이름에만 보임 */}
-      <Table.Td><Text size="sm">{member.team || "-"}</Text></Table.Td>
-      <Table.Td><Text size="sm">{member.subTeam || "-"}</Text></Table.Td>
-      <Table.Td>
-        {member.jobRank
-          ? <RankBadge rank={member.jobRank} />
-          : <Text size="sm">-</Text>}
-      </Table.Td>
-      <Table.Td><Text size="sm">{member.extension || "-"}</Text></Table.Td>
-      <Table.Td><Text size="sm">{member.phone || "-"}</Text></Table.Td>
-      {showRole && (
-        <Table.Td>
+      {props.showRole && (
+        <Box w={64} style={{ display: "flex", justifyContent: "flex-start" }}>
           <Badge variant="light" size="sm" color={roleBadge(member).color}>{roleBadge(member).label}</Badge>
-        </Table.Td>
+        </Box>
       )}
-      <Table.Td ta="right">
-        <MemberMenu {...props} actions={actions} />
-      </Table.Td>
-    </Table.Tr>
+      {/* 메뉴가 없는 줄(부서원 목록의 다른 사람)도 같은 폭을 비워 열을 맞춤 */}
+      <Box w={28} h={28}><MemberMenu {...props} actions={actions} /></Box>
+    </Group>
   );
 }
 
@@ -339,10 +294,6 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
   const admin = mode === "manage" && !!user?.admin;
   const { data: members = [], error } = useQuery({ queryKey: ["members", true], queryFn: () => listMembers(true) });
   const { data: requests = [] } = useQuery({ queryKey: ["admin", "signup-requests"], queryFn: listSignupRequests, enabled: admin });
-  const reorder = useMemberReorder(members.map((m) => m.id), admin);
-  // 순서를 바꾸면 팀원 줄들이 새 위치로 미끄러지게
-  const bodyRef = useRef<HTMLTableSectionElement>(null);
-  useReorderAnimation(bodyRef);
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ["members"] });
     void client.invalidateQueries({ queryKey: ["admin"] });
@@ -357,8 +308,8 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
 
   return (
     // 가입 요청 상자도 같은 폭 (표 열 폭 합 + 상자 안쪽 여백), 부서원 목록은 오른쪽에 전화기 사용법을 나란히 두어 더 넓게
-    <Stack maw={mode === "manage" ? 980 + 32 + 400 : 890 + 32 + 320} gap="xl">
-      <Title order={3}>{mode === "manage" ? "부서원 관리" : "부서원 목록"}</Title>
+    <Stack maw={mode === "manage" ? 980 + 32 + 400 : 940 + 32 + 320} gap="xl">
+      <Title order={3}>{mode === "manage" ? "부서 관리" : "부서원 목록"}</Title>
 
       {/* 부서원 관리: 왼쪽에 부서 › 팀 › 부서원 트리, 오른쪽에 가입 요청 (칸이 좁아 줄이 나뉘면 wrap-reverse로 가입 요청이 트리 위로 올라감, 그래서 위쪽 맞춤은 flex-end) */}
       {mode === "manage" && (
@@ -388,48 +339,25 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
       {/* 부서원 목록: 표 옆에 전화기 사용법 (칸이 좁으면 아래로 내려감) */}
       {mode === "list" && (
       <Group align="flex-start" gap="xl" wrap="wrap">
-      <Stack gap="sm" style={{ flex: "1 1 520px", maxWidth: 830, minWidth: 0 }}>
-        <Group justify="space-between">
-          <Group gap="xs">
-            <Title order={5}>부서원</Title>
-            <Text size="sm" c="dimmed">{members.filter((m) => m.active).length}명</Text>
-          </Group>
-        </Group>
+      <Stack gap="sm" style={{ flex: "1 1 520px", maxWidth: 880, minWidth: 0 }}>
         {error && <Alert color="red">부서원 목록을 불러오지 못했습니다.</Alert>}
-        {reorder.error && <Alert color="red">팀원 순서를 저장하지 못했습니다.</Alert>}
         {mobile ? (
           <Stack gap="xs">
+            <Group gap="xs">
+              <Title order={5}>부서원</Title>
+              <Text size="sm" c="dimmed">{members.filter((m) => m.active).length}명</Text>
+            </Group>
             {members.map((member) => (
               <MemberCard key={member.id} member={member} me={member.id === user?.id} admin={admin}
                 developer={admin && !!user?.developer} showRole={false} refresh={refresh} />
             ))}
           </Stack>
         ) : (
-        <Paper withBorder radius="md" px="md" py="xs">
-          {/* 표보다 좁은 창은 열을 찌그러뜨리지 않고 가로 스크롤 (최소 폭 = 열 폭 합) */}
-          <Table.ScrollContainer minWidth={840} type="native">
-          <Table verticalSpacing="sm">
-            <Table.Thead>
-              <Table.Tr>
-                {/* 모든 열은 내용 길이에 맞춘 고정 폭, 화면 폭(maw)도 열 합에 맞춰 열 사이가 벌어지지 않게 함 */}
-                <Table.Th w={200}>이름</Table.Th>
-                <Table.Th w={150}>부서</Table.Th>
-                <Table.Th w={140}>팀</Table.Th>
-                <Table.Th w={80}>직책</Table.Th>
-                <Table.Th w={90}>내선번호</Table.Th>
-                <Table.Th w={140}>전화번호</Table.Th>
-                <Table.Th w={40} />
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody ref={bodyRef}>
-              {members.map((member) => (
-                <MemberRow key={member.id} member={member} me={member.id === user?.id} admin={admin} developer={admin && !!user?.developer} showRole={false}
-                  refresh={refresh} reorder={reorder} />
-              ))}
-            </Table.Tbody>
-          </Table>
-          </Table.ScrollContainer>
-        </Paper>
+          // 부서원 관리와 같은 트리 모양, 보기 전용 (끌기·부서 관리 없음, 본인 줄에만 정보 수정 메뉴)
+          <OrgTree members={members} canDrag={false} editable={false} onMembersChanged={refresh}
+            renderMemberActions={(member) => (
+              <OrgMemberActions member={member} me={member.id === user?.id} admin={false} developer={false} showRole={false} refresh={refresh} />
+            )} />
         )}
       </Stack>
 

@@ -127,7 +127,7 @@ const MENU_TITLES: Record<string, string> = {
   "/monitoring": "모니터링",
   "/weekly-report": "주간 업무",
   "/weekly-report/write": "내 주간 업무",
-  "/members": "부서원 관리",
+  "/members": "부서 관리",
   "/favorites": "즐겨찾기",
   "/trash": "휴지통",
 };
