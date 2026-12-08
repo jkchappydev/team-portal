@@ -90,8 +90,8 @@ export function PageView({ doc, user, breadcrumb, menuItems, onRename, renameErr
 
   return (
     // 넓은 화면에서는 본문 왼쪽 바깥에 줄 드래그 핸들이 들어갈 여백 확보
-    <Box maw={1100} mx="auto" px={{ base: 40, sm: 56 }}>
-      {/* 좁은 화면은 좌우 여백을 40px로 넓혀 블록 손잡이(+ ⠿)가 본문을 덮지 않고 여백 안에 들어가게 함 (좌우 같은 폭) */}
+    // 좁은 화면은 다른 화면과 같은 폭 (노션 모바일처럼 줄 손잡이 자리 여백 없음, 손잡이는 index.css에서 숨김)
+    <Box maw={1100} mx="auto" px={{ base: 0, sm: 56 }}>
       {/* 노션처럼 위 경로 줄과 페이지 아이콘·제목 사이에 여백을 둠 */}
       <Group className="print-hide" justify="space-between" mb={28} wrap="nowrap" mih={28}>
         <Box style={{ minWidth: 0 }}>{breadcrumb}</Box>
