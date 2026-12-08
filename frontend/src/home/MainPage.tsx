@@ -14,9 +14,9 @@ import { WeeklyReportPanel } from "./WeeklyReportPanel";
 import { ProjectGallery } from "./ProjectGallery";
 import { ServerMonitor } from "./ServerTable";
 import { showsMonitoring, useViewedTeam } from "../layout/teamMenus";
-import { TYPE_COLORS, chipColors } from "../workstatus/types";
+import { StatusLabel } from "../workstatus/StatusLabel";
 import { statusesByDay, monthsOf, thisWeekDays, weekDayLabel } from "./thisWeek";
-import { CURRENT_HIGHLIGHT_BACKGROUND } from "../workstatus/highlight";
+import { CURRENT_HIGHLIGHT_BACKGROUND, CURRENT_HIGHLIGHT_BORDER_COLOR, CURRENT_HIGHLIGHT_RING } from "../workstatus/highlight";
 import { DayLabel } from "../workstatus/DayLabel";
 import { useMediaQuery } from "@mantine/hooks";
 
@@ -79,15 +79,13 @@ function WeekStatuses() {
                 style={{
                   borderTop: index > 0 ? "1px solid var(--mantine-color-default-border)" : undefined,
                   background: isToday ? CURRENT_HIGHLIGHT_BACKGROUND : undefined,
+                  boxShadow: isToday ? CURRENT_HIGHLIGHT_RING : undefined,
                 }}>
                 <DayLabel date={day.date} holiday={!!holiday} today={isToday} />
                 <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
                   {holiday && <Text size="xs" c="red" fw={600} lh={1.2}>{holiday}</Text>}
                   {items.map((item) => (
-                    <Text key={item.id} size="xs" px={6} py={2} title={item.label}
-                      style={{ borderRadius: 4, overflowWrap: "anywhere", ...chipColors(TYPE_COLORS[item.type]) }}>
-                      {item.label}
-                    </Text>
+                    <Text key={item.id} size="xs" title={item.label} className="ws-chip"><StatusLabel item={item} /></Text>
                   ))}
                 </Stack>
               </Group>
@@ -102,10 +100,10 @@ function WeekStatuses() {
           const isToday = day.date === today;
           return (
             <Box key={day.date} p="xs" data-today={isToday || undefined} aria-label={weekDayLabel(day)}
-              // 오늘은 근무 상황표 달력처럼 노란 배경으로 강조
+              // 오늘은 근무 상황표 달력처럼 옅은 노란 바탕과 노란 테두리로 강조
               style={{
                 borderRadius: 8,
-                border: "1px solid var(--mantine-color-default-border)",
+                border: `1px solid ${isToday ? CURRENT_HIGHLIGHT_BORDER_COLOR : "var(--mantine-color-default-border)"}`,
                 background: isToday ? CURRENT_HIGHLIGHT_BACKGROUND : undefined,
                 minHeight: 96,
               }}>
@@ -115,10 +113,7 @@ function WeekStatuses() {
               {holiday && <Text size="xs" c="red" mb={4}>{holiday}</Text>}
               <Stack gap={4}>
                 {items.map((item) => (
-                  <Text key={item.id} size="xs" px={6} py={2} title={item.label}
-                    style={{ borderRadius: 4, overflowWrap: "anywhere", ...chipColors(TYPE_COLORS[item.type]) }}>
-                    {item.label}
-                  </Text>
+                  <Text key={item.id} size="xs" title={item.label} className="ws-chip"><StatusLabel item={item} /></Text>
                 ))}
                 {items.length === 0 && !holiday && <Text size="xs" c="dimmed">없음</Text>}
               </Stack>

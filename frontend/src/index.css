@@ -215,6 +215,12 @@ body {
   color: inherit;
 }
 
+/* 상단 탭도 사이드바처럼 지금 탭의 아이콘은 글자색과 같게 */
+.app-tab[data-active] .sidebar-menu-icon,
+.app-tab[data-active] .default-line-icon {
+  color: inherit;
+}
+
 /* 사이드바 메뉴·트리 글자: 시안처럼 본문 글자보다 한 단계 옅은 회색 (선택된 줄은 파란 글자 그대로, 다크 모드는 기본) */
 [data-mantine-color-scheme="light"] .mantine-AppShell-navbar .mantine-NavLink-root:not([data-active], [aria-current="page"]) {
   color: var(--mantine-color-gray-7);
@@ -293,11 +299,17 @@ body {
 }
 
 /* 연차 표의 이월·확정 칸: 직접 입력할 수 있는 칸임을 점선 테두리로 표시 */
+/* 이월·확정 입력 칸: 평소에는 숫자만, 줄에 마우스를 올리면 점선 상자로 입력할 수 있음을 표시 */
 .balance-input input {
-  border: 1px dashed var(--mantine-color-default-border);
+  border: 1px dashed transparent;
   border-radius: 4px;
-  background: var(--mantine-color-body);
+  background: transparent;
   cursor: text;
+}
+
+tr:hover .balance-input input {
+  border-color: var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
 }
 
 .balance-input input:hover {
@@ -1895,17 +1907,35 @@ html.block-marquee-dragging .bn-side-menu {
 .ws-day[data-in-month]:has(.ws-chip[data-editable]:hover)::after {
   opacity: 0;
 }
+/* 근무 상황 한 줄 (근무 상황표·메인 공용): 바탕 없이 종류색 짧은 세로 막대 + 이름 + 옅은 종류 글자 */
 .ws-chip {
   position: relative;
   z-index: 1;
-  transition: filter 0.12s ease, box-shadow 0.12s ease;
+  flex-shrink: 0;
+  padding: 2px 4px;
+  border-radius: 4px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  transition: background-color 0.12s ease;
 }
 .ws-chip[data-editable]:hover {
-  filter: brightness(0.94) saturate(1.2);
-  box-shadow: 0 0 0 1px currentColor;
+  background: var(--mantine-color-default-hover);
 }
-[data-mantine-color-scheme="dark"] .ws-chip[data-editable]:hover {
-  filter: brightness(1.25);
+.ws-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+/* 막대는 첫 줄 글자 높이에 맞춤 (긴 라벨이 두 줄이 되어도 첫 줄 옆) */
+.ws-label-bar {
+  flex: none;
+  width: 3px;
+  height: 11px;
+  border-radius: 2px;
+  transform: translateY(1px);
+}
+.ws-label-detail {
+  color: var(--mantine-color-dimmed);
 }
 
 /* 외부 연락처 표 정렬 머리글: 글자 옆 위·아래 꺾쇠, 정렬 방향 쪽만 기본 색으로 진하게 */
@@ -2913,3 +2943,24 @@ html[data-pointer-block-drag] .bn-side-menu {
 [data-mantine-color-scheme="dark"] .tone-badge[data-tone="yellow"] { --tone-bg: rgba(250, 176, 5, 0.13); --tone-border: rgba(252, 196, 25, 0.4); --tone-text: var(--mantine-color-yellow-2); }
 [data-mantine-color-scheme="dark"] .tone-badge[data-tone="lime"] { --tone-bg: rgba(130, 201, 30, 0.13); --tone-border: rgba(148, 216, 45, 0.4); --tone-text: var(--mantine-color-lime-2); }
 [data-mantine-color-scheme="dark"] .tone-badge[data-tone="gray"] { --tone-bg: rgba(255, 255, 255, 0.05); --tone-border: rgba(255, 255, 255, 0.14); --tone-text: var(--mantine-color-dark-1); }
+
+/* 연차 표 이번 주 열 노란 1px 사각형 (AnnualLeaveTable weekFrame): 칸 위 별도 층이라 줄 사이 회색 선보다 위에 그려짐 */
+/* 칸 경계선 자리(-1px)에 겹쳐 그려 회색 선을 덮음 */
+[data-week-frame]::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: -1px;
+  right: -1px;
+  border-left: 1px solid var(--week-frame-line);
+  border-right: 1px solid var(--week-frame-line);
+  pointer-events: none;
+  z-index: 1;
+}
+[data-week-frame~="top"]::after {
+  border-top: 1px solid var(--week-frame-line);
+}
+[data-week-frame~="bottom"]::after {
+  border-bottom: 1px solid var(--week-frame-line);
+}

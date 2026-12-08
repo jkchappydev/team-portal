@@ -82,8 +82,8 @@ describe("MainPage", () => {
     renderPage();
     const days = thisWeekDays();
     const tuesday = await screen.findByLabelText(`${days[1].month}/${days[1].day} (화)`);
-    expect(await within(tuesday).findByText("홍길동 연차")).toBeTruthy();
-    expect(within(tuesday).getByText("김철수 출장(부산)")).toBeTruthy();
+    expect(await within(tuesday).findByTitle("홍길동 연차")).toBeTruthy();
+    expect(within(tuesday).getByTitle("김철수 출장(부산)")).toBeTruthy();
     expect(within(screen.getByLabelText(`${days[0].month}/${days[0].day} (월)`)).getByText("없음")).toBeTruthy();
   });
 
@@ -285,7 +285,7 @@ describe("MainPage", () => {
       renderPage();
       const days = thisWeekDays();
       const tuesday = await screen.findByLabelText(`${days[1].month}/${days[1].day} (화)`);
-      expect(await within(tuesday).findByText("홍길동 연차")).toBeTruthy();
+      expect(await within(tuesday).findByTitle("홍길동 연차")).toBeTruthy();
       // 근무 상황표 목록처럼 날짜 숫자와 요일을 따로 보이고, 빈 날은 비워 둠
       const monday = screen.getByLabelText(`${days[0].month}/${days[0].day} (월)`);
       expect(within(monday).getByText(String(days[0].day))).toBeTruthy();

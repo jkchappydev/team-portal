@@ -41,8 +41,9 @@ export function randomColor(current: string, random: () => number = Math.random)
 
 type SettingsTab = "info" | "profile" | "notifications";
 
-// 탭 내용 높이: 내 정보 칸이 스크롤 없이 다 보이는 높이 (화면이 낮으면 줄이고 스크롤바 없이 스크롤)
-const PANEL_HEIGHT = "min(450px, 62vh)";
+// 탭 내용 높이: 내 정보 칸이 스크롤 없이 다 보이는 높이
+// 화면이 낮으면 창 전체(머리·탭·저장 줄 약 240px 포함)가 화면 안(90dvh)에 들어가게 줄이고 탭 안에서 스크롤바 없이 스크롤
+const PANEL_HEIGHT = "min(490px, calc(90dvh - 240px))";
 
 // 저장 전에 고른 프로필 이미지: 새 파일(미리보기 주소 포함) 또는 지우기
 type ImageDraft = { kind: "upload"; file: File; previewUrl: string } | { kind: "remove" };
@@ -228,9 +229,8 @@ function SettingsContent({ user, onSaved }: { user: MemberDto; onSaved: () => vo
         </Tabs.Panel>
       </Tabs>
 
-      {/* 세 탭 공통 저장 버튼과 오류 문구 (탭 내용 아래 구분선 밑, 어느 탭에서든 같은 자리) */}
-      <Group justify="flex-end" gap="sm" wrap="nowrap" pt="sm"
-        style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
+      {/* 세 탭 공통 저장 버튼과 오류 문구 (탭 내용 아래, 어느 탭에서든 같은 자리) */}
+      <Group justify="flex-end" gap="sm" wrap="nowrap" pt="sm">
         {error && <Text size="xs" c="red" ta="right">{error}</Text>}
         <Button loading={save.isPending} disabled={!canSave} onClick={() => save.mutate()}>
           저장

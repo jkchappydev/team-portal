@@ -63,7 +63,7 @@ describe("근무 상황표 좁은 화면", () => {
 
   it("달력 대신 날짜별 목록으로 주말을 포함한 그 달의 모든 날이 보인다", async () => {
     renderPage();
-    expect(await screen.findByText("가상 팀원 연차")).toBeTruthy();
+    expect(await screen.findByTitle("가상 팀원 연차")).toBeTruthy();
     expect(screen.getByLabelText("날짜별 근무 상황")).toBeTruthy();
     // 11월 30일 전부 (토요일 21일 포함)
     expect(document.querySelectorAll("[data-testid^='ws-day-']")).toHaveLength(30);
@@ -73,9 +73,9 @@ describe("근무 상황표 좁은 화면", () => {
 
   it("날짜 줄을 누르면 그 날로 등록, 내 칩은 수정, 다른 팀원 칩은 아무것도 열지 않는다", async () => {
     renderPage();
-    fireEvent.click(await screen.findByText("다른 팀원 외근"));
+    fireEvent.click(await screen.findByTitle("다른 팀원 외근"));
     expect(screen.queryByText(/^(등록|수정) /)).toBeNull();
-    fireEvent.click(screen.getByText("가상 팀원 연차"));
+    fireEvent.click(screen.getByTitle("가상 팀원 연차"));
     expect(screen.getByText("수정 7")).toBeTruthy();
     fireEvent.click(screen.getByTestId("ws-day-2026-11-24"));
     expect(screen.getByText("등록 2026-11-24")).toBeTruthy();

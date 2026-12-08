@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActionIcon, Alert, Anchor, Badge, Box, Group, Text, Title } from "@mantine/core";
+import { ActionIcon, Alert, Anchor, Box, Group, Text, Title } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useSearchParams } from "react-router-dom";
@@ -13,69 +13,46 @@ import type { CalendarDay } from "./calendar";
 import { DayLabel } from "./DayLabel";
 import { calculateWeekMinHeight } from "./calendarLayout";
 import { groupHolidaysByDate } from "./holidayCalendar";
-import { TYPE_COLORS, TYPE_LABELS, TYPE_ORDER, chipColors } from "./types";
+import { TYPE_COLORS, TYPE_LABELS, TYPE_ORDER, chipBarColor } from "./types";
+import { StatusLabel } from "./StatusLabel";
 import { AnnualLeaveTable } from "./AnnualLeaveTable";
 import { ChevronLineIcon } from "../documents/DefaultIcons";
 import { WorkStatusForm } from "./WorkStatusForm";
-import { CURRENT_HIGHLIGHT_BACKGROUND } from "./highlight";
+import { CURRENT_HIGHLIGHT_BACKGROUND, CURRENT_HIGHLIGHT_RING } from "./highlight";
 import { MonthPicker } from "./MonthPicker";
 
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
 // 월~금 넓게, 일·토 좁게
 const GRID_COLUMNS = "0.5fr repeat(5, 1fr) 0.5fr";
-const CALENDAR_OUTER_BORDER = "light-dark(var(--mantine-color-gray-5), var(--mantine-color-dark-3))";
-const CALENDAR_CELL_BORDER = "light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-4))";
-const OUTSIDE_MONTH_BACKGROUND = "light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-8))";
+// 칸 경계선은 다른 화면과 같은 옅은 기본 테두리 (진한 선이면 칸이 칩보다 먼저 보임)
+const CALENDAR_OUTER_BORDER = "var(--mantine-color-default-border)";
+const CALENDAR_CELL_BORDER = "var(--mantine-color-default-border)";
 // 다크 모드에서 주말·요일 머리가 평일보다 밝아 보이지 않도록 아주 옅게만 구분
 const WEEKEND_BACKGROUND = "light-dark(var(--mantine-color-gray-0), rgba(255, 255, 255, 0.03))";
+// 이번 달 밖 칸: 주말 칸과 같은 옅은 바탕에 날짜 숫자만 흐리게 (진한 회색이면 이번 달 칸보다 먼저 눈에 띔)
+const OUTSIDE_MONTH_BACKGROUND = WEEKEND_BACKGROUND;
 const HEADER_BACKGROUND = "light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6))";
 const DAY_NUMBER_COLOR = "light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1))";
-
-// 종류 표시색 (범례 네모·칩 막대). 회색은 다크 모드에서 배경에 묻히므로 밝은 회색 사용
-function accentColor(color: string): string {
-  return color === "gray"
-    ? "light-dark(var(--mantine-color-gray-6), var(--mantine-color-gray-4))"
-    : `var(--mantine-color-${color}-filled)`;
-}
 
 // 근무 상황 칩 (달력 칸·좁은 화면 날짜 목록 공용), 고칠 수 있는 칩만 눌러 수정
 function StatusChip({ item, editable, onEdit, mb = 1 }: { item: WorkStatusDto; editable: boolean; onEdit: () => void; mb?: number }) {
   return (
-    <Badge
-      color={TYPE_COLORS[item.type]}
-      variant="light"
-      radius="sm"
-      fullWidth
+    <Box
       mb={mb}
-      tt="none"
-      fw={400}
       fz="xs"
       title={item.label}
-      // 고칠 수 있는 칩만 마우스를 올리면 강조 (index.css .ws-chip)
+      // 바탕 없는 한 줄, 고칠 수 있는 칩만 마우스를 올리면 옅은 바탕 (index.css .ws-chip)
       className="ws-chip"
       data-editable={editable || undefined}
-      // 긴 라벨(예: 외근 장소·시간)이 잘리지 않도록 Badge 기본 한 줄·고정 높이 해제
-      styles={{
-        root: {
-          cursor: editable ? "pointer" : "default",
-          display: "block",
-          textAlign: "left",
-          height: "auto",
-          lineHeight: 1.25,
-          paddingBlock: 2,
-          flexShrink: 0,
-          ...chipColors(TYPE_COLORS[item.type]),
-        },
-        label: { whiteSpace: "normal", overflow: "visible", overflowWrap: "anywhere" },
-      }}
+      style={{ cursor: editable ? "pointer" : "default" }}
       onClick={(e) => {
         // 다른 팀원 칩은 눌러도 수정 창을 열지 않음 (빈 칸 클릭 등록으로도 넘기지 않음)
         e.stopPropagation();
         if (editable) onEdit();
       }}
     >
-      {item.label}
-    </Badge>
+      <StatusLabel item={item} />
+    </Box>
   );
 }
 
@@ -105,6 +82,7 @@ function DayList({ days, byDate, holidaysByDate, today, canEdit, onCreate, onEdi
               display: "flex", alignItems: "center", gap: 12, padding: "8px 12px", minHeight: 44, cursor: "pointer",
               borderTop: index > 0 ? `1px solid ${CALENDAR_CELL_BORDER}` : undefined,
               background: isToday ? CURRENT_HIGHLIGHT_BACKGROUND : day.weekend ? WEEKEND_BACKGROUND : undefined,
+              boxShadow: isToday ? CURRENT_HIGHLIGHT_RING : undefined,
             }}>
             <DayLabel date={day.date} holiday={holidays.length > 0} today={isToday} />
             {/* 항목 사이만 4px 간격 (아래 여백이 남으면 묶음이 위로 쏠려 보임) */}
@@ -228,11 +206,8 @@ export function WorkStatusPage() {
         <Group gap={10} justify={mobile ? "center" : "flex-end"} aria-label="근무 상황 종류 범례">
           {TYPE_ORDER.map((type) => (
             <Group key={type} gap={4} wrap="nowrap">
-              <Box
-                w={10}
-                h={10}
-                style={{ borderRadius: 2, background: accentColor(TYPE_COLORS[type]) }}
-              />
+              {/* 근무 상황 줄 앞 막대와 같은 모양·색 */}
+              <Box w={3} h={11} style={{ borderRadius: 2, background: chipBarColor(TYPE_COLORS[type]) }} />
               <Text fz="xs" c="dimmed">{TYPE_LABELS[type]}</Text>
             </Group>
           ))}
@@ -295,6 +270,7 @@ export function WorkStatusPage() {
                         : day.weekend
                           ? WEEKEND_BACKGROUND
                           : undefined,
+                    boxShadow: day.inMonth && isToday ? CURRENT_HIGHLIGHT_RING : undefined,
                     cursor: day.inMonth ? "pointer" : "default",
                     minWidth: 0,
                     height: "100%",
