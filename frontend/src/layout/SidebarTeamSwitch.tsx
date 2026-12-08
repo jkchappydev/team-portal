@@ -36,7 +36,7 @@ export function SidebarTeamSwitch() {
     <>
       <SidebarMenuLink label="팀 페이지 이동" icon={<SwitchIcon />} onClick={open} pressed={opened} />
       <Modal opened={opened} onClose={() => setOpened(false)} title="팀 페이지 이동" size="xs" centered>
-        <Stack gap={6}>
+        <Stack gap={2} className="selection-well">
           {teams.map((team) => {
             const current = team === shownCurrent;
             return (
@@ -47,7 +47,7 @@ export function SidebarTeamSwitch() {
                 {current && (
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
                     strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="현재 팀"
-                    style={{ color: "var(--mantine-primary-color-filled)", flexShrink: 0 }}>
+                    style={{ flexShrink: 0 }}>
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
                 )}

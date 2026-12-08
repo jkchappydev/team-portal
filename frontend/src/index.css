@@ -1223,7 +1223,28 @@ html.table-handle-dragging-cursor * {
   margin-inline-end: 6px;
 }
 
-/* 사이드바 NavLink: 둥근 32px 줄, 지금 선택된 줄은 색 대신 한 단계 떠 있는 면(얇은 테두리 + 옅은 그림자)과 진한 글자 */
+/* 선택 표시 공통 모양 (사이드바·탭·보기 전환·서버 선택 등): 색 대신 한 단계 떠 있는 면 + 얇은 테두리 + 진한 글자
+   가라앉은 바탕(--sunken-bg) 위에 놓여야 떠 보임 */
+:root {
+  --sunken-bg: var(--mantine-color-gray-0);
+  --selected-bg: var(--mantine-color-white);
+  --selected-bg-image: none;
+  --selected-border: rgba(15, 15, 15, 0.08);
+  --selected-shadow: 0 1px 2px rgba(15, 15, 15, 0.06);
+  --selected-color: var(--mantine-color-gray-9);
+}
+
+[data-mantine-color-scheme="dark"] {
+  --sunken-bg: #161617;
+  --selected-bg: #262627;
+  /* 같은 회색 안에서 위가 조금 밝은 면 (색상이 바뀌는 그라데이션은 아님) */
+  --selected-bg-image: linear-gradient(180deg, #2c2c2d 0%, #232324 100%);
+  --selected-border: rgba(255, 255, 255, 0.08);
+  --selected-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --selected-color: var(--mantine-color-white);
+}
+
+/* 사이드바 NavLink: 둥근 32px 줄, 지금 선택된 줄은 공통 선택 모양 */
 .mantine-NavLink-root {
   border-radius: 8px;
   border: 1px solid transparent;
@@ -1235,21 +1256,12 @@ html.table-handle-dragging-cursor * {
 }
 
 .mantine-NavLink-root:is([data-active], [aria-current="page"]) {
-  --nl-bg: var(--mantine-color-white);
-  --nl-hover: var(--mantine-color-white);
-  --nl-color: var(--mantine-color-gray-9);
-  border-color: rgba(15, 15, 15, 0.08);
-  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.06);
-}
-
-[data-mantine-color-scheme="dark"] .mantine-NavLink-root:is([data-active], [aria-current="page"]) {
-  --nl-bg: #262627;
-  --nl-hover: #262627;
-  --nl-color: var(--mantine-color-white);
-  /* 같은 회색 안에서 위가 조금 밝은 면 (색상이 바뀌는 그라데이션은 아님) */
-  background-image: linear-gradient(180deg, #2c2c2d 0%, #232324 100%);
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --nl-bg: var(--selected-bg);
+  --nl-hover: var(--selected-bg);
+  --nl-color: var(--selected-color);
+  background-image: var(--selected-bg-image);
+  border-color: var(--selected-border);
+  box-shadow: var(--selected-shadow);
 }
 
 .mantine-NavLink-root:is([data-active], [aria-current="page"]) .mantine-NavLink-label {
@@ -1257,12 +1269,87 @@ html.table-handle-dragging-cursor * {
 }
 
 /* 사이드바 바탕: 본문보다 한 단계 가라앉은 면이라 선택된 줄이 떠 보임 */
-[data-mantine-color-scheme="light"] .mantine-AppShell-navbar {
-  background: var(--mantine-color-gray-0);
+.mantine-AppShell-navbar {
+  background: var(--sunken-bg);
 }
 
-[data-mantine-color-scheme="dark"] .mantine-AppShell-navbar {
-  background: #161617;
+/* 탭(설정 창·파일 미리보기 시트·아이콘 고르기): 파란 밑줄 대신 가라앉은 막대 안에서 고른 탭만 떠 있는 면 */
+.mantine-Tabs-list {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--sunken-bg);
+  border: 1px solid var(--mantine-color-default-border);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.mantine-Tabs-list::before {
+  display: none;
+}
+
+.mantine-Tabs-root .mantine-Tabs-tab {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.mantine-Tabs-root .mantine-Tabs-tab:hover:not([data-active]) {
+  background: var(--mantine-color-default-hover);
+  color: var(--mantine-color-text);
+}
+
+.mantine-Tabs-root .mantine-Tabs-tab[data-active] {
+  background-color: var(--selected-bg);
+  background-image: var(--selected-bg-image);
+  border-color: var(--selected-border);
+  box-shadow: var(--selected-shadow);
+  color: var(--selected-color);
+  font-weight: 500;
+}
+/* 보기 전환(카드·한 줄, 기간, 종류 필터, 화면 테마): 설정 창 탭과 같은 모양
+   가라앉은 막대 안 칸 사이 구분선 없이, 고른 칸만 떠 있는 면 (크기 지정과 상관없이 탭과 같은 28px 높이·글자) */
+.mantine-SegmentedControl-root {
+  --sc-radius: 7px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--sunken-bg);
+  border: 1px solid var(--mantine-color-default-border);
+}
+
+.mantine-SegmentedControl-root .mantine-SegmentedControl-control::before {
+  display: none;
+}
+
+.mantine-SegmentedControl-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 12px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  transition: color 120ms ease;
+}
+
+.mantine-SegmentedControl-label:hover:not([data-active]) {
+  color: var(--mantine-color-text);
+}
+
+.mantine-SegmentedControl-indicator {
+  background-color: var(--selected-bg);
+  background-image: var(--selected-bg-image);
+  border: 1px solid var(--selected-border);
+  box-shadow: var(--selected-shadow);
+}
+
+.mantine-SegmentedControl-label[data-active] {
+  color: var(--selected-color);
+  font-weight: 500;
 }
 
 /* 사이드바 묶음 머리글(개인·공통·팀 스페이스·관리): 작고 옅은 글자, 위 묶음과는 가는 구분선 */
@@ -1797,7 +1884,7 @@ html.block-marquee-dragging .bn-side-menu {
   background: rgba(77, 171, 247, 0.08);
 }
 [data-mantine-color-scheme="dark"] .ws-day[data-in-month]:hover {
-  box-shadow: inset 0 0 0 2px var(--mantine-color-blue-7);
+  box-shadow: inset 0 0 0 2px var(--mantine-color-blue-4);
 }
 /* 칩 위에 있을 때는 칸 강조를 끄고 칩만 강조 */
 .ws-day[data-in-month]:has(.ws-chip[data-editable]:hover) {
@@ -1824,7 +1911,7 @@ html.block-marquee-dragging .bn-side-menu {
 .sort-header .sort-icon { color: var(--mantine-color-dimmed); flex: none; }
 .sort-header .sort-icon path { opacity: 0.45; transition: opacity 120ms; }
 .sort-header:hover .sort-icon path { opacity: 0.8; }
-.sort-header[data-active] .sort-icon { color: var(--mantine-primary-color-filled); }
+.sort-header[data-active] .sort-icon { color: var(--mantine-color-text); }
 .sort-header[data-active] .sort-icon path { opacity: 0.25; }
 .sort-header[data-active] .sort-icon path[data-on] { opacity: 1; }
 
@@ -2245,21 +2332,22 @@ body.bn-column-resizing {
 .server-dot.is-online { background: var(--mantine-color-green-6); }
 .server-dot.is-offline { background: var(--mantine-color-red-6); }
 
-/* 서버 고르기: 같은 폭 칸을 나란히 (칸 폭이 140px보다 좁아지면 다음 줄로), 고른 칸은 파란 테두리와 옅은 배경 */
-.server-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+/* 서버 고르기: 보기 전환·탭과 같은 가라앉은 막대 안에 같은 폭(150px) 칸을 나란히, 막대는 칸 길이만큼만 (넘치면 다음 줄로), 고른 칸만 떠 있는 면 */
+.server-picker { display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%; padding: 3px; border-radius: 10px; background: var(--sunken-bg); border: 1px solid var(--mantine-color-default-border); }
+.server-picker > .server-pick { flex: 0 0 150px; }
 .server-pick {
   display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px;
-  border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-md);
-  background: var(--mantine-color-body); transition: border-color 120ms, background 120ms;
+  border: 1px solid transparent; border-radius: 7px;
+  background: transparent; transition: border-color 120ms, background-color 120ms;
 }
 .server-pick:hover { background: var(--mantine-color-default-hover); }
-.server-pick[data-active] { border-color: var(--mantine-primary-color-filled); background: var(--mantine-primary-color-light); }
+.server-pick[data-active] { border-color: var(--selected-border); background-color: var(--selected-bg); background-image: var(--selected-bg-image); box-shadow: var(--selected-shadow); color: var(--selected-color); }
 .server-pick:focus-visible { outline: 2px solid var(--mantine-primary-color-filled); outline-offset: 2px; }
 .server-pick .server-dot { flex-shrink: 0; }
 .server-pick-text { display: flex; flex-direction: column; min-width: 0; }
 .server-pick-title { font-size: 13px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .server-pick-address { font-size: 11px; line-height: 1.3; color: var(--mantine-color-dimmed); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.server-pick[data-active] .server-pick-title { color: var(--mantine-primary-color-filled); }
+.server-pick[data-active] .server-pick-title { color: var(--selected-color); }
 
 /* 메인 모니터링 칸 서버 표 (home/ServerTable): 서버 이름 | CPU | MEMORY | DISK 막대, 줄을 누르면 상세 화면 */
 .server-table-row {
@@ -2414,7 +2502,7 @@ html[data-pointer-block-drag] .bn-side-menu {
   display: flex; align-items: center; gap: 2px;
   height: 37px; /* 아래 테두리 1px을 빼고 36px이라 28px 탭이 정수 픽셀에 놓임 (반 픽셀이면 아이콘이 흐려짐) */ padding: 0 8px;
   margin: calc(-1 * var(--app-shell-padding)) calc(-1 * var(--app-shell-padding)) var(--app-shell-padding);
-  background: var(--mantine-color-body);
+  background: var(--sunken-bg);
   border-bottom: 1px solid var(--mantine-color-default-border);
 }
 .app-tab-list {
@@ -2426,11 +2514,11 @@ html[data-pointer-block-drag] .bn-side-menu {
 .app-tab {
   position: relative; flex: 0 1 auto; width: 200px; min-width: 96px;
   display: flex; align-items: center; gap: 6px;
-  height: 28px; padding: 0 4px 0 10px; border-radius: 6px;
+  height: 28px; padding: 0 4px 0 10px; border: 1px solid transparent; border-radius: 7px;
   font-size: 13px; color: var(--mantine-color-dimmed); cursor: pointer; user-select: none;
 }
 .app-tab:hover { background: var(--mantine-color-default-hover); }
-.app-tab[data-active] { background: var(--mantine-color-default-hover); color: var(--mantine-color-text); font-weight: 600; }
+.app-tab[data-active] { background-color: var(--selected-bg); background-image: var(--selected-bg-image); border-color: var(--selected-border); box-shadow: var(--selected-shadow); color: var(--selected-color); font-weight: 500; }
 .app-tab:focus-visible { outline: 2px solid var(--mantine-primary-color-filled); outline-offset: -2px; }
 .app-tab[data-dragging] { opacity: 0.5; }
 /* 놓일 자리 세로선 */
@@ -2483,7 +2571,7 @@ html[data-pointer-block-drag] .bn-side-menu {
   text-align: left; cursor: pointer; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
 .page-outline-panel button:hover { background: var(--mantine-color-default-hover); color: var(--mantine-color-text); }
-.page-outline-panel button[data-active] { color: var(--mantine-primary-color-filled); }
+.page-outline-panel button[data-active] { color: var(--mantine-color-text); font-weight: 500; }
 /* 본문 옆 여백이 좁은 화면에서는 본문을 가리지 않게 숨김 */
 @media (max-width: 1100px) { .page-outline { display: none; } }
 
@@ -2595,7 +2683,7 @@ html[data-pointer-block-drag] .bn-side-menu {
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  border: 1px solid var(--mantine-color-default-border);
+  border: 1px solid transparent;
   border-radius: 8px;
   transition: background-color 0.12s ease-out, border-color 0.12s ease-out;
 }
@@ -2603,8 +2691,10 @@ html[data-pointer-block-drag] .bn-side-menu {
   background: var(--mantine-color-default-hover);
 }
 .team-switch-option[data-current] {
-  border-color: var(--mantine-primary-color-light-color);
-  background: var(--mantine-primary-color-light);
+  border-color: var(--selected-border);
+  background-color: var(--selected-bg);
+  background-image: var(--selected-bg-image);
+  box-shadow: var(--selected-shadow);
 }
 
 /* 사이드바 메뉴가 연 창이 떠 있는 동안 (layout/SidebarMenuLink pressed): 지금 화면 표시(파란색)와 다른 연한 회색 */
@@ -2752,4 +2842,43 @@ html[data-pointer-block-drag] .bn-side-menu {
 .mantine-Checkbox-root[data-disabled] .mantine-Checkbox-label,
 .mantine-Radio-root[data-disabled] .mantine-Radio-label {
   cursor: not-allowed;
+}
+
+/* 고르는 목록을 감싸는 가라앉은 칸 (창 안에서도 고른 줄이 떠 보이게) */
+.selection-well {
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--sunken-bg);
+  border: 1px solid var(--mantine-color-default-border);
+}
+
+/* 다크 모드: 강조 파랑이 밝은 단계라 그 위의 글자·체크 표시는 흰색 대신 짙은 색 (흰 글자는 대비가 낮아 흐림) */
+[data-mantine-color-scheme="dark"] .mantine-Button-root:is([data-variant="filled"], :not([data-variant])):not(:disabled, [data-disabled]) {
+  color: var(--mantine-color-dark-8);
+}
+[data-mantine-color-scheme="dark"] .mantine-Checkbox-icon,
+[data-mantine-color-scheme="dark"] .mantine-Radio-icon {
+  color: var(--mantine-color-dark-8);
+}
+
+/* 주요 버튼(색을 따로 정하지 않은 채운 버튼): 파랑 대신 사이드바와 같은 회색 계열
+   라이트는 짙은 회색 바탕에 흰 글자, 다크는 밝은 회색 바탕에 짙은 글자 (빨강 등 색을 지정한 버튼은 그대로) */
+.mantine-Button-root:is([data-variant="filled"], :not([data-variant])):not([style*="--button-bg"]):not(:disabled, [data-disabled]) {
+  --button-bg: var(--mantine-color-gray-9);
+  --button-hover: var(--mantine-color-gray-8);
+  color: var(--mantine-color-white);
+}
+[data-mantine-color-scheme="dark"] .mantine-Button-root:is([data-variant="filled"], :not([data-variant])):not([style*="--button-bg"]):not(:disabled, [data-disabled]) {
+  --button-bg: var(--mantine-color-gray-1);
+  --button-hover: var(--mantine-color-white);
+  color: var(--mantine-color-dark-8);
+}
+
+/* 체크박스·라디오 선택 색: 파랑 대신 주요 버튼과 같은 회색 계열 (theme.ts에서 이 변수를 기본 색으로 넘김)
+   라이트는 짙은 회색에 흰 체크, 다크는 밝은 회색에 짙은 체크 */
+:root {
+  --control-checked: var(--mantine-color-gray-9);
+}
+[data-mantine-color-scheme="dark"] {
+  --control-checked: var(--mantine-color-gray-1);
 }
