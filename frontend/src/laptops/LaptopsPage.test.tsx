@@ -51,7 +51,7 @@ describe("LaptopsPage", () => {
     const row = (await screen.findByText("회의1")).closest("tr")!;
     fireEvent.click(within(row).getByRole("button", { name: "반납하기" }));
     // 확인 창을 거쳐야 반납
-    const confirm = await screen.findByRole("dialog", { name: "지금 반납할까요?" });
+    const confirm = await screen.findByRole("dialog", { name: "지금 반납하시겠습니까?" });
     expect(toggleReturned).not.toHaveBeenCalled();
     fireEvent.click(within(confirm).getByRole("button", { name: "반납하기" }));
     await waitFor(() => expect(toggleReturned).toHaveBeenCalledWith(1));

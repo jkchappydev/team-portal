@@ -183,7 +183,7 @@ export function LaptopsPage() {
 
       <LoanDialog dialog={dialog} laptops={laptops} onClose={() => setDialog(null)} onSaved={() => { refresh(); setDialog(null); showToast("저장되었습니다."); }} />
       <LaptopListDialog opened={listOpen} laptops={laptops} onClose={() => setListOpen(false)} />
-      <Modal opened={returning !== null} onClose={() => setReturning(null)} title="지금 반납할까요?" centered>
+      <Modal opened={returning !== null} onClose={() => setReturning(null)} title="지금 반납하시겠습니까?" centered>
         {returned.error && <Alert color="red" mb="sm">{returned.error instanceof ApiError ? returned.error.message : "반납 처리하지 못했습니다."}</Alert>}
         <Text size="sm" mb="md">{returningShown ? `${returningShown.laptopName} · ${formatPeriod(returningShown.startsAt, returningShown.endsAt)}` : ""} 오늘 날짜로 반납 처리합니다.</Text>
         <Group justify="flex-end">
@@ -191,7 +191,7 @@ export function LaptopsPage() {
           <Button color="red" loading={returned.isPending} onClick={() => returning && returned.mutate(returning.id)}>반납하기</Button>
         </Group>
       </Modal>
-      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title="예약을 삭제할까요?" centered>
+      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title="예약을 삭제하시겠습니까?" centered>
         {remove.error && <Alert color="red" mb="sm">{remove.error instanceof ApiError ? remove.error.message : "삭제하지 못했습니다."}</Alert>}
         <Text size="sm" mb="md">{deletingShown ? `${deletingShown.laptopName} · ${formatPeriod(deletingShown.startsAt, deletingShown.endsAt)}` : ""} 삭제하면 되돌릴 수 없습니다.</Text>
         <Group justify="flex-end">

@@ -1939,12 +1939,12 @@ html.block-marquee-dragging .bn-side-menu {
 /* 바깥 파일을 끌어 화면 위에 올렸을 때 놓을 수 있음을 표시 */
 .forms-layout[data-file-over] { outline: 2px dashed var(--mantine-primary-color-filled); outline-offset: 4px; }
 .forms-preview { min-width: 0; }
-/* 공유 보관함 줄: 사이드바 줄과 같은 옅은 회색 강조 (고른 줄은 계속 강조) */
-.form-row { position: relative; display: flex; align-items: center; gap: 4px; border-radius: var(--mantine-radius-sm); padding-right: 4px; }
-.form-row:hover { background: rgba(55, 53, 47, 0.06); }
-.form-row[data-selected] { background: rgba(55, 53, 47, 0.08); }
-[data-mantine-color-scheme="dark"] .form-row:hover { background: rgba(255, 255, 255, 0.06); }
-[data-mantine-color-scheme="dark"] .form-row[data-selected] { background: rgba(255, 255, 255, 0.08); }
+/* 공유 보관함 줄: 사이드바 줄과 같은 둥근 줄 (마우스 올림·고른 줄 표시는 아래) */
+.form-row { position: relative; display: flex; align-items: center; gap: 4px; border: 1px solid transparent; border-radius: 8px; padding-right: 4px; transition: background-color 120ms ease, border-color 120ms ease; }
+/* 사이드바처럼 목록 바탕은 가라앉은 면, 마우스를 올리면 옅은 회색, 고른 파일만 떠 있는 면 */
+.form-row:hover { background-color: var(--mantine-color-default-hover); }
+.form-row[data-selected] { background-color: var(--selected-bg); background-image: var(--selected-bg-image); border-color: var(--selected-border); box-shadow: var(--selected-shadow); }
+.forms-list.forms-list { background: var(--sunken-bg); }
 /* 줄 위아래 여백 10px, 줄 사이 2px로 목록이 빽빽해 보이지 않게 */
 .form-row-select { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 10px 6px 10px 10px; }
 .form-row + .form-row { margin-top: 2px; }
@@ -2882,3 +2882,34 @@ html[data-pointer-block-drag] .bn-side-menu {
 [data-mantine-color-scheme="dark"] {
   --control-checked: var(--mantine-color-gray-1);
 }
+
+/* 사람 옆 배지(직책·권한·상태): 옅은 바탕, 같은 계열 테두리, 진한 글자 (색은 members/RankBadge.tsx에서 정함)
+   다크 모드는 어두운 바탕에 묻히지 않게 반투명 바탕과 밝은 글자 */
+.tone-badge.tone-badge {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--tone-border);
+  background: var(--tone-bg);
+  color: var(--tone-text);
+  font-size: 11px;
+  /* 맑은 고딕은 500 굵기가 없어 보통 굵기에 얇은 윤곽선을 더해 보통과 굵게 사이로 */
+  font-weight: 400;
+  -webkit-text-stroke: 0.3px currentColor;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tone-badge[data-tone="pink"] { --tone-bg: var(--mantine-color-pink-0); --tone-border: var(--mantine-color-pink-3); --tone-text: var(--mantine-color-pink-9); }
+.tone-badge[data-tone="violet"] { --tone-bg: var(--mantine-color-violet-0); --tone-border: var(--mantine-color-violet-3); --tone-text: var(--mantine-color-violet-9); }
+.tone-badge[data-tone="blue"] { --tone-bg: var(--mantine-color-blue-0); --tone-border: var(--mantine-color-blue-3); --tone-text: var(--mantine-color-blue-9); }
+.tone-badge[data-tone="teal"] { --tone-bg: var(--mantine-color-teal-0); --tone-border: var(--mantine-color-teal-3); --tone-text: var(--mantine-color-teal-9); }
+.tone-badge[data-tone="yellow"] { --tone-bg: var(--mantine-color-yellow-0); --tone-border: var(--mantine-color-yellow-4); --tone-text: #7a4b00; }
+.tone-badge[data-tone="lime"] { --tone-bg: var(--mantine-color-lime-0); --tone-border: var(--mantine-color-lime-4); --tone-text: #3d5a00; }
+.tone-badge[data-tone="gray"] { --tone-bg: var(--mantine-color-gray-0); --tone-border: var(--mantine-color-gray-3); --tone-text: var(--mantine-color-gray-7); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="pink"] { --tone-bg: rgba(230, 73, 128, 0.15); --tone-border: rgba(240, 101, 149, 0.45); --tone-text: var(--mantine-color-pink-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="violet"] { --tone-bg: rgba(132, 94, 247, 0.16); --tone-border: rgba(151, 117, 250, 0.45); --tone-text: var(--mantine-color-violet-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="blue"] { --tone-bg: rgba(51, 154, 240, 0.16); --tone-border: rgba(77, 171, 247, 0.45); --tone-text: var(--mantine-color-blue-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="teal"] { --tone-bg: rgba(18, 184, 134, 0.14); --tone-border: rgba(32, 201, 151, 0.42); --tone-text: var(--mantine-color-teal-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="yellow"] { --tone-bg: rgba(250, 176, 5, 0.13); --tone-border: rgba(252, 196, 25, 0.4); --tone-text: var(--mantine-color-yellow-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="lime"] { --tone-bg: rgba(130, 201, 30, 0.13); --tone-border: rgba(148, 216, 45, 0.4); --tone-text: var(--mantine-color-lime-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="gray"] { --tone-bg: rgba(255, 255, 255, 0.05); --tone-border: rgba(255, 255, 255, 0.14); --tone-text: var(--mantine-color-dark-1); }

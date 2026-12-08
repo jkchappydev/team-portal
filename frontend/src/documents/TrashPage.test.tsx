@@ -199,7 +199,7 @@ describe("TrashPage", () => {
     renderPage();
     fireEvent.click(await screen.findByLabelText("품의서.xlsx 영구 삭제"));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/"품의서.xlsx" 파일을 영구 삭제할까요?/)).toBeTruthy();
+    expect(within(dialog).getByText(/"품의서.xlsx" 파일을 영구 삭제하시겠습니까?/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "영구 삭제" }));
     await waitFor(() => expect(purgeTrashItem).toHaveBeenCalledWith("form", 7));
   });
@@ -272,7 +272,7 @@ describe("TrashPage", () => {
     fireEvent.click(screen.getByLabelText("고객 포털 선택"));
     fireEvent.click(screen.getByRole("button", { name: "선택 영구 삭제" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/선택한 항목 3개를 영구 삭제할까요?/)).toBeTruthy();
+    expect(within(dialog).getByText(/선택한 항목 3개를 영구 삭제하시겠습니까?/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "영구 삭제" }));
     await waitFor(() => expect(purgeTrashItem).toHaveBeenCalledTimes(3));
     expect(purgeTrashItem).toHaveBeenCalledWith("document", 1);
@@ -284,7 +284,7 @@ describe("TrashPage", () => {
     await screen.findByText("상위 페이지");
     fireEvent.click(screen.getByRole("button", { name: "휴지통 비우기" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/휴지통의 항목 4개를 모두 영구 삭제할까요?/)).toBeTruthy();
+    expect(within(dialog).getByText(/휴지통의 항목 4개를 모두 영구 삭제하시겠습니까?/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "영구 삭제" }));
     await waitFor(() => expect(purgeTrashItem).toHaveBeenCalledTimes(4));
   });

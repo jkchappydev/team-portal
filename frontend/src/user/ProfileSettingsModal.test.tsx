@@ -5,6 +5,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { PROFILE_COLORS } from "../documents/userColor";
 import { ProfileSettingsModal, randomColor } from "./ProfileSettingsModal";
+import { showToast } from "../toast/toastStore";
+
+vi.mock("../toast/toastStore", () => ({ showToast: vi.fn() }));
+// 저장하면 창을 닫도록 넘긴 닫기 함수
+const close = vi.fn();
 
 const api = vi.hoisted(() => ({
   changeProfileColor: vi.fn(),
@@ -35,6 +40,8 @@ const user = {
 };
 
 function renderModal(client = new QueryClient(), wrapTheme = false) {
+  close.mockClear();
+  vi.mocked(showToast).mockClear();
   client.setQueryData(["auth", "me"], { memberId: 3, memberName: "홍길동", profileColor: null, profileImageUrl: null });
   render(
     <MantineProvider {...(wrapTheme ? {
@@ -42,7 +49,7 @@ function renderModal(client = new QueryClient(), wrapTheme = false) {
       colorSchemeManager: localStorageColorSchemeManager({ key: COLOR_SCHEME_STORAGE_KEY }),
     } : {})}>
       <QueryClientProvider client={client}>
-        <ProfileSettingsModal user={user} opened onClose={vi.fn()} />
+        <ProfileSettingsModal user={user} opened onClose={close} />
       </QueryClientProvider>
     </MantineProvider>,
   );
@@ -93,7 +100,7 @@ describe("ProfileSettingsModal", () => {
     expect(await screen.findByText("개발팀 · 운영팀 · 선임")).toBeTruthy();
   });
 
-  it("내 정보를 고쳐도 저장 전에는 보내지 않고, 저장하면 보내고 저장했습니다를 띄운다", async () => {
+  it("내 정보를 고쳐도 저장 전에는 보내지 않고, 저장하면 보내고 창을 닫은 뒤 저장했습니다 토스트를 띄운다", async () => {
     renderModal();
     const phone = await screen.findByLabelText(/^전화번호/);
     expect((screen.getAllByLabelText("이름")[0] as HTMLInputElement).readOnly).toBe(true);
@@ -105,7 +112,8 @@ describe("ProfileSettingsModal", () => {
     await waitFor(() => expect(members.updateMember).toHaveBeenCalledWith(3, {
       department: "문화콘텐츠사업부", team: "운영팀", subTeam: "", jobRank: "SENIOR", phone: "010-9999-8888", extension: "12",
     }));
-    expect(await screen.findByText("저장했습니다.")).toBeTruthy();
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("저장했습니다."));
+    expect(close).toHaveBeenCalled();
     expect(saveButton().disabled).toBe(true);
   });
 
@@ -127,7 +135,8 @@ describe("ProfileSettingsModal", () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(client.getQueryData(["auth", "me"])).toMatchObject({ profileColor: "#1971c2" }));
     expect(api.changeProfileColor).toHaveBeenCalledWith("#1971c2");
-    expect(await screen.findByText("저장했습니다.")).toBeTruthy();
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("저장했습니다."));
+    expect(close).toHaveBeenCalled();
   });
 
   it("화면 테마 미리보기는 저장 전에 고른 테마로 바뀐다", () => {
@@ -234,10 +243,11 @@ describe("ProfileSettingsModal", () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(notifications.changeNotificationSetting).toHaveBeenCalledWith(1, "OFF"));
     expect(notifications.changeNotificationSetting).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("저장했습니다.")).toBeTruthy();
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("저장했습니다."));
+    expect(close).toHaveBeenCalled();
   });
 
-  it("저장에 실패하면 오류를 보이고 바꾼 내용은 그대로 남긴다", async () => {
+  it("저장에 실패하면 창을 닫지 않고 오류를 보이며 바꾼 내용은 그대로 남긴다", async () => {
     api.changeProfileColor.mockRejectedValue(new Error("실패"));
     renderModal();
     openTab("개인 설정");
@@ -248,5 +258,7 @@ describe("ProfileSettingsModal", () => {
     expect(await screen.findByText("저장하지 못했습니다.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "색 #1971c2" }).getAttribute("aria-pressed")).toBe("true");
     expect(saveButton().disabled).toBe(false);
+    expect(close).not.toHaveBeenCalled();
+    expect(showToast).not.toHaveBeenCalled();
   });
 });

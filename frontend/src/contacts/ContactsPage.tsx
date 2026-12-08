@@ -415,7 +415,7 @@ export function ContactsPage() {
       {/* 삭제 확인 (링크 삭제 확인 창과 같은 모양) */}
       <Modal opened={deleting !== null} onClose={() => { setDeleting(null); remove.reset(); }} title="연락처 삭제" centered>
         <Stack>
-          <Text size="sm">"{shownDeleting?.name}" 연락처를 삭제할까요? 팀원 모두의 목록에서 사라지며 되돌릴 수 없습니다.</Text>
+          <Text size="sm">"{shownDeleting?.name}" 연락처를 삭제하시겠습니까? 팀원 모두의 목록에서 사라지며 되돌릴 수 없습니다.</Text>
           {remove.error && <Alert color="red">연락처를 삭제하지 못했습니다.</Alert>}
           <Group justify="flex-end">
             <Button variant="default" onClick={() => { setDeleting(null); remove.reset(); }}>취소</Button>

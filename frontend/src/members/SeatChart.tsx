@@ -61,7 +61,7 @@ export function SeatChart({ admin }: { admin: boolean }) {
         {src && <img src={src} alt="자리 배치도" style={{ display: "block", maxWidth: "90vw", maxHeight: "80vh", objectFit: "contain" }} />}
       </Modal>
 
-      <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title="자리 배치도를 삭제할까요?" size="sm" centered>
+      <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title="자리 배치도를 삭제하시겠습니까?" size="sm" centered>
         <Text size="sm" mb="md">삭제하면 되돌릴 수 없습니다.</Text>
         {remove.error && <Alert color="red" mb="sm">{remove.error.message}</Alert>}
         <Group justify="flex-end">

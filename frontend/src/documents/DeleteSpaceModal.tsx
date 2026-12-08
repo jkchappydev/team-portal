@@ -20,7 +20,7 @@ export function DeleteSpaceModal({ opened, name, kind, pending, error, onClose, 
   return (
     <Modal opened={opened} onClose={onClose} title={`${label} 삭제`} centered>
       <Stack>
-        <Text size="sm">"{name}" {label}를 삭제할까요? 본문과 안의 페이지도 함께 휴지통으로 가며 복원할 수 있습니다.</Text>
+        <Text size="sm">"{name}" {label}를 삭제하시겠습니까? 본문과 안의 페이지도 함께 휴지통으로 가며 복원할 수 있습니다.</Text>
         {error && <Alert color="red">{error}</Alert>}
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>취소</Button>

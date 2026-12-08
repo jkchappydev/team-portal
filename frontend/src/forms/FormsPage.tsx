@@ -220,7 +220,7 @@ export function FormsPage() {
       {/* 삭제 확인 (연락처·링크 삭제 확인 창과 같은 모양) */}
       <Modal opened={deleting !== null} onClose={closeDelete} title="파일 삭제" centered>
         <Stack>
-          <Text size="sm">"{shownDeleting?.name}" 파일을 삭제할까요?</Text>
+          <Text size="sm">"{shownDeleting?.name}" 파일을 삭제하시겠습니까?</Text>
           {remove.error && <Alert color="red">파일을 삭제하지 못했습니다.</Alert>}
           <Group justify="flex-end">
             <Button variant="default" onClick={closeDelete}>취소</Button>
@@ -242,7 +242,7 @@ interface FormRowProps {
   onDragEnd: () => void;
 }
 
-// 양식 한 줄 (누르면 미리보기, 끌어서 순서 변경, ⋯ 메뉴로 다운로드·삭제)
+// 양식 한 줄 (누르면 미리보기, 끌어서 순서 변경, 마우스를 올리면 휴지통 버튼으로 삭제, 다운로드는 미리보기 제목 줄)
 function FormRow({ form, selected, dropLine, onSelect, onDelete, onDragStart, onDragEnd }: FormRowProps) {
   return (
     <Box className="form-row" data-form-row data-flip-id={`form-${form.id}`} data-selected={selected || undefined}

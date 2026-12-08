@@ -196,6 +196,6 @@ describe("LinkList", () => {
     fireEvent.mouseEnter(row);
     fireEvent.click(screen.getByLabelText("사내 위키 메뉴"));
     fireEvent.click(await screen.findByText("링크 삭제"));
-    expect(await screen.findByText(/링크를 삭제할까요/)).toBeTruthy();
+    expect(await screen.findByText(/링크를 삭제하시겠습니까/)).toBeTruthy();
   });
 });

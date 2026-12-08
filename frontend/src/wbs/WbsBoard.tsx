@@ -707,7 +707,7 @@ function DeleteTaskModal({ row, pending, error, onClose, onConfirm }: {
     <Modal opened={row !== null} onClose={onClose} title="작업 삭제" centered>
       <Stack>
         <Text size="sm">
-          {`"${shown?.name ?? ""}" 작업을 삭제할까요?${shown?.hasChildren ? " 하위 작업도 함께 삭제되며" : ""} 되돌릴 수 없습니다.`}
+          {`"${shown?.name ?? ""}" 작업을 삭제하시겠습니까?${shown?.hasChildren ? " 하위 작업도 함께 삭제되며" : ""} 되돌릴 수 없습니다.`}
         </Text>
         {error && <Alert color="red">{error}</Alert>}
         <Group justify="flex-end">

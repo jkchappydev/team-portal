@@ -76,7 +76,7 @@ describe("SpaceNavItem", () => {
     fireEvent.mouseEnter(screen.getByText("스쿨북스"));
     fireEvent.click(screen.getByLabelText("스쿨북스 메뉴"));
     fireEvent.click(await screen.findByText("페이지 삭제"));
-    expect(await screen.findByText(/"스쿨북스" 페이지를 삭제할까요/)).toBeTruthy();
+    expect(await screen.findByText(/"스쿨북스" 페이지를 삭제하시겠습니까/)).toBeTruthy();
   });
 
   it("⋯ 메뉴의 프로젝트 삭제는 확인 후 삭제한다", async () => {
@@ -84,7 +84,7 @@ describe("SpaceNavItem", () => {
     fireEvent.mouseEnter(screen.getByText("스쿨북스"));
     fireEvent.click(screen.getByLabelText("스쿨북스 메뉴"));
     fireEvent.click(await screen.findByText("프로젝트 삭제"));
-    expect(await screen.findByText(/"스쿨북스" 프로젝트를 삭제할까요/)).toBeTruthy();
+    expect(await screen.findByText(/"스쿨북스" 프로젝트를 삭제하시겠습니까/)).toBeTruthy();
     expect(deleteSpace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "삭제" }));
     await waitFor(() => expect(deleteSpace).toHaveBeenCalledWith(1));
@@ -93,7 +93,7 @@ describe("SpaceNavItem", () => {
   it("줄을 선택한 채 Delete 키를 누르면 삭제 확인 창이 뜬다", async () => {
     renderItem();
     fireEvent.keyDown(screen.getByText("스쿨북스").closest("a")!, { key: "Delete" });
-    expect(await screen.findByText(/"스쿨북스" 프로젝트를 삭제할까요/)).toBeTruthy();
+    expect(await screen.findByText(/"스쿨북스" 프로젝트를 삭제하시겠습니까/)).toBeTruthy();
   });
 
   it("⋯ 메뉴의 링크 복사는 내보내기 위에 있고 프로젝트 주소를 복사한다", async () => {

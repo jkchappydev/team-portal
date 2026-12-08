@@ -277,12 +277,12 @@ const PURGE_WARNING = "하위 페이지, 수정 이력, 첨부 파일과 이미�
 
 function purgeMessage(request: PurgeRequest | null): string {
   if (!request || request.items.length === 0) return "";
-  if (request.emptyAll) return `휴지통의 항목 ${request.items.length}개를 모두 영구 삭제할까요? ${PURGE_WARNING}`;
-  if (request.items.length > 1) return `선택한 항목 ${request.items.length}개를 영구 삭제할까요? ${PURGE_WARNING}`;
+  if (request.emptyAll) return `휴지통의 항목 ${request.items.length}개를 모두 영구 삭제하시겠습니까? ${PURGE_WARNING}`;
+  if (request.items.length > 1) return `선택한 항목 ${request.items.length}개를 영구 삭제하시겠습니까? ${PURGE_WARNING}`;
   const [item] = request.items;
   return item.kind === "form"
-    ? `"${item.name}" 파일을 영구 삭제할까요? 파일이 완전히 지워지며 되돌릴 수 없습니다.`
-    : `"${item.name}" 페이지를 영구 삭제할까요? ${PURGE_WARNING}`;
+    ? `"${item.name}" 파일을 영구 삭제하시겠습니까? 파일이 완전히 지워지며 되돌릴 수 없습니다.`
+    : `"${item.name}" 페이지를 영구 삭제하시겠습니까? ${PURGE_WARNING}`;
 }
 
 // 영구 삭제 확인 창 (하위 페이지와 첨부 파일까지 지워져 되돌릴 수 없음을 안내)

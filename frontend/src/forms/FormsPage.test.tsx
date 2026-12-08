@@ -136,7 +136,7 @@ describe("FormsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "지출 결의서.pdf 삭제" }));
     const dialog = await screen.findByRole("dialog", { name: "파일 삭제" });
     // 삭제한 파일은 휴지통으로 가므로 "되돌릴 수 없습니다" 안내는 없음
-    expect(within(dialog).getByText('"지출 결의서.pdf" 파일을 삭제할까요?')).toBeTruthy();
+    expect(within(dialog).getByText('"지출 결의서.pdf" 파일을 삭제하시겠습니까?')).toBeTruthy();
     expect(within(dialog).queryByText(/되돌릴 수 없습니다/)).toBeNull();
     expect(deleteForm).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "삭제" }));

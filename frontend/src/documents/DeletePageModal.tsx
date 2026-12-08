@@ -23,8 +23,8 @@ export function DeletePageModal({ opened, title, kind = "PAGE", pending, error, 
       <Stack>
         <Text size="sm">
           {kind === "PAGE"
-            ? `"${title}" 페이지를 삭제할까요? 하위 페이지도 함께 휴지통으로 가고, 복원하면 같이 돌아옵니다.`
-            : `"${title}" ${label}${kind === "WBS" ? "를" : "을"} 삭제할까요? 휴지통에서 복원할 수 있습니다.`}
+            ? `"${title}" 페이지를 삭제하시겠습니까? 하위 페이지도 함께 휴지통으로 가고, 복원하면 같이 돌아옵니다.`
+            : `"${title}" ${label}${kind === "WBS" ? "를" : "을"} 삭제하시겠습니까? 휴지통에서 복원할 수 있습니다.`}
         </Text>
         {error && <Alert color="red">{error}</Alert>}
         <Group justify="flex-end">

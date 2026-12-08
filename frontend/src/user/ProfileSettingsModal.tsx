@@ -21,6 +21,7 @@ import type { ProfileDto } from "../api/profile";
 import { shortName } from "../documents/presence";
 import { PROFILE_COLORS, userColor } from "../documents/userColor";
 import { CameraLineIcon, UploadLineIcon } from "../documents/DefaultIcons";
+import { showToast } from "../toast/toastStore";
 
 interface Props {
   user: MemberDto;
@@ -51,13 +52,13 @@ type ImageDraft = { kind: "upload"; file: File; previewUrl: string } | { kind: "
 export function ProfileSettingsModal({ user, opened, onClose }: Props) {
   return (
     <Modal opened={opened} onClose={onClose} title="설정" centered size="lg">
-      <SettingsContent user={user} />
+      <SettingsContent user={user} onSaved={onClose} />
     </Modal>
   );
 }
 
-// 세 탭에서 바꾼 내용은 모아 두었다가 창 아래 저장 버튼 하나로 함께 저장
-function SettingsContent({ user }: { user: MemberDto }) {
+// 세 탭에서 바꾼 내용은 모아 두었다가 창 아래 저장 버튼 하나로 함께 저장, 저장하면 창을 닫고 토스트로 알림
+function SettingsContent({ user, onSaved }: { user: MemberDto; onSaved: () => void }) {
   const departmentName = useDepartmentName();
   const queryClient = useQueryClient();
   // 내 부서·직책·연락처는 팀원 목록에서 가져옴
@@ -72,7 +73,6 @@ function SettingsContent({ user }: { user: MemberDto }) {
   const [imageDraft, setImageDraft] = useState<ImageDraft>();
   const [themeDraft, setThemeDraft] = useState<MantineColorScheme>();
   const [notificationDraft, setNotificationDraft] = useState<Record<number, NotificationLevel>>({});
-  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // 고른 이미지 미리보기 주소는 바꾸거나 창을 닫으면 해제
@@ -96,12 +96,11 @@ function SettingsContent({ user }: { user: MemberDto }) {
   const rank = JOB_RANKS.find((item) => item.value === myInfo?.jobRank)?.label;
   const subtitle = [myInfo?.department, myInfo?.team, rank].filter(Boolean).join(" · ");
 
-  // 무언가 바꾸면 이전 저장 결과 문구를 지움
-  const edited = () => { setSaved(false); setError(null); };
+  // 무언가 바꾸면 이전 오류 문구를 지움
+  const edited = () => setError(null);
 
   const pickFile = (file: File | undefined) => {
     if (!file) return;
-    setSaved(false);
     if (!IMAGE_TYPES.split(",").includes(file.type)) {
       setError("PNG, JPG, GIF, WEBP 이미지만 올릴 수 있습니다.");
       return;
@@ -127,7 +126,7 @@ function SettingsContent({ user }: { user: MemberDto }) {
       }
       return profile;
     },
-    onMutate: () => { setSaved(false); setError(null); },
+    onMutate: () => setError(null),
     onSuccess: (profile) => {
       if (profile) queryClient.setQueryData(["auth", "me"], (me: object | undefined) => me && { ...me, ...profile });
       // 화면 테마는 이 브라우저에만 저장되며 저장할 때 적용
@@ -137,7 +136,8 @@ function SettingsContent({ user }: { user: MemberDto }) {
       setImageDraft(undefined);
       setThemeDraft(undefined);
       setNotificationDraft({});
-      setSaved(true);
+      showToast("저장했습니다.");
+      onSaved();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : "저장하지 못했습니다."),
     // 일부만 저장되고 실패해도 화면이 서버 값을 다시 읽음 (사이드바 직책, 종 알림 목록 포함)
@@ -228,11 +228,10 @@ function SettingsContent({ user }: { user: MemberDto }) {
         </Tabs.Panel>
       </Tabs>
 
-      {/* 세 탭 공통 저장 버튼과 저장 결과 (탭 내용 아래 구분선 밑, 어느 탭에서든 같은 자리) */}
+      {/* 세 탭 공통 저장 버튼과 오류 문구 (탭 내용 아래 구분선 밑, 어느 탭에서든 같은 자리) */}
       <Group justify="flex-end" gap="sm" wrap="nowrap" pt="sm"
         style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
         {error && <Text size="xs" c="red" ta="right">{error}</Text>}
-        {saved && !error && <Text size="xs" c="blue">저장했습니다.</Text>}
         <Button loading={save.isPending} disabled={!canSave} onClick={() => save.mutate()}>
           저장
         </Button>

@@ -368,7 +368,7 @@ export function OrgTree({ members, renderMemberActions, canDrag: canDragProp, on
         </form>
       </Modal>
 
-      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title={`${deleting?.name ?? ""}을(를) 삭제할까요?`} size="sm" centered>
+      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title={`${deleting?.name ?? ""}을(를) 삭제하시겠습니까?`} size="sm" centered>
         <Text size="sm" mb="md">
           {deleting?.kind === "team" ? "부서 및 하위 팀이 함께 삭제됩니다." : "팀이 삭제됩니다."} 삭제하면 되돌릴 수 없습니다.
         </Text>

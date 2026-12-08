@@ -98,7 +98,7 @@ export function LaptopListDialog({ opened, laptops, onClose }: { opened: boolean
         )}
       </Modal>
 
-      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title={`${deletingShown?.name ?? ""}을(를) 삭제할까요?`} centered>
+      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title={`${deletingShown?.name ?? ""}을(를) 삭제하시겠습니까?`} centered>
         {remove.error && <Alert color="red" mb="sm">{remove.error instanceof ApiError ? remove.error.message : "삭제하지 못했습니다."}</Alert>}
         <Text size="sm" mb="md">대여 기록이 있는 노트북은 삭제할 수 없습니다. 삭제하면 되돌릴 수 없습니다.</Text>
         <Group justify="flex-end">

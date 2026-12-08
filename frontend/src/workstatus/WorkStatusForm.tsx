@@ -244,7 +244,7 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
       {errorMessage && <Alert color="red">{errorMessage}</Alert>}
       {/* 삭제는 되돌릴 수 없으므로 한 번 더 확인 */}
       {confirmDelete && (
-        <Alert color="red" title="이 근무 상황을 삭제할까요?">
+        <Alert color="red" title="이 근무 상황을 삭제하시겠습니까?">
           <Text size="sm" mb="xs">삭제하면 되돌릴 수 없습니다.</Text>
           {chain.length > 1 && (
             <Text size="sm" mb="xs">

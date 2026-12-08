@@ -13,16 +13,17 @@ import { deleteMember, listMembers, updateMember } from "../api/members";
 import type { MemberDto } from "../api/members";
 import { useCurrentUser } from "../user/currentUser";
 import { MemberInfoForm } from "./MemberInfoForm";
-import { RankBadge } from "./RankBadge";
+import { RankBadge, ToneBadge } from "./RankBadge";
+import type { BadgeTone } from "./RankBadge";
 import { canGrantDeveloper } from "../layout/teamMenus";
 import { SeatChart } from "./SeatChart";
 import { OrgTree } from "./OrgTree";
 
 
-// 권한 표시: 개발자(연두) > 관리자(파랑) > 팀원(회색)
-function roleBadge(member: MemberDto) {
-  if (member.developer) return { label: "개발자", color: "lime" };
-  return member.admin ? { label: "관리자", color: "blue" } : { label: "팀원", color: "gray" };
+// 권한 표시: 개발자(연두) > 관리자(파랑) > 팀원(회색), 직책 배지와 같은 모양
+function roleBadge(member: MemberDto): { label: string; tone: BadgeTone } {
+  if (member.developer) return { label: "개발자", tone: "lime" };
+  return member.admin ? { label: "관리자", tone: "blue" } : { label: "팀원", tone: "gray" };
 }
 
 const errorMessage = (error: unknown, fallback: string) => (error instanceof ApiError ? error.message : fallback);
@@ -85,8 +86,8 @@ function RequestCard({ request, members, refresh }: { request: SignupRequestDto;
         <div style={{ minWidth: 0 }}>
           <Group gap="xs">
             <Text fw={600}>{request.googleName}</Text>
-            {rejoin && <Badge color="teal" variant="light" size="sm">재가입</Badge>}
-            {!pending && <Badge color="gray" variant="light" size="sm">거절됨</Badge>}
+            {rejoin && <ToneBadge tone="teal">재가입</ToneBadge>}
+            {!pending && <ToneBadge tone="gray">거절됨</ToneBadge>}
           </Group>
           <Text size="sm" c="dimmed" truncate>{request.email}</Text>
         </div>
@@ -134,7 +135,7 @@ function RequestCard({ request, members, refresh }: { request: SignupRequestDto;
       <ConfirmModal
         opened={confirming}
         title="가입 요청 거절"
-        message={`${request.googleName}(${request.email})의 가입 요청을 거절할까요? 거절한 요청은 나중에 거절 취소로 되돌릴 수 있습니다.`}
+        message={`${request.googleName}(${request.email})의 가입 요청을 거절하시겠습니까? 거절한 요청은 나중에 거절 취소로 되돌릴 수 있습니다.`}
         confirmLabel="거절"
         onClose={() => setConfirming(false)}
         onConfirm={() => {
@@ -222,7 +223,7 @@ function MemberMenu({ member, me, admin, developer, refresh, actions }: MemberIt
       <ConfirmModal
         opened={open === "delete"}
         title="팀원 삭제"
-        message={`${member.name} 님을 부서원 목록에서 삭제할까요? 작성한 문서, 근무 상황, 연차 기록은 그대로 남고 이름도 그대로 보입니다. 연차 표에는 삭제한 해까지만 나오고, 삭제한 팀원은 로그인할 수 없습니다. 삭제는 되돌릴 수 없습니다.`}
+        message={`${member.name} 님을 부서원 목록에서 삭제하시겠습니까? 작성한 문서, 근무 상황, 연차 기록은 그대로 남고 이름도 그대로 보입니다. 연차 표에는 삭제한 해까지만 나오고, 삭제한 팀원은 로그인할 수 없습니다. 삭제는 되돌릴 수 없습니다.`}
         confirmLabel="삭제"
         pending={action.isPending}
         onClose={() => setOpen(null)}
@@ -247,8 +248,8 @@ function MemberCard(props: MemberItemProps) {
           <Group gap={6}>
             <Text fw={600}>{member.name}</Text>
             {member.jobRank && <RankBadge rank={member.jobRank} />}
-            {showRole && <Badge variant="light" size="sm" color={roleBadge(member).color}>{roleBadge(member).label}</Badge>}
-            {!member.active && <Badge color="gray" variant="light" size="xs">비활성</Badge>}
+            {showRole && <ToneBadge tone={roleBadge(member).tone}>{roleBadge(member).label}</ToneBadge>}
+            {!member.active && <ToneBadge tone="gray">비활성</ToneBadge>}
           </Group>
           <Text size="xs" c="dimmed" style={{ wordBreak: "break-all" }}>{member.email ?? "구글 계정 연결 안 됨"}</Text>
         </Stack>
@@ -274,10 +275,10 @@ function OrgMemberActions(props: MemberItemProps) {
   return (
     <Group gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
       {actions.action.error && <Text size="xs" c="red">{errorMessage(actions.action.error, "바꾸지 못했습니다.")}</Text>}
-      {!member.active && <Badge color="gray" variant="light" size="xs">비활성</Badge>}
+      {!member.active && <ToneBadge tone="gray">비활성</ToneBadge>}
       {props.showRole && (
         <Box w={64} style={{ display: "flex", justifyContent: "flex-start" }}>
-          <Badge variant="light" size="sm" color={roleBadge(member).color}>{roleBadge(member).label}</Badge>
+          <ToneBadge tone={roleBadge(member).tone}>{roleBadge(member).label}</ToneBadge>
         </Box>
       )}
       {/* 메뉴가 없는 줄(부서원 목록의 다른 사람)도 같은 폭을 비워 열을 맞춤 */}

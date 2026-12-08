@@ -202,7 +202,7 @@ function LinkRow({ link, dropLine, onEdit, onShowInfo, onDragStart, onDragEnd }:
       </Tooltip>
       <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title="링크 삭제" centered>
         <Stack>
-          <Text size="sm">"{link.title}" 링크를 삭제할까요? 팀원 모두의 사이드바에서 사라집니다.</Text>
+          <Text size="sm">"{link.title}" 링크를 삭제하시겠습니까? 팀원 모두의 사이드바에서 사라집니다.</Text>
           {remove.error && <Alert color="red">링크를 삭제하지 못했습니다.</Alert>}
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setConfirmDelete(false)}>취소</Button>
