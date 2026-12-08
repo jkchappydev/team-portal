@@ -47,8 +47,6 @@ public class WeeklyReportService {
   static final int MAX_EDITED_PAGES = 20;
   // 이번 주 내 일정 작업도 마감이 이른 것부터 이만큼만
   static final int MAX_WBS_TASKS = 30;
-  // 나의 업무 목록 한 번에 보여 줄 주 수
-  static final int HISTORY_PAGE = 10;
   static final String DONE = "DONE";
   static final String PLAN = "PLAN";
   static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
@@ -136,21 +134,21 @@ public class WeeklyReportService {
     return findMine(memberId, weekStart);
   }
 
-  // 나의 업무: 내가 쓴 보고를 최근 주부터 HISTORY_PAGE개씩 (before가 있으면 그 주보다 이전만), 항목은 한 번에 읽음
+  // 나의 업무: 내가 쓴 보고를 한 해(그 주 월요일 기준)씩 최근 주부터, 항목은 한 번에 읽음
+  // year가 없으면 보고가 있는 가장 최근 해(없으면 올해), years는 연도 선택용으로 보고가 있는 해 전체(최근부터)
   @Transactional(readOnly = true)
-  public MyWeeklyReportHistory findMyHistory(Long memberId, LocalDate before) {
+  public MyWeeklyReportHistory findMyHistory(Long memberId, Integer year) {
+    List<Integer> years = jdbcTemplate.queryForList("select distinct extract(year from week_start)::int as y from weekly_report "
+      + "where member_id = ? order by y desc", Integer.class, memberId);
+    int target = year != null ? year : years.isEmpty() ? LocalDate.now(clock.withZone(SEOUL)).getYear() : years.get(0);
     List<Report> reports = new ArrayList<>();
     List<LocalDate> weeks = new ArrayList<>();
+    // 한 해는 최대 53주라 나눠 읽지 않음 ((member_id, week_start) 유니크 인덱스로 범위 조회)
     jdbcTemplate.query("select id, member_id, status, submitted_at, updated_at, issue, week_start from weekly_report "
-        + "where member_id = ? and week_start < ? order by week_start desc limit ?", rs -> {
+        + "where member_id = ? and week_start >= ? and week_start < ? order by week_start desc", rs -> {
         reports.add(toReport(rs));
         weeks.add(rs.getDate("week_start").toLocalDate());
-      }, memberId, before == null ? LocalDate.of(9999, 1, 1) : before, HISTORY_PAGE + 1);
-    boolean more = reports.size() > HISTORY_PAGE;
-    if (more) {
-      reports.remove(HISTORY_PAGE);
-      weeks.remove(HISTORY_PAGE);
-    }
+      }, memberId, LocalDate.of(target, 1, 1), LocalDate.of(target + 1, 1, 1));
     Map<Long, List<Row>> rows = loadItems(reports.stream().map(Report::id).toList());
     List<MyWeeklyReportHistory.Entry> entries = new ArrayList<>();
     for (int i = 0; i < reports.size(); i++) {
@@ -158,7 +156,7 @@ public class WeeklyReportService {
       entries.add(new MyWeeklyReportHistory.Entry(weeks.get(i), r.status(), r.submittedAt(), r.updatedAt(),
         section(rows, r, DONE), section(rows, r, PLAN), r.issue()));
     }
-    return new MyWeeklyReportHistory(entries, more ? weeks.get(weeks.size() - 1) : null);
+    return new MyWeeklyReportHistory(target, years, entries);
   }
 
   // 한 주의 팀 보고: 볼 팀의 팀원만(팀원 목록 순서), 팀원 수와 상관없이 쿼리 몇 번으로 읽음 (팀이 정해지지 않으면 빈 보고)

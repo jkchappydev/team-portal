@@ -44,11 +44,11 @@ public class WeeklyReportController {
     return ApiResponse.ok(weeklyReportService.findMine(userId, week));
   }
 
-  // 나의 업무: 내가 쓴 주간 업무 목록 (before: 이 주보다 이전만, 없으면 최근부터)
+  // 나의 업무: 한 해에 내가 쓴 주간 업무 목록 (year가 없으면 보고가 있는 가장 최근 해)
   @GetMapping("/me/history")
   public ApiResponse<MyWeeklyReportHistory> myHistory(@CurrentUser Long userId,
-    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate before) {
-    return ApiResponse.ok(weeklyReportService.findMyHistory(userId, before));
+    @RequestParam(required = false) Integer year) {
+    return ApiResponse.ok(weeklyReportService.findMyHistory(userId, year));
   }
 
   @PutMapping("/me")

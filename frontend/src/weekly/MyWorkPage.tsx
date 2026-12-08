@@ -1,55 +1,100 @@
-import { Alert, Badge, Box, Button, Group, Loader, Paper, Stack, Text, Title } from "@mantine/core";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Alert, Box, Button, Group, Loader, Paper, Select, Stack, Text, Title, UnstyledButton } from "@mantine/core";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { listSpaces } from "../api/spaces";
 import { getMyWeeklyReportHistory } from "../api/weeklyReports";
 import type { MyWeeklyReportEntry, WeeklyReportItem } from "../api/weeklyReports";
-import { currentWeek, formatStamp, weekRange, weekTitle } from "./week";
+import { currentWeek, weekTitle } from "./week";
+import { ToneBadge } from "../members/RankBadge";
+import { Section } from "./MyWeeklyReportPage";
 
 const STATUS_LABELS: Record<MyWeeklyReportEntry["status"], string> = { NONE: "미작성", DRAFT: "임시 저장", SUBMITTED: "제출" };
 
-// 항목 한 줄: 프로젝트 태그 + 내용 (+ 100% 미만이면 진행률)
-function ItemLine({ item, spaceName }: { item: WeeklyReportItem; spaceName: (id: number | null) => string }) {
-  return (
-    <Text component="li" size="sm" lh={1.6}>
-      <Badge size="sm" radius="sm" variant="default" fw={500} mr={6} style={{ textTransform: "none", verticalAlign: 1 }}>
-        {spaceName(item.spaceId)}
-      </Badge>
-      {item.content}
-      {item.progress !== null && item.progress < 100 && <Text span size="xs" c="dimmed" ml={4}>{item.progress}%</Text>}
-    </Text>
-  );
-}
-
-function ItemSection({ title, items, spaceName }: {
-  title: string; items: WeeklyReportItem[]; spaceName: (id: number | null) => string;
+// 읽기 전용 항목 줄: 작성 화면 줄과 같은 칸 배치(프로젝트 · 내용 · 진행률 88px, 줄 사이 점선)에서 입력 칸 테두리와 지우기·항목 추가만 뺀 모양
+// 프로젝트 칸은 입력 칸이 없어 160px이면 내용과 멀어지므로 120px, 내용보다 옅은 글자
+function ItemRows({ label, items, spaceName, withProgress }: {
+  label: string; items: WeeklyReportItem[]; spaceName: (id: number | null) => string; withProgress: boolean;
 }) {
+  if (items.length === 0) return <Text size="sm" c="dimmed">작성한 내용이 없습니다.</Text>;
   return (
-    <Box>
-      <Text size="xs" fw={600} c="dimmed" mb={4}>{title}</Text>
-      {items.length === 0 ? <Text size="sm" c="dimmed">작성한 내용이 없습니다.</Text> : (
-        <Stack component="ul" gap={2} m={0} p={0} style={{ listStyle: "none" }}>
-          {items.map((item, i) => <ItemLine key={i} item={item} spaceName={spaceName} />)}
-        </Stack>
-      )}
-    </Box>
+    <Stack component="ul" gap={8} m={0} p={0} style={{ listStyle: "none" }} aria-label={label}>
+      {items.map((item, i) => (
+        <Group component="li" key={i} gap={8} wrap="wrap" align="flex-start" className="my-work-item">
+          <Text size="sm" c="dimmed" truncate style={{ flex: "0 0 120px" }} title={spaceName(item.spaceId)}>{spaceName(item.spaceId)}</Text>
+          <Text size="sm" style={{ flex: "1 1 240px", minWidth: 0, overflowWrap: "anywhere" }}>{item.content}</Text>
+          {withProgress && (
+            <Text size="sm" c="dimmed" ta="right" style={{ flex: "0 0 88px" }}>{item.progress !== null ? `${item.progress}%` : ""}</Text>
+          )}
+        </Group>
+      ))}
+    </Stack>
   );
 }
 
-// 나의 업무: 내가 쓴 주간 업무를 최근 주부터 나열, 각 주에서 바로 작성 화면으로
+// 상태 배지: 제출은 평소 상태라 배지 없이 두고, 손이 필요한 임시 저장·미작성만 표시
+function StatusBadge({ status }: { status: MyWeeklyReportEntry["status"] }) {
+  if (status === "SUBMITTED") return null;
+  return <ToneBadge tone={status === "DRAFT" ? "yellow" : "gray"} style={{ flexShrink: 0 }}>{STATUS_LABELS[status]}</ToneBadge>;
+}
+
+// 날짜는 앱 공통 형식(노트북·근무 상황과 같은 12/8(화))으로
+const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const pad = (n: number) => String(n).padStart(2, "0");
+const day = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}(${DAYS[d.getDay()]})`;
+// 그 주 월~금: "12/7(월) ~ 12/11(금)"
+function periodOf(week: string): string {
+  const [y, m, d] = week.split("-").map(Number);
+  return `${day(new Date(y, m - 1, d))} ~ ${day(new Date(y, m - 1, d + 4))}`;
+}
+// 목록 줄 제목: 월 묶음 아래라 그 달 이름을 빼고 "2주차" (두 달에 걸친 주는 "5주차 · 12월 1주차")
+function rowTitle(week: string): string {
+  return weekTitle(week, false).replace(/^\d+월 /, "");
+}
+// 월 묶음: 그 주 월요일이 속한 달 (목록은 이미 최근 주부터)
+function byMonth(reports: MyWeeklyReportEntry[]): { month: number; reports: MyWeeklyReportEntry[] }[] {
+  const groups: { month: number; reports: MyWeeklyReportEntry[] }[] = [];
+  for (const r of reports) {
+    const month = Number(r.weekStart.slice(5, 7));
+    const last = groups[groups.length - 1];
+    if (last?.month === month) last.reports.push(r);
+    else groups.push({ month, reports: [r] });
+  }
+  return groups;
+}
+// "12/8(화) 09:37 제출" (제출 전이면 마지막 저장 시각)
+function stampOf(r: MyWeeklyReportEntry): string {
+  const at = new Date(r.submittedAt ?? r.updatedAt);
+  return `${day(at)} ${pad(at.getHours())}:${pad(at.getMinutes())} ${r.submittedAt ? "제출" : "저장"}`;
+}
+
+// 나의 업무: 왼쪽은 고른 해의 주차 목록(월별 묶음, 최근 주부터), 오른쪽은 고른 주의 내용
+// 목록 모양은 공유 보관함과 같음 (가라앉은 면 위 둥근 줄, 고른 줄만 떠 있는 면)
+// 매주 쌓이므로 한 해씩만 보여 줌 (최대 53줄, 연도는 목록 위에서 고름)
 export function MyWorkPage() {
-  const history = useInfiniteQuery({
-    queryKey: ["weeklyReport", "me", "history"],
-    queryFn: ({ pageParam }) => getMyWeeklyReportHistory(pageParam),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.nextBefore,
+  // 고른 해 (처음엔 서버가 보고가 있는 가장 최근 해를 줌)
+  const [year, setYear] = useState<number | null>(null);
+  const history = useQuery({
+    queryKey: ["weeklyReport", "me", "history", year],
+    queryFn: () => getMyWeeklyReportHistory(year),
+    placeholderData: keepPreviousData,
   });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
   const spaceName = (id: number | null) => spaces.find((s) => s.id === id)?.name ?? "기타";
-  const reports = history.data?.pages.flatMap((p) => p.reports) ?? [];
+  const reports = history.data?.reports ?? [];
+  const years = history.data?.years ?? [];
+  // 고른 주 (처음·해를 바꾼 뒤엔 그 해의 가장 최근 주)
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = reports.find((r) => r.weekStart === picked) ?? reports[0] ?? null;
+  const changeYear = (value: string | null) => {
+    if (!value) return;
+    setYear(Number(value));
+    setPicked(null);
+  };
 
   return (
-    <Stack gap="md">
+    // 페이지 폭을 목록(320) + 간격 + 내용(860)에 맞춰 작성하기 버튼이 내용 오른쪽 끝과 같은 선에 오게
+    <Stack gap="md" maw={1196}>
       <Group justify="space-between" wrap="wrap" gap="sm">
         <Title order={1} fz={24} fw={700}>나의 업무</Title>
         <Button component={Link} to={`/weekly-report/write?week=${currentWeek()}`} variant="default">주간 업무 작성하기</Button>
@@ -63,41 +108,68 @@ export function MyWorkPage() {
         </Paper>
       )}
 
-      {reports.map((r) => (
-        <Paper key={r.weekStart} withBorder radius={10} px={18} py={14} component="section" aria-label={weekTitle(r.weekStart, true)}>
-          <Group justify="space-between" wrap="wrap" gap="xs" mb={10}>
-            <Group gap={8} align="baseline" wrap="wrap">
-              <Text fw={700}>{weekTitle(r.weekStart, true)}</Text>
-              <Text size="sm" c="dimmed">{weekRange(r.weekStart, false)}</Text>
-              <Badge size="sm" radius="sm" variant={r.status === "SUBMITTED" ? "light" : "default"}
-                color={r.status === "SUBMITTED" ? "green" : undefined} style={{ textTransform: "none" }}>
-                {STATUS_LABELS[r.status]}
-              </Badge>
+      {selected && (
+        <Box className="forms-layout">
+          {/* 왼쪽: 주차 목록 */}
+          <Paper withBorder radius="md" p={6} className="forms-list" component="nav" aria-label="주차 목록">
+            {/* 연도: 보고가 있는 해가 하나여도 같은 선택 칸으로 */}
+            {/* 왼쪽 끝은 줄 글자(테두리 1 + 안쪽 10)와 같은 11px, 위는 목록 아래 여백과 같은 6px */}
+            <Group gap={8} wrap="nowrap" pl={11} pr={6}>
+              <Text component="label" htmlFor="my-work-year" size="xs" c="dimmed" style={{ flexShrink: 0 }}>연도 선택</Text>
+              <Select id="my-work-year" size="xs" w={104} allowDeselect={false} value={String(history.data!.year)}
+                data={years.map((y) => ({ value: String(y), label: `${y}년` }))} onChange={changeYear} />
             </Group>
-            <Group gap={10}>
-              <Text size="xs" c="dimmed">{r.submittedAt ? `${formatStamp(r.submittedAt)} 제출` : `${formatStamp(r.updatedAt)} 저장`}</Text>
-              <Button component={Link} to={`/weekly-report/write?week=${r.weekStart}`} variant="subtle" color="gray" size="compact-sm">
-                수정
-              </Button>
-            </Group>
-          </Group>
-          <Stack gap={12}>
-            <ItemSection title="이번 주 진행 사항" items={r.done} spaceName={spaceName} />
-            <ItemSection title="다음 주 진행 예정 사항" items={r.plan} spaceName={spaceName} />
-            {r.issue && (
-              <Box>
-                <Text size="xs" fw={600} c="dimmed" mb={4}>이슈 · 요청</Text>
-                <Text size="sm" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.issue}</Text>
+            {byMonth(reports).map((g) => (
+              <Box key={g.month} component="section" aria-label={`${g.month}월`}>
+                <Text size="xs" c="dimmed" px={11} pt={12} pb={4}>{g.month}월</Text>
+                {g.reports.map((r) => {
+                  const active = r.weekStart === selected.weekStart;
+                  return (
+                    <Box key={r.weekStart} className="form-row" data-selected={active || undefined}>
+                      <UnstyledButton className="form-row-select" onClick={() => setPicked(r.weekStart)} aria-current={active || undefined}
+                        title={weekTitle(r.weekStart, true)}>
+                        {/* 한 줄: 주차 · 기간(옅게) · 상태 배지(오른쪽 끝) */}
+                        {/* 고른 주만 굵게 (공유 보관함 목록과 같음) */}
+                        <Text size="sm" fw={active ? 600 : 400} style={{ flexShrink: 0 }}>{rowTitle(r.weekStart)}</Text>
+                        <Text size="xs" c="dimmed" truncate style={{ flex: 1, minWidth: 0 }}>{periodOf(r.weekStart)}</Text>
+                        <StatusBadge status={r.status} />
+                      </UnstyledButton>
+                    </Box>
+                  );
+                })}
               </Box>
-            )}
-          </Stack>
-        </Paper>
-      ))}
+            ))}
+          </Paper>
 
-      {history.hasNextPage && (
-        <Group justify="center">
-          <Button variant="default" onClick={() => history.fetchNextPage()} loading={history.isFetchingNextPage}>이전 주 더 보기</Button>
-        </Group>
+          {/* 오른쪽: 고른 주 내용 */}
+          {/* 작성 화면과 같은 세 구역 카드를 읽기 전용으로 (항목 추가·지우기·입력 칸 테두리 없음) */}
+          <Stack gap="md" component="article" aria-label={weekTitle(selected.weekStart, true)} style={{ minWidth: 0 }}>
+            <Group justify="space-between" wrap="wrap" gap="xs" mih={36}>
+              <Group gap={8} align="baseline" wrap="wrap">
+                <Text fw={700}>{weekTitle(selected.weekStart, true)}</Text>
+                <Text size="sm" c="dimmed">{periodOf(selected.weekStart)}</Text>
+                <StatusBadge status={selected.status} />
+              </Group>
+              <Group gap={10}>
+                <Text size="xs" c="dimmed">{stampOf(selected)}</Text>
+                <Button component={Link} to={`/weekly-report/write?week=${selected.weekStart}`} variant="default" size="compact-sm">
+                  수정
+                </Button>
+              </Group>
+            </Group>
+            <Section title="이번 주 진행 사항">
+              <ItemRows label="이번 주 진행 사항" items={selected.done} spaceName={spaceName} withProgress />
+            </Section>
+            <Section title="다음 주 진행 예정 사항">
+              <ItemRows label="다음 주 진행 예정 사항" items={selected.plan} spaceName={spaceName} withProgress={false} />
+            </Section>
+            <Section title="이슈 · 요청">
+              {selected.issue
+                ? <Text size="sm" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{selected.issue}</Text>
+                : <Text size="sm" c="dimmed">작성한 내용이 없습니다.</Text>}
+            </Section>
+          </Stack>
+        </Box>
       )}
     </Stack>
   );

@@ -174,6 +174,7 @@ describe("MainPage", () => {
     vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [
       member(1, "나", { status: "DRAFT", done: [{ spaceId: 3, content: "편집기 수정", progress: 100 }] }),
       member(2, "홍길동", { status: "SUBMITTED", done: [{ spaceId: 3, content: "회귀 테스트", progress: 80 }], issue: "서버 증설 필요" }),
+      member(3, "김철수", { status: "SUBMITTED", done: [{ spaceId: 3, content: "진행률 미기입", progress: null }, { spaceId: 3, content: "시작 전 일정", progress: 0 }] }),
     ] });
     renderPage();
     const panel = screen.getByRole("region", { name: "이번 주 주간 업무" });
@@ -184,6 +185,13 @@ describe("MainPage", () => {
     expect(within(panel).getByText("편집기 수정")).toBeTruthy();
     expect(within(panel).getByText("진행")).toBeTruthy();
     expect(within(panel).getByText("80%")).toBeTruthy();
+    // 진행률을 적지 않았거나 0%면 진행 상태 배지와 % 없이 내용만
+    for (const content of ["진행률 미기입", "시작 전 일정"]) {
+      const line = within(panel).getByText(content).closest(".mantine-Group-root") as HTMLElement;
+      expect(within(line).queryByText(/^(진행|완료)$/)).toBeNull();
+      expect(line.textContent).not.toContain("%");
+    }
+    expect(within(panel).getAllByText("완료")).toHaveLength(1);
   });
 
   it("이번 주 주간 업무의 내 상태는 미작성이면 빨간 배지와 작성하기, 저장했으면 작성 완료·시각과 수정하기를 보여준다", async () => {

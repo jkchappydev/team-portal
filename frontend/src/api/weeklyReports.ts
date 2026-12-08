@@ -94,13 +94,14 @@ export interface MyWeeklyReportEntry {
   issue: string | null;
 }
 
-// nextBefore가 있으면 그 주 이전 보고를 더 불러올 수 있음
+// 한 해(year)의 보고(최근 주부터), years는 보고가 있는 해 전체(최근부터, 연도 선택용)
 export interface MyWeeklyReportHistory {
+  year: number;
+  years: number[];
   reports: MyWeeklyReportEntry[];
-  nextBefore: string | null;
 }
 
-// 최근 주부터 10주씩 (before: 이 주보다 이전만)
-export function getMyWeeklyReportHistory(before?: string | null): Promise<MyWeeklyReportHistory> {
-  return apiFetch<MyWeeklyReportHistory>(`/api/weekly-reports/me/history${before ? `?before=${before}` : ""}`);
+// year가 없으면 보고가 있는 가장 최근 해
+export function getMyWeeklyReportHistory(year?: number | null): Promise<MyWeeklyReportHistory> {
+  return apiFetch<MyWeeklyReportHistory>(`/api/weekly-reports/me/history${year ? `?year=${year}` : ""}`);
 }

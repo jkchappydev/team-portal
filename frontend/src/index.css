@@ -2970,3 +2970,6 @@ html[data-pointer-block-drag] .bn-side-menu {
 [data-week-frame~="bottom"]::after {
   border-bottom: 1px solid var(--week-frame-line);
 }
+
+/* 나의 업무 읽기 전용 항목 줄: 작성 화면처럼 줄 사이 점선 (마지막 줄은 없음) */
+.my-work-item:not(:last-child) { padding-bottom: 8px; border-bottom: 1px dashed var(--mantine-color-default-border); }

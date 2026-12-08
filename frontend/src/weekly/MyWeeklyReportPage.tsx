@@ -108,7 +108,8 @@ function ItemRows({ label, rows, onChange, spaces, withProgress }: {
   );
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+// 작성 화면 구역 카드 (나의 업무 읽기 화면도 같이 씀)
+export function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <Paper withBorder radius={10} p={20} component="section" aria-label={title}>
       <Group justify="space-between" align="baseline" mb="sm" gap="xs">

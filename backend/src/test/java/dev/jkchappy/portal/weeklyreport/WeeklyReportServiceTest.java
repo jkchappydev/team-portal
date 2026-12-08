@@ -241,21 +241,28 @@ class WeeklyReportServiceTest {
   }
 
   @Test
-  void 나의_업무는_내_보고만_최근_주부터_나눠서_보여준다() {
-    for (int i = 0; i < 12; i++) {
-      service.save(me, WEEK.minusWeeks(i), new WeeklyReportRequest(List.of(item("일 " + i, 100)), List.of(), null, false));
+  void 나의_업무는_내_보고만_한_해씩_최근_주부터_보여준다() {
+    // WEEK(2026-11-30)부터 2주 간격으로 거꾸로 30개 → 2026년 24개, 2025년 6개
+    for (int i = 0; i < 30; i++) {
+      service.save(me, WEEK.minusWeeks(i * 2L), new WeeklyReportRequest(List.of(item("일 " + i, 100)), List.of(), null, false));
     }
     service.save(other, WEEK, new WeeklyReportRequest(List.of(item("동료 일", 100)), List.of(), null, false));
 
-    MyWeeklyReportHistory first = service.findMyHistory(me, null);
-    assertThat(first.reports()).hasSize(WeeklyReportService.HISTORY_PAGE);
-    assertThat(first.reports().get(0).weekStart()).isEqualTo(WEEK);
-    assertThat(first.reports().get(0).done()).extracting(WeeklyReportItem::content).containsExactly("일 0");
-    assertThat(first.nextBefore()).isEqualTo(WEEK.minusWeeks(9));
+    // 연도를 안 주면 보고가 있는 가장 최근 해
+    MyWeeklyReportHistory latest = service.findMyHistory(me, null);
+    assertThat(latest.year()).isEqualTo(2026);
+    assertThat(latest.years()).containsExactly(2026, 2025);
+    assertThat(latest.reports()).hasSize(24);
+    assertThat(latest.reports().get(0).weekStart()).isEqualTo(WEEK);
+    assertThat(latest.reports().get(0).done()).extracting(WeeklyReportItem::content).containsExactly("일 0");
+    assertThat(latest.reports()).allSatisfy(r -> assertThat(r.weekStart().getYear()).isEqualTo(2026));
 
-    MyWeeklyReportHistory second = service.findMyHistory(me, first.nextBefore());
-    assertThat(second.reports()).extracting(MyWeeklyReportHistory.Entry::weekStart)
-      .containsExactly(WEEK.minusWeeks(10), WEEK.minusWeeks(11));
-    assertThat(second.nextBefore()).isNull();
+    MyWeeklyReportHistory before = service.findMyHistory(me, 2025);
+    assertThat(before.year()).isEqualTo(2025);
+    assertThat(before.reports()).hasSize(6);
+    assertThat(before.reports().get(0).weekStart()).isEqualTo(WEEK.minusWeeks(48));
+
+    // 보고가 없는 사람은 빈 목록
+    assertThat(service.findMyHistory(other, 2025).reports()).isEmpty();
   }
 }

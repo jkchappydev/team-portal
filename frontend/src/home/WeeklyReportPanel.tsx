@@ -62,13 +62,17 @@ export function WeeklyReportPanel() {
                 <Text size="sm" fw={600} w={120} style={{ flexShrink: 0 }} truncate>{g.name}</Text>
                 <Stack gap={3} style={{ flex: 1, minWidth: 0 }}>
                   {g.items.map(({ who, item }, i) => {
-                    const ongoing = item.progress !== null && item.progress < 100;
+                    // 진행률을 적지 않았거나 0%(일정에서 가져온 시작 전 작업·화살표로 들어간 0 포함)면 진행 상태 배지를 붙이지 않음
+                    const hasProgress = item.progress !== null && item.progress > 0;
+                    const ongoing = hasProgress && item.progress! < 100;
                     return (
                       <Group key={i} gap={6} wrap="nowrap" align="flex-start">
                         <Badge variant="default" radius="sm" size="sm" fw={500} style={tagStyle}>{who}</Badge>
-                        <Badge variant="light" radius="sm" size="sm" color={ongoing ? "green" : "blue"} style={tagStyle}>
-                          {ongoing ? "진행" : "완료"}
-                        </Badge>
+                        {hasProgress && (
+                          <Badge variant="light" radius="sm" size="sm" color={ongoing ? "green" : "blue"} style={tagStyle}>
+                            {ongoing ? "진행" : "완료"}
+                          </Badge>
+                        )}
                         <Text size="sm" lh="20px" style={{ wordBreak: "keep-all", overflowWrap: "anywhere" }}>
                           {item.content}
                           {ongoing && <Text span size="xs" c="dimmed" ml={4}>{item.progress}%</Text>}
