@@ -37,20 +37,20 @@ describe("SeatChart", () => {
     renderChart(true);
     const img = await screen.findByRole("img", { name: "자리 배치도" });
     expect(img.getAttribute("src")).toBe("/api/seat-chart/image?v=42");
-    expect(screen.getByRole("button", { name: "이미지 바꾸기" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "삭제" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "이미지 변경" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "자리 배치도 삭제" })).toBeTruthy();
     cleanup();
 
     renderChart(false);
     expect(await screen.findByRole("img", { name: "자리 배치도" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "이미지 바꾸기" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "이미지 변경" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "자리 배치도 삭제" })).toBeNull();
   });
 
   it("배치도가 없으면 안내 문구와 관리자에게 올리기 버튼을 보여 준다", async () => {
     vi.mocked(getSeatChart).mockResolvedValue({ exists: false, version: null, updatedAt: null });
     renderChart(true);
-    expect(await screen.findByText("자리 배치도를 등록해주세요.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "이미지 올리기" })).toBeTruthy();
+    expect(await screen.findByText("등록된 자리 배치도가 없습니다.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "이미지 등록" })).toBeTruthy();
   });
 });

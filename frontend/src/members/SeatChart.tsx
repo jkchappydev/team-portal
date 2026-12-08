@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Alert, Button, FileButton, Group, Modal, Paper, Stack, Text, Title, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Alert, Button, FileButton, Group, Modal, Paper, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteSeatChart, getSeatChart, seatChartImageUrl, uploadSeatChart } from "../api/seatChart";
+import { TrashIcon } from "../layout/SidebarIcons";
 
 const SEAT_CHART_KEY = ["seatChart"];
 const ACCEPT = "image/png,image/jpeg,image/gif,image/webp";
@@ -29,16 +30,24 @@ export function SeatChart({ admin }: { admin: boolean }) {
     <Stack gap="sm">
       <Group justify="space-between">
         <Title order={5}>자리 배치도</Title>
+        {/* 관리자 조작: 변경은 회색 테두리 버튼, 삭제는 휴지통과 같은 회색 아이콘(올리면 빨강, 빨간 버튼은 확인 창에만) */}
         {admin && (
-          <Group gap="xs">
+          <Group gap={4}>
             <FileButton accept={ACCEPT} onChange={(file) => file && upload.mutate(file)}>
               {(props) => (
                 <Button {...props} size="xs" variant="default" loading={upload.isPending}>
-                  {src ? "이미지 바꾸기" : "이미지 올리기"}
+                  {src ? "이미지 변경" : "이미지 등록"}
                 </Button>
               )}
             </FileButton>
-            {src && <Button size="xs" variant="subtle" color="red" onClick={() => setConfirmDelete(true)}>삭제</Button>}
+            {src && (
+              <Tooltip label="삭제" withArrow openDelay={300}>
+                <ActionIcon className="trash-purge" variant="subtle" color="gray" size={30} aria-label="자리 배치도 삭제"
+                  onClick={() => setConfirmDelete(true)}>
+                  <TrashIcon />
+                </ActionIcon>
+              </Tooltip>
+            )}
           </Group>
         )}
       </Group>
@@ -50,8 +59,8 @@ export function SeatChart({ admin }: { admin: boolean }) {
             <img src={src} alt="자리 배치도" style={{ display: "block", maxWidth: "100%", height: "auto", margin: "0 auto" }} />
           </UnstyledButton>
         ) : (
-          <Text size="sm" c="dimmed">
-            {admin ? "자리 배치도를 등록해주세요." : "아직 자리 배치도가 없습니다."}
+          <Text size="sm" c="dimmed" ta="center" py="md">
+            등록된 자리 배치도가 없습니다.
           </Text>
         )}
       </Paper>
