@@ -47,8 +47,8 @@ server:
 
 app:
   auth:
-    allowed-email-domains: ${ALLOWED_EMAIL_DOMAINS:example.com,example.org}
-    allowed-hosted-domains: ${ALLOWED_HOSTED_DOMAINS:example.org,example.com}
+    allowed-email-domains: ${ALLOWED_EMAIL_DOMAINS:example.com,example.org,keci.kr,shingu.or.kr}
+    allowed-hosted-domains: ${ALLOWED_HOSTED_DOMAINS:example.org,example.com,keci.kr,shingu.or.kr}
     allowed-emails: ${ALLOWED_EMAILS:}
   storage:
     path: ${STORAGE_PATH:./storage}

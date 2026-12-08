@@ -52,7 +52,7 @@ export function LoginPage() {
         <Button component="a" href="/oauth2/authorization/google" variant="default" size="md" radius="md" fullWidth leftSection={<GoogleIcon />}>
           Google로 로그인
         </Button>
-        <Text size="xs" c="dimmed" ta="center">@example.com, @example.org 계정만 사용할 수 있습니다.<br />처음 로그인하면 관리자 승인 후 이용할 수 있습니다.</Text>
+        <Text size="xs" c="dimmed" ta="center">최초 로그인 시 관리자 승인 후 이용 가능합니다.</Text>
       </Stack>
     </AuthCard>
   );
