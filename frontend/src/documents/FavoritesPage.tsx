@@ -1,22 +1,22 @@
 import { useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { Alert, Box, Group, Stack, Text, Title, UnstyledButton } from "@mantine/core";
+import { Alert, Box, Group, Paper, Stack, Text, Title, UnstyledButton } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { FAVORITES_KEY, favoritePath, listFavorites, moveFavorite } from "../api/favorites";
 import type { FavoriteDto } from "../api/favorites";
-import { DragHandleIcon } from "./DragHandleIcon";
+import { FavoriteButton } from "./FavoriteButton";
 import { dropSlotAt, moveIndexOf } from "./dropSlot";
 import { PageIcon } from "./PageIconView";
 import { listSpaces } from "../api/spaces";
 import { useReorderAnimation } from "../layout/reorderAnimation";
 
-const rowStyle = { display: "block", width: "100%", padding: "6px 8px", borderRadius: 6 };
+
 
 const DRAG_TYPE = "application/x-portal-favorite";
 
-// 즐겨찾기한 페이지 목록 (하위 페이지 목록과 같은 모양, 왼쪽 ⠿ 손잡이로 끌어서 순서 변경)
+// 즐겨찾기한 페이지 목록 (흰 면 위 줄, 줄을 끌어서 순서 변경, 오른쪽 별로 제거)
 export function FavoritesPage() {
   const queryClient = useQueryClient();
   const { data: favorites = [], error, isLoading } = useQuery({ queryKey: FAVORITES_KEY, queryFn: listFavorites });
@@ -68,84 +68,84 @@ export function FavoritesPage() {
     return undefined;
   };
 
+  // 줄 옆 옅은 위치: 프로젝트 본문은 제목이 곧 프로젝트 이름이라 비우고, 하위 페이지는 속한 프로젝트·페이지 이름
+  const locationOf = (favorite: FavoriteDto) => (favorite.home ? null : spaces.find((space) => space.id === favorite.spaceId)?.name ?? null);
+
   return (
-    // 팀원 목록·관리 화면과 같은 배치: 큰 제목 아래 소제목 줄과 목록
-    <Stack maw={960} gap="xl">
-      <Title order={3}>즐겨찾기</Title>
-      <Stack gap="sm">
-        <Group justify="space-between">
-          <Group gap="xs">
-            <Title order={5}>페이지</Title>
-            <Text size="sm" c="dimmed">{favorites.length}개</Text>
-          </Group>
-          {favorites.length > 1 && <Text size="xs" c="dimmed">드래그하여 순서를 변경할 수 있습니다.</Text>}
+    // 공유 보관함과 같은 머리(제목 + 옅은 개수), 목록은 흰 면 위 줄
+    <Stack maw={960} gap="md">
+      <Group justify="space-between" gap="sm">
+        <Group gap="xs">
+          <Title order={3}>즐겨찾기</Title>
+          {favorites.length > 0 && <Text size="sm" c="dimmed">{favorites.length}개</Text>}
         </Group>
-        {error && <Alert color="red">즐겨찾기를 불러오지 못했습니다.</Alert>}
-        {reorder.error && (
-          <Alert color="red">{reorder.error instanceof ApiError ? reorder.error.message : "순서를 바꾸지 못했습니다."}</Alert>
-        )}
-        {!isLoading && !error && favorites.length === 0 ? (
-          <Text size="sm" c="dimmed">즐겨찾기한 페이지가 없습니다.</Text>
-        ) : (
-          // 테두리 없이 줄만 두고, 왼쪽 ⠿ 손잡이로 끌어서 순서 변경 (손잡이는 줄 왼쪽 바깥, 화면 여백 안에 표시)
-          <Box>
-            <Box
-              ref={listRef}
-              onDragOver={(e: DragEvent<HTMLDivElement>) => {
-                if (draggingId.current === null) return;
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-                setDropSlot(slotOf(e));
-              }}
-              onDragLeave={(e: DragEvent<HTMLDivElement>) => {
-                // 목록 안의 다른 요소로 옮겨 갈 때는 가로선 유지
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropSlot(null);
-              }}
-              onDrop={(e: DragEvent<HTMLDivElement>) => {
-                if (draggingId.current === null) return;
-                e.preventDefault();
-                dropAt(slotOf(e));
-              }}
-            >
-              {favorites.map((favorite, rowIndex) => (
+        {favorites.length > 1 && <Text size="xs" c="dimmed" visibleFrom="sm">드래그하여 순서를 변경할 수 있습니다.</Text>}
+      </Group>
+      {error && <Alert color="red">즐겨찾기를 불러오지 못했습니다.</Alert>}
+      {reorder.error && (
+        <Alert color="red">{reorder.error instanceof ApiError ? reorder.error.message : "순서를 바꾸지 못했습니다."}</Alert>
+      )}
+      {!isLoading && !error && favorites.length === 0 ? (
+        <Paper withBorder radius="md" px="md" py="xl">
+          <Text size="sm" c="dimmed" ta="center">즐겨찾기한 페이지가 없습니다.</Text>
+        </Paper>
+      ) : favorites.length > 0 && (
+        // 줄을 끌어서 순서 변경, 오른쪽 별로 즐겨찾기에서 제거 (페이지 머리의 별과 같은 버튼)
+        <Paper withBorder radius="md" p={6} className="favorites-list">
+          <Box
+            ref={listRef}
+            onDragOver={(e: DragEvent<HTMLDivElement>) => {
+              if (draggingId.current === null) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
+              setDropSlot(slotOf(e));
+            }}
+            onDragLeave={(e: DragEvent<HTMLDivElement>) => {
+              // 목록 안의 다른 요소로 옮겨 갈 때는 가로선 유지
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropSlot(null);
+            }}
+            onDrop={(e: DragEvent<HTMLDivElement>) => {
+              if (draggingId.current === null) return;
+              e.preventDefault();
+              dropAt(slotOf(e));
+            }}
+          >
+            {favorites.map((favorite, rowIndex) => {
+              const location = locationOf(favorite);
+              return (
                 <Box
                   key={favorite.documentId}
                   className="page-row child-page-row"
                   data-testid={`favorite-row-${favorite.documentId}`}
                   data-drop-position={dropPositionOf(rowIndex)}
                   data-flip-id={`favorite-${favorite.documentId}`}
+                  // 손잡이 없이 줄 어디를 잡아도 끌어서 순서 변경 (링크는 끌리지 않게 두고 줄이 끌림)
+                  draggable
+                  onDragStart={(e: DragEvent<HTMLDivElement>) => {
+                    // 브라우저가 링크 주소를 자동으로 싣지 않게 비움
+                    e.dataTransfer.clearData();
+                    e.dataTransfer.setData(DRAG_TYPE, String(favorite.documentId));
+                    e.dataTransfer.effectAllowed = "move";
+                    draggingId.current = favorite.documentId;
+                  }}
+                  onDragEnd={() => {
+                    draggingId.current = null;
+                    setDropSlot(null);
+                  }}
                 >
-                  <span
-                    className="child-page-handle"
-                    role="button"
-                    aria-label={`${favorite.title} 끌어서 순서 변경`}
-                    title="끌어서 순서 변경"
-                    draggable
-                    onDragStart={(e: DragEvent<HTMLSpanElement>) => {
-                      e.dataTransfer.clearData();
-                      e.dataTransfer.setData(DRAG_TYPE, String(favorite.documentId));
-                      e.dataTransfer.effectAllowed = "move";
-                      // 손잡이가 아닌 줄 전체가 끌리는 모양으로 표시
-                      const rowEl = e.currentTarget.parentElement;
-                      if (rowEl) e.dataTransfer.setDragImage?.(rowEl, 16, rowEl.offsetHeight / 2);
-                      draggingId.current = favorite.documentId;
-                    }}
-                    onDragEnd={() => {
-                      draggingId.current = null;
-                      setDropSlot(null);
-                    }}
-                  >
-                    <DragHandleIcon />
-                  </span>
-                  <UnstyledButton component={Link} to={favoritePath(favorite)} style={rowStyle} draggable={false}>
-                    <Text size="sm"><PageIcon icon={favorite.icon} project={favorite.home && projectIds.has(favorite.spaceId)} />{" "}<span>{favorite.title}</span></Text>
+                  <UnstyledButton component={Link} to={favoritePath(favorite)} className="favorite-row-link" draggable={false}>
+                    <Text size="sm" truncate style={{ minWidth: 0 }}>
+                      <PageIcon icon={favorite.icon} project={favorite.home && projectIds.has(favorite.spaceId)} />{" "}<span>{favorite.title}</span>
+                    </Text>
+                    {location && <Text size="xs" c="dimmed" truncate style={{ flexShrink: 1, minWidth: 0 }}>{location}</Text>}
                   </UnstyledButton>
+                  <Box className="favorite-row-star"><FavoriteButton documentId={favorite.documentId} /></Box>
                 </Box>
-              ))}
-            </Box>
+              );
+            })}
           </Box>
-        )}
-      </Stack>
+        </Paper>
+      )}
     </Stack>
   );
 }
