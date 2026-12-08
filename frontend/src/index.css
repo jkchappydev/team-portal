@@ -2830,14 +2830,20 @@ html[data-pointer-block-drag] .bn-side-menu {
   color: inherit;
 }
 
-/* 반납하기: 평소엔 빨간 글자만, 올리면 연한 빨간 배경이 서서히 (글자 위치는 칸 왼쪽에 맞춤) */
+/* 노트북 반납하기: 늘 보이는 옅은 빨강 바탕 버튼, 마우스를 올리면 한 단계 진하게 */
 .laptop-return {
-  margin-left: -8px;
   padding-inline: 8px;
+  border-radius: 6px;
   transition: background-color 150ms ease;
 }
-.laptop-return:hover {
-  background-color: var(--mantine-color-red-light);
+/* 다크 모드 기본 light 버튼은 탁한 진한 빨강 바탕에 흰 글자라 무거워 보여, 반투명 빨강 바탕 + 밝은 빨강 글자로 */
+/* (색 변수는 Mantine이 인라인으로 넣어 덮어쓸 수 없으므로 바탕·글자색을 직접 지정) */
+[data-mantine-color-scheme="dark"] .laptop-return.laptop-return {
+  background: rgba(250, 82, 82, 0.15);
+  color: var(--mantine-color-red-3);
+}
+[data-mantine-color-scheme="dark"] .laptop-return.laptop-return:hover {
+  background: rgba(250, 82, 82, 0.25);
 }
 @media (prefers-reduced-motion: reduce) {
   .laptop-return {

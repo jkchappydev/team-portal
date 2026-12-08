@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button, Group, Modal, Select, Stack, TextInput, Textarea } from "@mantine/core";
+import { Alert, Button, Group, Input, Modal, SegmentedControl, Select, Stack, Text, TextInput, Textarea } from "@mantine/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError } from "../api/client";
 import { createLoan, updateLoan } from "../api/laptops";
@@ -8,7 +8,7 @@ import { listMembers } from "../api/members";
 import type { MemberDto } from "../api/members";
 import { listSubTeams, listTeams } from "../api/teams";
 import { useLastValue } from "../layout/useLastValue";
-import { fromLocalInput, toLocalInput } from "./loanTime";
+import { fromLocalInput, joinLocalInput, shiftLocalInput, splitLocalInput, timeOptions, toLocalInput } from "./loanTime";
 
 interface Props {
   laptops: LaptopDto[];
@@ -24,6 +24,40 @@ function defaultStart(): Date {
   date.setMinutes(0, 0, 0);
   date.setHours(date.getHours() + 1);
   return date;
+}
+
+const HOUR = 3_600_000;
+// 사용 시간 빠른 선택 (시작 일시 기준으로 종료 일시를 맞춤)
+const DURATIONS = [1, 2, 3, 4];
+// "퇴근 시각까지" 버튼의 시각
+const END_OF_DAY = "18:00";
+
+// 날짜 칸 + 30분 단위 시각 선택 (datetime-local 값 하나를 날짜·시각 두 칸으로 나눠 입력)
+// 직접 입력은 막고 고르기만 함: 날짜 칸은 눌러서 달력으로만(키 입력은 Tab 이동만 허용), 시각은 목록에서만
+function DateTimeField({ label, value, onChange, error }: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string | null;
+}) {
+  const { date, time } = splitLocalInput(value);
+  return (
+    <Input.Wrapper label={label} withAsterisk error={error}>
+      <Group gap="xs" wrap="nowrap" align="flex-start">
+        <TextInput type="date" aria-label={`${label} 날짜`} value={date} style={{ flex: 1 }} error={!!error}
+          onClick={(e) => e.currentTarget.showPicker?.()}
+          onKeyDown={(e) => {
+            if (e.key === "Tab") return;
+            e.preventDefault();
+            if (e.key === "Enter" || e.key === " ") e.currentTarget.showPicker?.();
+          }}
+          onPaste={(e) => e.preventDefault()}
+          onChange={(e) => onChange(joinLocalInput(e.currentTarget.value, time))} />
+        <Select aria-label={`${label} 시각`} w={104} allowDeselect={false} maxDropdownHeight={240} error={!!error}
+          data={timeOptions(time)} value={time || null} onChange={(v) => v && onChange(joinLocalInput(date, v))} />
+      </Group>
+    </Input.Wrapper>
+  );
 }
 
 // 노트북 예약 추가·수정 창: 노트북, 사용 시작·끝, 내용, 주관부서/팀(목록에서 고르거나 직접 입력), 담당자, 비고
@@ -72,6 +106,17 @@ function LoanForm({ laptops, loan, onClose, onSaved }: Props) {
   const from = fromLocalInput(startsAt);
   const to = fromLocalInput(endsAt);
   const periodError = from && to && to <= from ? "종료 일시는 시작 일시보다 뒤여야 합니다." : null;
+  const duration = from && to ? to.getTime() - from.getTime() : null;
+
+  // 시작 일시를 바꾸면 사용 시간을 그대로 두고 종료 일시도 같이 옮김 (사용 시간이 올바를 때만)
+  const changeStart = (next: string) => {
+    const nextFrom = fromLocalInput(next);
+    if (nextFrom && from && duration && duration > 0) setEndsAt(shiftLocalInput(startsAt, nextFrom.getTime() - from.getTime() + duration));
+    setStartsAt(next);
+  };
+  // 빠른 선택: 시작 일시 + n시간, 또는 시작한 날 퇴근 시각까지
+  const endOfDay = joinLocalInput(splitLocalInput(startsAt).date, END_OF_DAY);
+  const endOfDayDisabled = !from || (fromLocalInput(endOfDay)?.getTime() ?? 0) <= from.getTime();
   const canSave = !!laptopId && !!from && !!to && !periodError && purpose.trim().length > 0 && !!validOrganization && !!memberId;
 
   const save = useMutation({
@@ -90,11 +135,21 @@ function LoanForm({ laptops, loan, onClose, onSaved }: Props) {
         {save.error && <Alert color="red" style={{ whiteSpace: "pre-line" }}>{save.error instanceof ApiError ? save.error.message : "저장하지 못했습니다."}</Alert>}
         <Select label="노트북" withAsterisk data={laptops.map((l) => ({ value: String(l.id), label: l.name }))} value={laptopId}
           onChange={setLaptopId} allowDeselect={false} />
-        <Group grow align="flex-start">
-          <TextInput type="datetime-local" label="시작 일시" withAsterisk value={startsAt} onChange={(e) => setStartsAt(e.currentTarget.value)} />
-          <TextInput type="datetime-local" label="종료 일시" withAsterisk value={endsAt} onChange={(e) => setEndsAt(e.currentTarget.value)}
-            error={periodError} />
-        </Group>
+        <DateTimeField label="시작 일시" value={startsAt} onChange={changeStart} />
+        <Stack gap={6}>
+          <DateTimeField label="종료 일시" value={endsAt} onChange={setEndsAt} error={periodError} />
+          {/* 앱의 다른 보기 전환과 같은 세그먼트 모양, 지금 사용 시간과 맞는 칸이 선택 상태 (맞는 칸이 없으면 선택 없음) */}
+          <Group gap={6} wrap="wrap">
+            <Text fz="xs" c="dimmed" style={{ flexShrink: 0 }}>사용 시간</Text>
+            <SegmentedControl size="xs" aria-label="사용 시간 선택" disabled={!from}
+              value={endsAt === endOfDay ? "eod" : DURATIONS.find((hours) => duration === hours * HOUR)?.toString() ?? ""}
+              onChange={(v) => setEndsAt(v === "eod" ? endOfDay : shiftLocalInput(startsAt, Number(v) * HOUR))}
+              data={[
+                ...DURATIONS.map((hours) => ({ value: String(hours), label: `${hours}시간` })),
+                { value: "eod", label: `${END_OF_DAY}까지`, disabled: endOfDayDisabled },
+              ]} />
+          </Group>
+        </Stack>
         <TextInput label="내용" withAsterisk placeholder="예: 기획1팀 회의" maxLength={200} value={purpose}
           onChange={(e) => setPurpose(e.currentTarget.value)} />
         <Select label="주관부서 / 팀" withAsterisk placeholder="선택" searchable data={organizations}

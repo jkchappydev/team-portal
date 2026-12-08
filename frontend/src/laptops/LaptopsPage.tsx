@@ -12,21 +12,22 @@ import { useLastValue } from "../layout/useLastValue";
 import { showToast } from "../toast/toastStore";
 import { LaptopListDialog } from "./LaptopListDialog";
 import { LoanDialog } from "./LoanDialog";
-import { formatDate, formatDay, formatPeriod, inUse, monthRange } from "./loanTime";
+import { formatDate, formatDay, formatPeriod, inUse, monthRange, returnLabel } from "./loanTime";
 
 const DAY_MS = 24 * 3_600_000;
 
 // 노트북 한 대의 지금 상태: 사용 중 → 반납 전(끝났는데 반납 안 함) → 다음 예약 → 예약 없음
 // word: 막대와 같은 색으로 보일 상태 글자, detail: 그 뒤 시간·담당자 (없으면 null)
-function laptopStatus(laptop: LaptopDto, loans: LoanDto[], now: Date): { color: string; label: string; word: string; detail: string | null } {
+// color·shade: 막대와 상태 글자가 같이 쓰는 색 (사용 중·반납 전은 진한 7, 사용 가능은 밝은 5)
+function laptopStatus(laptop: LaptopDto, loans: LoanDto[], now: Date): { color: string; shade: number; label: string; word: string; detail: string | null } {
   const mine = loans.filter((loan) => loan.laptopId === laptop.id);
   const current = mine.find((loan) => inUse(loan, now));
-  if (current) return { color: "orange", label: "사용 중", word: "사용 중", detail: `${formatPeriod(current.startsAt, current.endsAt)} · ${current.memberName ?? "-"}` };
+  if (current) return { color: "orange", shade: 7, label: "사용 중", word: "사용 중", detail: `${formatPeriod(current.startsAt, current.endsAt)} · ${current.memberName ?? "-"}` };
   const overdue = mine.find((loan) => !loan.returnedOn && new Date(loan.endsAt) <= now);
-  if (overdue) return { color: "red", label: "반납 전", word: "반납 전", detail: `${formatPeriod(overdue.startsAt, overdue.endsAt)} · ${overdue.memberName ?? "-"}` };
+  if (overdue) return { color: "red", shade: 7, label: "반납 전", word: "반납 전", detail: `${formatPeriod(overdue.startsAt, overdue.endsAt)} · ${overdue.memberName ?? "-"}` };
   const next = mine.filter((loan) => new Date(loan.startsAt) > now).sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
-  if (next) return { color: "green", label: "사용 가능", word: "다음 예약", detail: `${formatPeriod(next.startsAt, next.endsAt)} · ${next.memberName ?? "-"}` };
-  return { color: "green", label: "사용 가능", word: "예약 없음", detail: null };
+  if (next) return { color: "green", shade: 5, label: "사용 가능", word: "다음 예약", detail: `${formatPeriod(next.startsAt, next.endsAt)} · ${next.memberName ?? "-"}` };
+  return { color: "green", shade: 5, label: "사용 가능", word: "예약 없음", detail: null };
 }
 
 // 노트북 관리: 위에 노트북별 지금 상태, 아래에 달별 대여 기록 (누구나 예약·반납, 고치고 지우는 건 등록한 사람·담당자·관리자)
@@ -89,16 +90,16 @@ export function LaptopsPage() {
           return (
             // 왼쪽 세로 막대 색으로 상태 (주황 사용 중, 빨강 반납 전, 초록 사용 가능), 아래 줄에 시간·담당자
             <Paper key={laptop.id} withBorder radius="md" py="md" pr="md" pl={30} className="laptop-card"
-              style={{ "--laptop-status": `var(--mantine-color-${status.color}-5)` } as CSSProperties}
+              style={{ "--laptop-status": `var(--mantine-color-${status.color}-${status.shade})` } as CSSProperties}
               aria-label={`${laptop.name} ${status.label}`}>
               <Group gap={6} wrap="nowrap" align="baseline">
                 <Text fw={600} truncate>{laptop.name}</Text>
                 {laptop.memo && <Text size="xs" c="dimmed" truncate style={{ flexShrink: 1 }}>{laptop.memo}</Text>}
               </Group>
-              <Group gap={6} wrap="nowrap" mt={6} c={`${status.color}.7`}>
+              <Group gap={6} wrap="nowrap" mt={6} c={`${status.color}.${status.shade}`}>
                 <CalendarIcon />
                 <Text size="sm" truncate>
-                  <Text span size="sm" fw={500} c={`${status.color}.7`}>{status.word}</Text>
+                  <Text span size="sm" fw={500} c={`${status.color}.${status.shade}`}>{status.word}</Text>
                   {status.detail && <Text span size="sm" c="dimmed">{` · ${status.detail}`}</Text>}
                 </Text>
               </Group>
@@ -130,7 +131,7 @@ export function LaptopsPage() {
                   <Table.Th miw={200}>내용</Table.Th>
                   <Table.Th w={130}>주관부서 / 팀</Table.Th>
                   <Table.Th w={150}>담당자</Table.Th>
-                  <Table.Th w={100}>반납일</Table.Th>
+                  <Table.Th w={130}>반납 여부</Table.Th>
                   <Table.Th miw={80}>비고</Table.Th>
                   <Table.Th w={40} />
                 </Table.Tr>
@@ -155,8 +156,10 @@ export function LaptopsPage() {
                       ) : "-"}
                     </Table.Td>
                     <Table.Td>
-                      {loan.returnedOn ? formatDate(loan.returnedOn) : (
-                        <Button className="laptop-return" size="compact-sm" variant="transparent" color="red" fw={400} onClick={() => { returned.reset(); setReturning(loan); }}>반납하기</Button>
+                      {loan.returnedOn ? (
+                        <Text size="sm" c="dimmed" title={`반납일 ${formatDate(loan.returnedOn)}`}>{returnLabel(loan.returnedOn, loan.endsAt)}</Text>
+                      ) : (
+                        <Button className="laptop-return" size="compact-sm" variant="light" color="red" fw={500} onClick={() => { returned.reset(); setReturning(loan); }}>반납하기</Button>
                       )}
                     </Table.Td>
                     <Table.Td><Text size="sm" lineClamp={2} title={loan.note ?? undefined}>{loan.note ?? ""}</Text></Table.Td>

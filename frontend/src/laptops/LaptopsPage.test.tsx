@@ -86,6 +86,30 @@ describe("LaptopsPage", () => {
     await waitFor(() => expect(createLoan).toHaveBeenCalledWith(expect.objectContaining({ laptopId: 1, purpose: "주간 회의", memberId: 1, organization: "플랫폼팀" })));
   });
 
+  it("예약 창은 날짜·시각을 나눠 고르고, 사용 시간 버튼으로 종료 일시를 맞추며, 시작을 옮기면 종료도 같이 옮긴다", async () => {
+    vi.mocked(listLoans).mockResolvedValue([loan(1, {})]);
+    renderPage();
+    await screen.findByRole("button", { name: "회의1 메뉴" });
+    fireEvent.click(screen.getByRole("button", { name: "+ 예약하기" }));
+    const dialog = await screen.findByRole("dialog", { name: "노트북 예약" });
+    const value = (label: string) => (within(dialog).getAllByLabelText(label).find((el) => el.tagName === "INPUT") as HTMLInputElement).value;
+    // 기본은 다음 정시부터 2시간이라 2시간 버튼이 선택 상태
+    const startTime = value("시작 일시 시각");
+    expect(startTime).toMatch(/^\d{2}:00$/);
+
+    fireEvent.click(within(dialog).getByRole("radio", { name: "3시간" }));
+    const plus = (time: string, hours: number) => `${String((Number(time.slice(0, 2)) + hours) % 24).padStart(2, "0")}:00`;
+    expect(value("종료 일시 시각")).toBe(plus(startTime, 3));
+
+    // 시작 날짜를 하루 뒤로 옮기면 종료 날짜도 하루 뒤로 (사용 시간 유지)
+    const startDate = value("시작 일시 날짜");
+    const endDate = value("종료 일시 날짜");
+    const nextDay = (date: string) => { const [y, m, d] = date.split("-").map(Number); const n = new Date(y, m - 1, d + 1); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; };
+    fireEvent.change(within(dialog).getByLabelText("시작 일시 날짜"), { target: { value: nextDay(startDate) } });
+    expect(value("종료 일시 날짜")).toBe(nextDay(endDate));
+    expect(value("종료 일시 시각")).toBe(plus(startTime, 3));
+  });
+
   it("관리자만 노트북 목록 버튼이 보인다", async () => {
     vi.mocked(listLoans).mockResolvedValue([]);
     renderPage();
