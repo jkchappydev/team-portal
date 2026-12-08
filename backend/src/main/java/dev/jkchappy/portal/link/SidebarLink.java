@@ -32,7 +32,7 @@ public class SidebarLink {
   @Column(length = 32)
   private String icon;
 
-  // 계정 정보 (선택, 링크를 누르면 뜨는 팝업에 표시)
+  // 계정 정보 (선택, 링크를 누르면 뜨는 팝업에 표시), AccountInfoCipher로 암호화한 값을 저장
   @Column(name = "account_info", columnDefinition = "TEXT")
   private String accountInfo;
 
@@ -77,6 +77,11 @@ public class SidebarLink {
     this.icon = icon;
     this.accountInfo = accountInfo;
     this.updatedAt = Instant.now();
+  }
+
+  // 평문으로 남은 계정 정보를 암호화 값으로 바꿈 (내용은 같으므로 수정 일시는 그대로)
+  public void replaceStoredAccountInfo(String storedAccountInfo) {
+    this.accountInfo = storedAccountInfo;
   }
 
   public void changeSortOrder(int sortOrder) {

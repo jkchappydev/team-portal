@@ -103,4 +103,22 @@ class SidebarLinkControllerTest {
         .content("{\"index\":-1}"))
       .andExpect(status().isBadRequest());
   }
+
+  // 계정 정보는 링크별 조회로만 내려줌 (보고 있는 팀을 함께 넘김)
+  @Test
+  void account_returnsDecryptedInfo() throws Exception {
+    org.mockito.Mockito.when(linkService.findAccountInfo(3L, 1L, "운영팀"))
+      .thenReturn(new dev.jkchappy.portal.link.dto.LinkAccountResponse("아이디 admin"));
+
+    mockMvc.perform(get("/api/links/3/account")
+        .with(loginAs(1L))
+        .header("X-Portal-Team", java.net.URLEncoder.encode("운영팀", java.nio.charset.StandardCharsets.UTF_8)))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.accountInfo").value("아이디 admin"));
+  }
+
+  @Test
+  void account_withoutUser_returns401() throws Exception {
+    mockMvc.perform(get("/api/links/3/account")).andExpect(status().isUnauthorized());
+  }
 }

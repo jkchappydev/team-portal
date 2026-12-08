@@ -1,6 +1,7 @@
 package dev.jkchappy.portal.link;
 
 import dev.jkchappy.portal.common.ApiResponse;
+import dev.jkchappy.portal.link.dto.LinkAccountResponse;
 import dev.jkchappy.portal.link.dto.LinkPositionRequest;
 import dev.jkchappy.portal.link.dto.LinkRequest;
 import dev.jkchappy.portal.link.dto.LinkResponse;
@@ -52,6 +53,13 @@ public class SidebarLinkController {
     @CurrentUser Long userId) {
     linkService.move(id, request.index());
     return ApiResponse.ok(null);
+  }
+
+  // 링크 하나의 계정 정보 (목록에는 싣지 않고 팝업·수정 창을 열 때 조회)
+  @GetMapping("/{id}/account")
+  public ApiResponse<LinkAccountResponse> account(@PathVariable Long id, @CurrentUser Long userId,
+    @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    return ApiResponse.ok(linkService.findAccountInfo(id, userId, TeamHeader.decode(team)));
   }
 
   @DeleteMapping("/{id}")

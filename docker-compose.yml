@@ -34,6 +34,8 @@ services:
       STORAGE_PATH: /app/storage
       MAX_UPLOAD_SIZE: 50MB
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN을 .env에 설정하세요}
+      # 링크 계정 정보 암호화 키 (한 번 정하면 바꾸지 않음, 바꾸면 저장된 계정 정보를 읽을 수 없음)
+      LINK_SECRET_KEY: ${LINK_SECRET_KEY:?LINK_SECRET_KEY를 .env에 설정하세요}
       HOLIDAY_API_KEY: ${HOLIDAY_API_KEY:-}
       CS_API_URL: ${CS_API_URL:-}
       CS_API_KEY: ${CS_API_KEY:-}

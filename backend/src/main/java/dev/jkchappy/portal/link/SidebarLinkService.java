@@ -2,6 +2,7 @@ package dev.jkchappy.portal.link;
 
 import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
+import dev.jkchappy.portal.link.dto.LinkAccountResponse;
 import dev.jkchappy.portal.link.dto.LinkRequest;
 import dev.jkchappy.portal.link.dto.LinkResponse;
 import dev.jkchappy.portal.member.MemberRepository;
@@ -11,6 +12,7 @@ import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,13 +23,18 @@ public class SidebarLinkService {
   private final SidebarLinkRepository linkRepository;
   private final MemberRepository memberRepository;
   private final TeamService teamService;
+  private final AccountInfoCipher accountInfoCipher;
 
-  public SidebarLinkService(SidebarLinkRepository linkRepository) { this(linkRepository, null, null); }
+  public SidebarLinkService(SidebarLinkRepository linkRepository, AccountInfoCipher accountInfoCipher) {
+    this(linkRepository, null, null, accountInfoCipher);
+  }
   @Autowired
-  public SidebarLinkService(SidebarLinkRepository linkRepository, MemberRepository memberRepository, TeamService teamService) {
+  public SidebarLinkService(SidebarLinkRepository linkRepository, MemberRepository memberRepository, TeamService teamService,
+    AccountInfoCipher accountInfoCipher) {
     this.linkRepository = linkRepository;
     this.memberRepository = memberRepository;
     this.teamService = teamService;
+    this.accountInfoCipher = accountInfoCipher;
   }
 
   @Transactional(readOnly = true)
@@ -51,7 +58,7 @@ public class SidebarLinkService {
     }
     int sortOrder = linkRepository.findMaxTeamSortOrder(team) + 1;
     return LinkResponse.from(linkRepository.save(
-      SidebarLink.create(title, uri.toString(), icon, normalizeAccountInfo(request.accountInfo()), sortOrder, userId, team)));
+      SidebarLink.create(title, uri.toString(), icon, encryptAccountInfo(request.accountInfo()), sortOrder, userId, team)));
   }
 
   public LinkResponse create(LinkRequest request, Long userId) { return create(request, userId, null); }
@@ -60,6 +67,29 @@ public class SidebarLinkService {
   static String normalizeAccountInfo(String raw) {
     if (raw == null || raw.isBlank()) return null;
     return raw.strip();
+  }
+
+  // 정리한 계정 정보를 암호화해 저장 값으로 (없으면 없음)
+  private String encryptAccountInfo(String raw) {
+    return accountInfoCipher.encrypt(normalizeAccountInfo(raw));
+  }
+
+  // 링크 하나의 계정 정보 (팝업·수정 창을 열 때만 조회, 보고 있는 팀의 링크가 아니면 없는 것으로 처리)
+  @Transactional(readOnly = true)
+  public LinkAccountResponse findAccountInfo(Long id, Long userId, String requestedTeam) {
+    SidebarLink link = getLink(id);
+    if (memberRepository != null && !Objects.equals(link.getTeam(), visibleTeam(userId, requestedTeam))) {
+      throw new BusinessException(ErrorCode.NOT_FOUND);
+    }
+    return new LinkAccountResponse(accountInfoCipher.decrypt(link.getAccountInfo()));
+  }
+
+  // 암호화 전에 평문으로 저장된 계정 정보를 암호화 (바꾼 건수)
+  @Transactional
+  public int encryptPlainAccountInfo() {
+    List<SidebarLink> plain = linkRepository.findPlainAccountInfo();
+    plain.forEach(link -> link.replaceStoredAccountInfo(accountInfoCipher.encrypt(link.getAccountInfo())));
+    return plain.size();
   }
 
   // 아이콘은 선택값, 짧은 이모지 글자만 허용 (주소·업로드 이미지 형식은 거부)
@@ -78,7 +108,7 @@ public class SidebarLinkService {
     SidebarLink link = getLink(id);
     URI uri = normalize(request.url());
     link.change(request.title().trim(), uri.toString(), normalizeIcon(request.icon()),
-      normalizeAccountInfo(request.accountInfo()));
+      encryptAccountInfo(request.accountInfo()));
     return LinkResponse.from(link);
   }
 

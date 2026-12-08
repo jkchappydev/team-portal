@@ -7,6 +7,7 @@ import type { LinkDto } from "../api/links";
 import { ApiError } from "../api/client";
 import { markNewItem } from "./reorderAnimation";
 import { LinkIcon } from "./SidebarIcons";
+import { useLinkAccount } from "./useLinkAccount";
 
 interface Props {
   opened: boolean;
@@ -63,15 +64,20 @@ function LinkBody({ onClose, editing }: { onClose: () => void; editing: LinkDto 
   const [title, setTitle] = useState(editing?.title ?? "");
   const [url, setUrl] = useState(editing?.url ?? "");
   const [icon, setIcon] = useState<string | null>(editing?.icon ?? null);
-  const [accountInfo, setAccountInfo] = useState(editing?.accountInfo ?? "");
+  // 손대기 전에는 저장된 계정 정보를 보여 주고, 고치면 고친 값 (null이면 손대지 않음)
+  const [editedAccount, setEditedAccount] = useState<string | null>(null);
+  // 수정이면 저장된 계정 정보를 따로 읽어 채움 (다 읽기 전에 저장하면 계정 정보가 지워지므로 저장을 막음)
+  const account = useLinkAccount(editing);
+  const accountLoading = !!editing?.hasAccountInfo && !account.isSuccess;
+  const accountInfo = editedAccount ?? account.data ?? "";
   const urlRef = useRef<HTMLInputElement>(null);
   const add = useMutation({
     mutationFn: () => {
       // 계정 정보는 선택값, 비어 있으면 없음으로 저장
-      const account = accountInfo.trim() || null;
+      const accountValue = accountInfo.trim() || null;
       return editing
-        ? updateLink(editing.id, url.trim(), title.trim(), icon, account)
-        : createLink(url.trim(), title.trim(), icon, account);
+        ? updateLink(editing.id, url.trim(), title.trim(), icon, accountValue)
+        : createLink(url.trim(), title.trim(), icon, accountValue);
     },
     onSuccess: (link) => {
       if (!editing) markNewItem(`link-${link.id}`);
@@ -81,7 +87,7 @@ function LinkBody({ onClose, editing }: { onClose: () => void; editing: LinkDto 
   });
   const invalid = add.error instanceof ApiError && add.error.code === "INVALID_INPUT";
   // 제목과 주소 모두 필수
-  const ready = !!title.trim() && !!url.trim();
+  const ready = !!title.trim() && !!url.trim() && !accountLoading;
   const submit = () => {
     if (!ready || add.isPending) return;
     add.mutate();
@@ -147,7 +153,9 @@ function LinkBody({ onClose, editing }: { onClose: () => void; editing: LinkDto 
           rows={3}
           maxLength={2000}
           value={accountInfo}
-          onChange={(e) => setAccountInfo(e.currentTarget.value)}
+          disabled={accountLoading}
+          error={account.isError ? "계정 정보를 불러오지 못했습니다. 창을 닫은 후 다시 시도해 주세요." : undefined}
+          onChange={(e) => setEditedAccount(e.currentTarget.value)}
         />
         {add.error && !invalid && <Alert color="red">{editing ? "링크를 수정하지 못했습니다." : "링크를 추가하지 못했습니다."}</Alert>}
       </Stack>

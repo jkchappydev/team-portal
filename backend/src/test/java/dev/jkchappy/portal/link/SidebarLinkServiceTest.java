@@ -10,10 +10,14 @@ import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
 import dev.jkchappy.portal.link.dto.LinkRequest;
 import dev.jkchappy.portal.link.dto.LinkResponse;
+import dev.jkchappy.portal.member.Member;
+import dev.jkchappy.portal.member.MemberRepository;
+import dev.jkchappy.portal.member.TeamService;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -24,8 +28,11 @@ class SidebarLinkServiceTest {
   @Mock
   private SidebarLinkRepository linkRepository;
 
+  // 테스트용 암호화 키 (32바이트)
+  static final AccountInfoCipher CIPHER = new AccountInfoCipher(java.util.Base64.getEncoder().encodeToString(new byte[32]));
+
   private SidebarLinkService service() {
-    return new SidebarLinkService(linkRepository);
+    return new SidebarLinkService(linkRepository, CIPHER);
   }
 
   private SidebarLink link(long id, int sortOrder) {
@@ -104,27 +111,75 @@ class SidebarLinkServiceTest {
     assertThat(target.getUrl()).isEqualTo("https://wiki.example.com/home");
   }
 
-  // 계정 정보는 선택값, 앞뒤 공백만 지우고 줄바꿈은 유지, 비어 있으면 없음
+  // 계정 정보는 선택값, 앞뒤 공백만 지우고 줄바꿈은 유지해 암호화 저장, 응답에는 있는지만 실음
   @Test
-  void create_accountInfo_isOptionalAndKeepsLines() {
+  void create_accountInfo_isEncryptedAndResponseOnlyTellsPresence() {
     when(linkRepository.save(any(SidebarLink.class))).thenAnswer(inv -> inv.getArgument(0));
+    ArgumentCaptor<SidebarLink> saved = ArgumentCaptor.forClass(SidebarLink.class);
 
-    assertThat(service().create(new LinkRequest("https://ci.example.com", "젠킨스", null, "  아이디 admin\n비밀번호 1234 \n"), 1L)
-      .accountInfo()).isEqualTo("아이디 admin\n비밀번호 1234");
-    assertThat(service().create(new LinkRequest("https://ci.example.com", "젠킨스", null, " \n "), 1L).accountInfo()).isNull();
-    assertThat(service().create(new LinkRequest("https://ci.example.com", "젠킨스"), 1L).accountInfo()).isNull();
+    LinkResponse created = service().create(new LinkRequest("https://ci.example.com", "젠킨스", null, "  아이디 admin\n비밀번호 1234 \n"), 1L);
+
+    verify(linkRepository).save(saved.capture());
+    String stored = saved.getValue().getAccountInfo();
+    assertThat(stored).startsWith("v1:").doesNotContain("admin").doesNotContain("1234");
+    assertThat(CIPHER.decrypt(stored)).isEqualTo("아이디 admin\n비밀번호 1234");
+    assertThat(created.hasAccountInfo()).isTrue();
+    assertThat(service().create(new LinkRequest("https://ci.example.com", "젠킨스", null, " \n "), 1L).hasAccountInfo()).isFalse();
+    assertThat(service().create(new LinkRequest("https://ci.example.com", "젠킨스"), 1L).hasAccountInfo()).isFalse();
   }
 
-  // 수정할 때 계정 정보를 바꾸거나 비울 수 있음
+  // 수정할 때 계정 정보를 바꾸면 암호화해 저장하고, 비우면 없음
   @Test
   void update_changesAndClearsAccountInfo() {
-    SidebarLink target = SidebarLink.create("젠킨스", "https://ci.example.com", null, "아이디 admin", 0, 1L);
+    SidebarLink target = SidebarLink.create("젠킨스", "https://ci.example.com", null, CIPHER.encrypt("아이디 admin"), 0, 1L);
     when(linkRepository.findById(1L)).thenReturn(Optional.of(target));
 
-    assertThat(service().update(1L, new LinkRequest("https://ci.example.com", "젠킨스", null, "아이디 deploy"))
-      .accountInfo()).isEqualTo("아이디 deploy");
-    assertThat(service().update(1L, new LinkRequest("https://ci.example.com", "젠킨스", null, "")).accountInfo()).isNull();
+    assertThat(service().update(1L, new LinkRequest("https://ci.example.com", "젠킨스", null, "아이디 deploy")).hasAccountInfo()).isTrue();
+    assertThat(CIPHER.decrypt(target.getAccountInfo())).isEqualTo("아이디 deploy");
+    assertThat(service().update(1L, new LinkRequest("https://ci.example.com", "젠킨스", null, "")).hasAccountInfo()).isFalse();
     assertThat(target.getAccountInfo()).isNull();
+  }
+
+  // 계정 정보 조회는 복호화한 내용, 전환 전 평문은 그대로, 없으면 null
+  @Test
+  void findAccountInfo_decryptsStoredValue() {
+    when(linkRepository.findById(1L)).thenReturn(Optional.of(
+      SidebarLink.create("젠킨스", "https://ci.example.com", null, CIPHER.encrypt("아이디 admin"), 0, 1L)));
+    when(linkRepository.findById(2L)).thenReturn(Optional.of(
+      SidebarLink.create("위키", "https://wiki.example.com", null, "아이디 legacy", 1, 1L)));
+    when(linkRepository.findById(3L)).thenReturn(Optional.of(link(3L, 2)));
+
+    assertThat(service().findAccountInfo(1L, 1L, null).accountInfo()).isEqualTo("아이디 admin");
+    assertThat(service().findAccountInfo(2L, 1L, null).accountInfo()).isEqualTo("아이디 legacy");
+    assertThat(service().findAccountInfo(3L, 1L, null).accountInfo()).isNull();
+  }
+
+  // 다른 팀 링크의 계정 정보는 없는 것으로 처리
+  @Test
+  void findAccountInfo_otherTeamLink_throwsNotFound() {
+    MemberRepository memberRepository = org.mockito.Mockito.mock(MemberRepository.class);
+    TeamService teamService = org.mockito.Mockito.mock(TeamService.class);
+    Member member = Member.create("요청자");
+    when(memberRepository.findById(5L)).thenReturn(Optional.of(member));
+    when(teamService.resolve(member, null)).thenReturn("운영팀");
+    when(linkRepository.findById(1L)).thenReturn(Optional.of(
+      SidebarLink.create("기획 보드", "https://plan.example.com", null, CIPHER.encrypt("아이디 plan"), 0, 1L, "기획팀")));
+    SidebarLinkService scoped = new SidebarLinkService(linkRepository, memberRepository, teamService, CIPHER);
+
+    assertThatThrownBy(() -> scoped.findAccountInfo(1L, 5L, null))
+      .isInstanceOf(BusinessException.class)
+      .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+  }
+
+  // 평문으로 남은 계정 정보만 암호화하고 건수를 돌려줌
+  @Test
+  void encryptPlainAccountInfo_encryptsLegacyRows() {
+    SidebarLink legacy = SidebarLink.create("젠킨스", "https://ci.example.com", null, "아이디 admin", 0, 1L);
+    when(linkRepository.findPlainAccountInfo()).thenReturn(List.of(legacy));
+
+    assertThat(service().encryptPlainAccountInfo()).isEqualTo(1);
+    assertThat(legacy.getAccountInfo()).startsWith("v1:");
+    assertThat(CIPHER.decrypt(legacy.getAccountInfo())).isEqualTo("아이디 admin");
   }
 
   // 아이콘을 비우면 기본 아이콘으로 돌아감, 웹 주소가 아니면 거부

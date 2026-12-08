@@ -37,4 +37,16 @@ class SidebarLinkRepositoryTest {
     assertThat(linkRepository.findMaxTeamSortOrder("기획팀")).isEqualTo(7);
     assertThat(linkRepository.findMaxTeamSortOrder("없는팀")).isEqualTo(-1);
   }
+
+  // 평문으로 남은 계정 정보만 찾음 (암호화 값·없는 값은 제외)
+  @Test
+  void findPlainAccountInfo_returnsOnlyUnencryptedRows() {
+    Long me = memberRepository.save(Member.create("작성자")).getId();
+    linkRepository.save(SidebarLink.create("평문", "https://a.example.com", null, "아이디 admin", 0, me, "운영팀"));
+    linkRepository.save(SidebarLink.create("암호화", "https://b.example.com", null, "v1:abc", 1, me, "운영팀"));
+    linkRepository.save(SidebarLink.create("없음", "https://c.example.com", null, null, 2, me, "운영팀"));
+    linkRepository.flush();
+
+    assertThat(linkRepository.findPlainAccountInfo()).extracting(SidebarLink::getTitle).containsExactly("평문");
+  }
 }

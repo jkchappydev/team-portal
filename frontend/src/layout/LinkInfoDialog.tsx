@@ -4,6 +4,7 @@ import { copyText } from "../documents/clipboard";
 import { showToast } from "../toast/toastStore";
 import { ExternalLinkIcon, LinkIcon } from "./SidebarIcons";
 import { useLastValue } from "./useLastValue";
+import { useLinkAccount } from "./useLinkAccount";
 
 interface Props {
   // 보여 줄 링크 (null이면 닫힘)
@@ -33,8 +34,15 @@ export function LinkInfoDialog({ link, onClose }: Props) {
 }
 
 function LinkInfoBody({ link, onClose }: { link: LinkDto; onClose: () => void }) {
+  // 계정 정보는 팝업을 열 때 따로 읽음
+  const account = useLinkAccount(link);
+  const accountInfo = account.data ?? null;
+  const accountText = !link.hasAccountInfo ? "계정 정보가 없습니다."
+    : account.isPending ? "계정 정보를 불러오는 중입니다."
+    : account.isError ? "계정 정보를 불러오지 못했습니다."
+    : accountInfo || "계정 정보가 없습니다.";
   const copyAccount = () => {
-    copyText(link.accountInfo ?? "")
+    copyText(accountInfo ?? "")
       .then(() => showToast("계정 정보를 복사했습니다"))
       .catch(() => showToast("계정 정보를 복사하지 못했습니다"));
   };
@@ -68,14 +76,14 @@ function LinkInfoBody({ link, onClose }: { link: LinkDto; onClose: () => void })
         <Stack gap={6}>
           <Group justify="space-between" gap="xs">
             <Text size="sm" fw={500}>계정 정보</Text>
-            {link.accountInfo && <Button size="compact-xs" variant="subtle" onClick={copyAccount}>복사</Button>}
+            {accountInfo && <Button size="compact-xs" variant="subtle" onClick={copyAccount}>복사</Button>}
           </Group>
           {/* 계정 정보가 없어도 같은 회색 상자 안에 흐린 글자로 안내 */}
           <Text
             size="sm"
             px="sm"
             py="xs"
-            c={link.accountInfo ? undefined : "dimmed"}
+            c={accountInfo ? undefined : account.isError ? "red" : "dimmed"}
             aria-label="계정 정보 내용"
             style={{
               whiteSpace: "pre-wrap",
@@ -85,7 +93,7 @@ function LinkInfoBody({ link, onClose }: { link: LinkDto; onClose: () => void })
               background: "var(--mantine-color-default-hover)",
             }}
           >
-            {link.accountInfo || "계정 정보가 없습니다."}
+            {accountText}
           </Text>
         </Stack>
       </Stack>

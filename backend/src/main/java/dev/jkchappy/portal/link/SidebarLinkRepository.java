@@ -17,4 +17,8 @@ public interface SidebarLinkRepository extends JpaRepository<SidebarLink, Long> 
   // 새 링크를 맨 아래에 두기 위한 그 팀 안의 가장 큰 순서 (없으면 -1)
   @Query("select coalesce(max(l.sortOrder), -1) from SidebarLink l where l.team = :team")
   int findMaxTeamSortOrder(@Param("team") String team);
+
+  // 암호화 전에 평문으로 저장된 계정 정보가 있는 링크 (암호화 값은 "v1:"로 시작)
+  @Query("select l from SidebarLink l where l.accountInfo is not null and l.accountInfo not like 'v1:%'")
+  List<SidebarLink> findPlainAccountInfo();
 }
