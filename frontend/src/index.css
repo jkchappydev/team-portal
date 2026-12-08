@@ -2424,8 +2424,18 @@ body.bn-column-resizing {
 /* 휴지통 표 머리글은 얇게, 삭제 버튼은 빨간 글자 (올리면 옅은 회색 바탕) */
 .trash-table thead th { font-size: var(--mantine-font-size-xs); font-weight: 400; color: var(--mantine-color-dimmed); letter-spacing: 0.02em; }
 
-/* Mantine이 --button-color를 인라인으로 넣어 변수 대신 글자색을 직접 지정 */
-button.trash-danger:not(:disabled) { color: var(--mantine-color-red-filled); }
+/* 휴지통 영구 삭제: 평소엔 회색, 마우스를 올리거나 키보드로 가면 빨강 (Mantine이 색 변수를 인라인으로 넣어 특정도를 높여 지정) */
+.trash-purge.trash-purge:not(:disabled):is(:hover, :focus-visible) { color: var(--mantine-color-red-filled); background-color: var(--mantine-color-red-light); }
+/* 항목 아이콘 칸: 페이지·파일 아이콘 크기가 달라도 이름이 같은 선에서 시작 */
+.trash-item-icon { display: inline-flex; flex: none; width: 18px; justify-content: center; }
+.trash-item-icon[data-file] { color: var(--mantine-color-dimmed); }
+/* 고른 줄: 앱의 다른 선택처럼 회색 면 (파란 바탕 대신) */
+[data-mantine-color-scheme="light"] :is(.trash-table tbody tr, .trash-compact-row)[data-checked] { background-color: var(--mantine-color-gray-1); }
+[data-mantine-color-scheme="dark"] :is(.trash-table tbody tr, .trash-compact-row)[data-checked] { background-color: var(--mantine-color-dark-5); }
+/* 좁은 화면 목록 줄: 표 줄과 같은 구분선 */
+.trash-compact-head, .trash-compact-row { border-bottom: 1px solid var(--mantine-color-default-border); }
+.trash-compact-row { padding: 10px 8px 10px 12px; }
+.trash-compact-row:last-child { border-bottom: 0; }
 
 /* 설정 창 탭 내용: 넘치면 스크롤은 되지만 스크롤바는 보이지 않음 */
 .settings-panel-scroll {

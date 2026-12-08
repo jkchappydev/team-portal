@@ -2,6 +2,7 @@ import {
   ActionIcon, Alert, Box, Button, Checkbox, Group, Modal, Paper, SegmentedControl, Stack, Table, Text, TextInput, Title,
   Tooltip,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 import { ApiError } from "../api/client";
@@ -129,6 +130,104 @@ function RestoreConfirmModal({ relocations, onClose, onConfirm }: RestoreConfirm
   );
 }
 
+// 항목 아이콘: 칸 폭을 고정해 아이콘 크기가 달라도 이름이 한 줄에서 시작
+// 공유 보관함 파일은 보관함 목록과 같은 파일 종류 아이콘
+function ItemIcon({ item }: { item: TrashItemDto }) {
+  return (
+    <span className="trash-item-icon" data-file={item.kind === "form" || undefined}>
+      {item.kind === "form" ? <FileKindIcon fileName={item.name} /> : <PageIcon icon={item.icon} project={item.spaceKind === "PROJECT"} />}
+    </span>
+  );
+}
+
+// 하위 페이지 펼침 버튼 (하위가 없으면 같은 폭의 빈 칸으로 이름 시작 위치를 맞춤)
+function ExpandToggle({ item, expanded, onToggle }: { item: TrashItemDto; expanded: boolean; onToggle: () => void }) {
+  if (item.children.length === 0) return <Box w={22} style={{ flex: "none" }} />;
+  return (
+    <ActionIcon
+      variant="subtle"
+      color="gray"
+      size="sm"
+      aria-label={`${item.name} 하위 페이지 ${expanded ? "접기" : "펼치기"}`}
+      aria-expanded={expanded}
+      onClick={onToggle}
+    >
+      <span style={{ display: "inline-flex", transition: "transform 150ms", transform: expanded ? "rotate(90deg)" : undefined }}>
+        <ChevronLineIcon direction="right" size={14} />
+      </span>
+    </ActionIcon>
+  );
+}
+
+// 줄 동작: 복원이 기본(글자 버튼), 영구 삭제는 회색 아이콘(마우스를 올리면 빨강) — 빨간 버튼은 확인 창에만 둠
+function RowActions({ item, busy, restoring, onRestore, onPurge }: {
+  item: TrashItemDto;
+  busy: boolean;
+  restoring: boolean;
+  onRestore: TrashRowProps["onRestore"];
+  onPurge: TrashRowProps["onPurge"];
+}) {
+  return (
+    <Group gap={4} justify="flex-end" wrap="nowrap">
+      <Button
+        size="compact-sm"
+        variant="default"
+        fw={400}
+        disabled={busy}
+        loading={restoring}
+        onClick={() => onRestore(
+          { kind: item.kind, id: item.id },
+          item.trashedParent ? { name: item.name, parent: item.trashedParent, location: item.location } : undefined,
+        )}
+      >
+        복원
+      </Button>
+      <Tooltip label="영구 삭제" withArrow openDelay={300}>
+        <ActionIcon className="trash-purge" variant="subtle" color="gray" disabled={busy}
+          aria-label={`${item.name} 영구 삭제`} onClick={() => onPurge(item)}>
+          <TrashIcon />
+        </ActionIcon>
+      </Tooltip>
+    </Group>
+  );
+}
+
+// 하위 페이지 한 개만 꺼내 복원 (삭제된 프로젝트 안의 페이지는 프로젝트 복원이 먼저)
+function ChildRestoreButton({ item, child, busy, restoring, onRestore }: {
+  item: TrashItemDto;
+  child: TrashItemDto["children"][number];
+  busy: boolean;
+  restoring: boolean;
+  onRestore: TrashRowProps["onRestore"];
+}) {
+  const blocked = item.kind === "space";
+  return (
+    <Tooltip
+      label={blocked ? "상위 프로젝트를 먼저 복원해 주세요." : "이 페이지만 꺼내 가장 가까운 상위 페이지 아래로 복원"}
+      withArrow
+      openDelay={300}
+    >
+      {/* 비활성 버튼에도 툴팁이 뜨도록 감싸기 */}
+      <span>
+        <Button
+          size="compact-xs"
+          variant="default"
+          fw={400}
+          aria-label={`${child.title} 복원`}
+          disabled={blocked || busy}
+          loading={restoring}
+          onClick={() => onRestore(
+            { kind: "document", id: child.id },
+            { name: child.title, parent: item.name, location: item.location },
+          )}
+        >
+          이 페이지만 복원
+        </Button>
+      </span>
+    </Tooltip>
+  );
+}
+
 interface TrashRowProps {
   item: TrashItemDto;
   checked: boolean;
@@ -146,38 +245,18 @@ interface TrashRowProps {
 // 하위만 복원하면 가장 가까운 살아 있는 상위 페이지 아래로 옮겨짐 (그 하위도 함께)
 function TrashRow({ item, checked, expanded, busy, pending, onToggleCheck, onToggleExpand, onRestore, onPurge }: TrashRowProps) {
   const isPending = (kind: RestoreTarget["kind"], id: number) => pending?.kind === kind && pending.id === id;
-  // 삭제된 프로젝트 안의 페이지는 둘 곳이 없어 프로젝트 복원이 먼저
-  const childBlocked = item.kind === "space";
   const hasChildren = item.children.length > 0;
   const group = groupOf(item);
   return (
     <>
-      <Table.Tr bg={checked ? "var(--mantine-primary-color-light)" : undefined}>
+      <Table.Tr data-checked={checked || undefined}>
         <Table.Td>
           <Checkbox size="xs" aria-label={`${item.name} 선택`} checked={checked} onChange={onToggleCheck} />
         </Table.Td>
         <Table.Td>
           <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
-            {hasChildren ? (
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                size="sm"
-                aria-label={`${item.name} 하위 페이지 ${expanded ? "접기" : "펼치기"}`}
-                aria-expanded={expanded}
-                onClick={onToggleExpand}
-              >
-                <span style={{ display: "inline-flex", transition: "transform 150ms", transform: expanded ? "rotate(90deg)" : undefined }}>
-                  <ChevronLineIcon direction="right" size={14} />
-                </span>
-              </ActionIcon>
-            ) : (
-              <Box w={22} style={{ flex: "none" }} />
-            )}
-            {/* 공유 보관함 파일은 보관함 목록과 같은 파일 종류 아이콘 */}
-            <span style={{ display: "inline-flex", flex: "none", color: item.kind === "form" ? "var(--mantine-color-dimmed)" : undefined }}>
-              {item.kind === "form" ? <FileKindIcon fileName={item.name} /> : <PageIcon icon={item.icon} project={item.spaceKind === "PROJECT"} />}
-            </span>
+            <ExpandToggle item={item} expanded={expanded} onToggle={onToggleExpand} />
+            <ItemIcon item={item} />
             <Text size="sm" truncate>{item.name}</Text>
             {hasChildren && (
               <Text span size="xs" c="dimmed" style={{ flex: "none", fontVariantNumeric: "tabular-nums" }}>하위 {item.children.length}</Text>
@@ -188,33 +267,7 @@ function TrashRow({ item, checked, expanded, busy, pending, onToggleCheck, onTog
         <Table.Td><Text size="sm" c="dimmed" truncate maw={220}>{item.location}</Text></Table.Td>
         <Table.Td><Text size="sm" c="dimmed" style={{ fontVariantNumeric: "tabular-nums" }}>{formatDateTime(item.deletedAt)}</Text></Table.Td>
         <Table.Td>
-          <Group gap={2} justify="flex-end" wrap="nowrap">
-            <Button
-              size="compact-sm"
-              variant="subtle"
-              fw={400}
-              disabled={busy}
-              loading={isPending(item.kind, item.id)}
-              onClick={() => onRestore(
-                { kind: item.kind, id: item.id },
-                item.trashedParent ? { name: item.name, parent: item.trashedParent, location: item.location } : undefined,
-              )}
-            >
-              복원
-            </Button>
-            <Button
-              className="trash-danger"
-              size="compact-sm"
-              variant="subtle"
-              color="gray"
-              fw={400}
-              disabled={busy}
-              aria-label={`${item.name} 영구 삭제`}
-              onClick={() => onPurge(item)}
-            >
-              영구 삭제
-            </Button>
-          </Group>
+          <RowActions item={item} busy={busy} restoring={isPending(item.kind, item.id)} onRestore={onRestore} onPurge={onPurge} />
         </Table.Td>
       </Table.Tr>
       {expanded && item.children.map((child) => (
@@ -222,40 +275,57 @@ function TrashRow({ item, checked, expanded, busy, pending, onToggleCheck, onTog
           <Table.Td />
           <Table.Td colSpan={4}>
             <Group gap={6} wrap="nowrap" pl={28 + (child.depth - 1) * INDENT} style={{ minWidth: 0 }}>
-              <span style={{ display: "inline-flex", flex: "none" }}><PageIcon icon={child.icon} /></span>
+              <span className="trash-item-icon"><PageIcon icon={child.icon} /></span>
               <Text size="sm" c="dimmed" truncate>{child.title}</Text>
             </Group>
           </Table.Td>
           <Table.Td>
             <Group justify="flex-end">
-              <Tooltip
-                label={childBlocked ? "상위 프로젝트를 먼저 복원하세요" : "이 페이지만 꺼내 가장 가까운 상위 페이지 아래로 복원"}
-                withArrow
-                openDelay={300}
-              >
-                {/* 비활성 버튼에도 툴팁이 뜨도록 감싸기 */}
-                <span>
-                  <Button
-                    size="compact-xs"
-                    variant="subtle"
-                    fw={400}
-                    aria-label={`${child.title} 복원`}
-                    disabled={childBlocked || busy}
-                    loading={isPending("document", child.id)}
-                    onClick={() => onRestore(
-                      { kind: "document", id: child.id },
-                      { name: child.title, parent: item.name, location: item.location },
-                    )}
-                  >
-                    이 페이지만 복원
-                  </Button>
-                </span>
-              </Tooltip>
+              <ChildRestoreButton item={item} child={child} busy={busy} restoring={isPending("document", child.id)} onRestore={onRestore} />
             </Group>
           </Table.Td>
         </Table.Tr>
       ))}
     </>
+  );
+}
+
+// 좁은 화면 한 줄: 표 대신 두 줄 (위 이름, 아래 삭제 일시 · 원래 위치), 오른쪽에 복원·영구 삭제
+function TrashCompactRow({ item, checked, expanded, busy, pending, onToggleCheck, onToggleExpand, onRestore, onPurge }: TrashRowProps) {
+  const isPending = (kind: RestoreTarget["kind"], id: number) => pending?.kind === kind && pending.id === id;
+  return (
+    <Box component="li" className="trash-compact-row" data-checked={checked || undefined}>
+      <Group gap={8} wrap="nowrap" align="center">
+        <Checkbox size="xs" aria-label={`${item.name} 선택`} checked={checked} onChange={onToggleCheck} />
+        <Box style={{ flex: 1, minWidth: 0 }}>
+          <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+            <ExpandToggle item={item} expanded={expanded} onToggle={onToggleExpand} />
+            <ItemIcon item={item} />
+            <Text size="sm" truncate>{item.name}</Text>
+            {item.children.length > 0 && (
+              <Text span size="xs" c="dimmed" style={{ flex: "none", fontVariantNumeric: "tabular-nums" }}>하위 {item.children.length}</Text>
+            )}
+          </Group>
+          {/* 아래 줄은 이름과 같은 선에서 시작 (펼침 칸 22 + 아이콘 칸 18 + 간격), 종류는 아이콘으로 보여 생략하고 잘리지 않게 일시를 앞에 */}
+          <Text size="xs" c="dimmed" truncate pl={52} style={{ fontVariantNumeric: "tabular-nums" }}>
+            {formatDateTime(item.deletedAt)} · {item.location}
+          </Text>
+        </Box>
+        <RowActions item={item} busy={busy} restoring={isPending(item.kind, item.id)} onRestore={onRestore} onPurge={onPurge} />
+      </Group>
+      {expanded && item.children.length > 0 && (
+        <Stack component="ul" gap={6} mt={8} p={0} style={{ listStyle: "none" }}>
+          {item.children.map((child) => (
+            <Group component="li" key={child.id} data-testid={`trash-child-${child.id}`} gap={6} wrap="nowrap"
+              pl={54 + (child.depth - 1) * INDENT}>
+              <span className="trash-item-icon"><PageIcon icon={child.icon} /></span>
+              <Text size="sm" c="dimmed" truncate style={{ flex: 1, minWidth: 0 }}>{child.title}</Text>
+              <ChildRestoreButton item={item} child={child} busy={busy} restoring={isPending("document", child.id)} onRestore={onRestore} />
+            </Group>
+          ))}
+        </Stack>
+      )}
+    </Box>
   );
 }
 
@@ -306,6 +376,7 @@ function PurgeModal({ request, pending, error, onClose, onConfirm }: PurgeModalP
 
 export function TrashPage() {
   const queryClient = useQueryClient();
+  const mobile = useMediaQuery("(max-width: 47.99em)") ?? false;
   const { data, error } = useQuery({ queryKey: ["trash"], queryFn: getTrash });
   const [filter, setFilter] = useState<TrashFilter>("all");
   const [query, setQuery] = useState("");
@@ -400,14 +471,31 @@ export function TrashPage() {
 
   const actionError = restore.error ?? restoreMany.error;
 
+  // 표 줄과 좁은 화면 줄이 같이 쓰는 값
+  const rowProps = (item: TrashItemDto): TrashRowProps => {
+    const key = keyOf(item);
+    // 하위 페이지 제목으로 찾았으면 펼쳐서 보여줌
+    const childMatched = trimmedQuery !== "" && !item.name.toLowerCase().includes(trimmedQuery.toLowerCase());
+    return {
+      item,
+      checked: selected.has(key),
+      expanded: expanded.has(key) || childMatched,
+      busy,
+      pending,
+      onToggleCheck: () => toggleIn(setSelected, key),
+      onToggleExpand: () => toggleIn(setExpanded, key),
+      onRestore: requestRestore,
+      onPurge: (target) => openPurge({ items: [target], emptyAll: false }),
+    };
+  };
+
   return (
     <>
       <Group justify="space-between" align="center" mb="md" gap="sm">
         <Title order={3}>휴지통</Title>
+        {/* 비우기도 평소엔 회색 버튼, 빨강은 확인 창의 영구 삭제에만 */}
         <Button
-          className="trash-danger"
-          variant="subtle"
-          color="gray"
+          variant="default"
           fw={400}
           leftSection={<TrashIcon />}
           disabled={items.length === 0 || busy}
@@ -434,13 +522,13 @@ export function TrashPage() {
           {selectedItems.length > 0 && (
             <>
               <Text size="sm" c="dimmed" style={{ fontVariantNumeric: "tabular-nums" }}>{selectedItems.length}개 선택됨</Text>
-              {/* 표 줄의 복원·영구 삭제와 같은 간격 */}
-              <Group gap={2} wrap="nowrap">
-                <Button size="compact-sm" variant="subtle" fw={400} loading={restoreMany.isPending} disabled={purge.isPending}
+              {/* 표 줄의 복원·영구 삭제와 같은 모양 (복원은 회색 버튼, 삭제는 마우스를 올리면 빨강) */}
+              <Group gap={4} wrap="nowrap">
+                <Button size="compact-sm" variant="default" fw={400} loading={restoreMany.isPending} disabled={purge.isPending}
                   onClick={requestRestoreMany}>
                   선택 복원
                 </Button>
-                <Button className="trash-danger" size="compact-sm" variant="subtle" color="gray" fw={400} disabled={busy}
+                <Button className="trash-purge" size="compact-sm" variant="subtle" color="gray" fw={400} disabled={busy}
                   onClick={() => openPurge({ items: selectedItems, emptyAll: false })}>
                   선택 영구 삭제
                 </Button>
@@ -463,6 +551,15 @@ export function TrashPage() {
           <Text size="sm" c="dimmed" p="md">휴지통이 비어 있습니다.</Text>
         ) : visible.length === 0 ? (
           <Text size="sm" c="dimmed" p="md">검색 결과가 없습니다.</Text>
+        ) : mobile ? (
+          // 좁은 화면: 표를 가로로 밀지 않고 두 줄 목록으로
+          <Box component="ul" m={0} p={0} style={{ listStyle: "none" }} aria-label="휴지통 항목">
+            <Group component="li" gap={8} px={12} py={8} className="trash-compact-head">
+              <Checkbox size="xs" aria-label="전체 선택" checked={allChecked} onChange={toggleAll} />
+              <Text size="xs" c="dimmed">전체 선택</Text>
+            </Group>
+            {visible.map((item) => <TrashCompactRow key={keyOf(item)} {...rowProps(item)} />)}
+          </Box>
         ) : (
           <Table.ScrollContainer minWidth={TABLE_MIN_WIDTH} type="native">
             <Table className="trash-table" verticalSpacing={8} highlightOnHover style={{ tableLayout: "fixed" }}>
@@ -472,7 +569,7 @@ export function TrashPage() {
                 <col style={{ width: 84 }} />
                 <col style={{ width: 220 }} />
                 <col style={{ width: 140 }} />
-                <col style={{ width: 176 }} />
+                <col style={{ width: 112 }} />
               </colgroup>
               <Table.Thead>
                 <Table.Tr>
@@ -492,32 +589,12 @@ export function TrashPage() {
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {visible.map((item) => {
-                  const key = keyOf(item);
-                  // 하위 페이지 제목으로 찾았으면 펼쳐서 보여줌
-                  const childMatched = trimmedQuery !== "" && !item.name.toLowerCase().includes(trimmedQuery.toLowerCase());
-                  return (
-                    <Fragment key={key}>
-                      <TrashRow
-                        item={item}
-                        checked={selected.has(key)}
-                        expanded={expanded.has(key) || childMatched}
-                        busy={busy}
-                        pending={pending}
-                        onToggleCheck={() => toggleIn(setSelected, key)}
-                        onToggleExpand={() => toggleIn(setExpanded, key)}
-                        onRestore={requestRestore}
-                        onPurge={(target) => openPurge({ items: [target], emptyAll: false })}
-                      />
-                    </Fragment>
-                  );
-                })}
+                {visible.map((item) => <Fragment key={keyOf(item)}><TrashRow {...rowProps(item)} /></Fragment>)}
               </Table.Tbody>
             </Table>
           </Table.ScrollContainer>
         )}
       </Paper>
-      <Text size="xs" c="dimmed" mt="xs">영구 삭제하면 {PURGE_WARNING}</Text>
       <PurgeModal
         request={purgeRequest}
         pending={purge.isPending}

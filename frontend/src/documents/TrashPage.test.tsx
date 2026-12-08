@@ -288,4 +288,26 @@ describe("TrashPage", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "영구 삭제" }));
     await waitFor(() => expect(purgeTrashItem).toHaveBeenCalledTimes(4));
   });
+
+  it("좁은 화면에서는 표 대신 두 줄 목록으로 보여 주고, 줄에서 바로 복원·영구 삭제를 할 수 있다", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("max-width"), media: query, onchange: null, addListener: () => {}, removeListener: () => {},
+      addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      renderPage();
+      const list = await screen.findByRole("list", { name: "휴지통 항목" });
+      expect(screen.queryByRole("table")).toBeNull();
+      const row = within(list).getByText("품의서.xlsx").closest("li") as HTMLElement;
+      // 아래 줄에 삭제 일시 · 원래 위치
+      expect(within(row).getByText(/ · 공유 보관함$/)).toBeTruthy();
+      fireEvent.click(within(row).getByRole("button", { name: "복원" }));
+      await waitFor(() => expect(restoreForm).toHaveBeenCalledWith(7));
+      fireEvent.click(within(row).getByRole("button", { name: "품의서.xlsx 영구 삭제" }));
+      expect(await screen.findByRole("dialog", { name: "영구 삭제" })).toBeTruthy();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
 });
