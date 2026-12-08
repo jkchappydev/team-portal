@@ -124,7 +124,7 @@ describe("MonitoringPage", () => {
       expect(await within(history).findByText(title)).toBeTruthy();
     }
     // 기록이 아직 없으면 그래프마다 안내
-    expect(within(history).getAllByText("쌓인 기록이 없습니다.")).toHaveLength(4);
+    expect(within(history).getAllByText("기록이 없습니다.")).toHaveLength(4);
     expect(getServerHistory).toHaveBeenCalledWith("포털 서버", "1h");
 
     const network = screen.getByRole("region", { name: "네트워크 상태" });

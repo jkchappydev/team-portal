@@ -2306,7 +2306,7 @@ body.bn-column-resizing {
 .metric-chart-label { fill: var(--mantine-color-dimmed); font-size: 10px; }
 .metric-chart-crosshair { stroke: var(--mantine-color-dimmed); stroke-width: 1; }
 .metric-chart-dot { stroke: var(--mantine-color-body); stroke-width: 2; }
-.metric-chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.metric-chart-empty { position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .metric-chart-tooltip {
   position: absolute; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
   padding: 4px 8px; border-radius: var(--mantine-radius-sm); font-size: 12px;

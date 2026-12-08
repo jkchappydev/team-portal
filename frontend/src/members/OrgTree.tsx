@@ -314,7 +314,7 @@ export function OrgTree({ members, renderMemberActions, canDrag: canDragProp, on
           <Text fw={700}>부서원</Text>
           <Text size="sm" c="dimmed">{members.filter((m) => m.active).length}명</Text>
         </Group>
-        {canDrag && <Text size="xs" c="dimmed">드래그하여 순서와 부서·팀을 변경할 수 있습니다.</Text>}
+        {canDrag && <Text size="xs" c="dimmed">드래그하여 부서·팀 순서를 변경할 수 있습니다.</Text>}
       </Group>
       {error && <Alert color="red">부서 목록을 불러오지 못했습니다.</Alert>}
       {(moveGroup.error || place.error) && <Alert color="red">{errorText(moveGroup.error ?? place.error)}</Alert>}

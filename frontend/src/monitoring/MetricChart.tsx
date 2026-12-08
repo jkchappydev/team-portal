@@ -26,7 +26,10 @@ export interface MetricChartProps {
 }
 
 const HEIGHT = 200;
-const MARGIN = { top: 8, right: 12, bottom: 22, left: 58 };
+// 그래프 칸 둘레 여백 (왼쪽은 y축 글자 칸, 차트 종류마다 글자 길이가 달라 아래에서 정함)
+const BASE_MARGIN = { top: 8, right: 16, bottom: 22 };
+// y축 글자 칸: 백분율은 "100%"만큼, 전송량은 "12.5 MB/s"만큼 (짧은 글자에 넓은 칸을 주면 차트가 오른쪽으로 쏠림)
+const LEFT_MARGIN = { percent: 36, rate: 58 } as const;
 
 // 초당 바이트를 B/s·KB/s·MB/s·GB/s로
 export function formatRate(bytesPerSec: number): string {
@@ -139,6 +142,7 @@ export function MetricChart({ title, icon, color, points, from, to, bucketMs, ki
   const format = kind === "percent" ? (v: number) => `${v.toFixed(1)}%` : formatRate;
   const tickLabel = kind === "percent" ? (v: number) => `${v}%` : formatRateTick;
 
+  const MARGIN = { ...BASE_MARGIN, left: LEFT_MARGIN[kind] };
   const plotW = Math.max(0, width - MARGIN.left - MARGIN.right);
   const plotH = HEIGHT - MARGIN.top - MARGIN.bottom;
   const x = (t: number) => MARGIN.left + ((t - from) / (to - from)) * plotW;
@@ -163,7 +167,7 @@ export function MetricChart({ title, icon, color, points, from, to, bucketMs, ki
 
   return (
     <Paper withBorder radius="md" p="md">
-      <Text size="sm" fw={600} mb="xs" className="icon-text">{icon && <span className="metric-chart-icon" style={{ color }}>{icon}</span>}{title}</Text>
+      <Text size="sm" fw={600} mb="sm" className="icon-text">{icon && <span className="metric-chart-icon" style={{ color }}>{icon}</span>}{title}</Text>
       <Box ref={ref} pos="relative" h={HEIGHT}>
         {width > 0 && (
           <svg width={width} height={HEIGHT} role="img" aria-label={summary} className="metric-chart">
@@ -200,7 +204,9 @@ export function MetricChart({ title, icon, color, points, from, to, bucketMs, ki
           </svg>
         )}
         {values.length === 0 && (
-          <Text size="xs" c="dimmed" className="metric-chart-empty">쌓인 기록이 없습니다.</Text>
+          // 축 글자를 뺀 그래프 칸 가운데에 표시
+          <Text size="xs" c="dimmed" className="metric-chart-empty"
+            style={{ top: MARGIN.top, left: MARGIN.left, width: plotW, height: plotH }}>기록이 없습니다.</Text>
         )}
         {hover && hover.v !== null && (
           <div className="metric-chart-tooltip" style={{
