@@ -2278,7 +2278,7 @@ body.bn-column-resizing {
 
 /* 휴지통 표 머리글은 얇게, 삭제 버튼은 빨간 글자 (올리면 옅은 회색 바탕) */
 .trash-table thead th { font-size: var(--mantine-font-size-xs); font-weight: 400; color: var(--mantine-color-dimmed); letter-spacing: 0.02em; }
-.trash-table .mantine-Checkbox-input { cursor: pointer; }
+
 /* Mantine이 --button-color를 인라인으로 넣어 변수 대신 글자색을 직접 지정 */
 button.trash-danger:not(:disabled) { color: var(--mantine-color-red-filled); }
 
@@ -2693,4 +2693,21 @@ html[data-pointer-block-drag] .bn-side-menu {
 /* 부서 묶음 마지막 줄과 아래 구분선 사이 여백 (구분선 위아래 간격을 비슷하게) */
 .org-team-block {
   padding-bottom: 6px;
+}
+
+/* 체크박스·라디오 공통: 상자와 글자 사이를 좁히고, 상자와 글자 모두 누를 수 있는 손가락 커서 */
+.mantine-Checkbox-label,
+.mantine-Radio-label {
+  padding-inline-start: 8px;
+  cursor: pointer;
+}
+.mantine-Checkbox-input,
+.mantine-Radio-radio {
+  cursor: pointer;
+}
+.mantine-Checkbox-input:disabled,
+.mantine-Radio-radio:disabled,
+.mantine-Checkbox-root[data-disabled] .mantine-Checkbox-label,
+.mantine-Radio-root[data-disabled] .mantine-Radio-label {
+  cursor: not-allowed;
 }

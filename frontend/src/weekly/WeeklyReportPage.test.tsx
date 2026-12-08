@@ -95,12 +95,25 @@ describe("WeeklyReportPage", () => {
   it("프로젝트 열은 적은 일이 없어도 사이드바 순서(내부 → 외부)로 모두 나온다", async () => {
     const space = (id: number, name: string, section: "INTERNAL" | "EXTERNAL") => ({ id, name, description: null, documentCount: 0,
       homeDocumentId: null, kind: "PROJECT" as const, section, icon: null, cover: null });
-    vi.mocked(listSpaces).mockResolvedValue([space(2, "고객사 A", "EXTERNAL"), space(1, "팀 포털", "INTERNAL"), space(3, "서버 운영", "INTERNAL")]);
+    vi.mocked(listSpaces).mockResolvedValue([space(2, "고객사 A", "EXTERNAL"), space(1, "팀 포털", "INTERNAL"), space(3, "서버 운영", "INTERNAL"),
+      { ...space(4, "임시 페이지", "INTERNAL"), kind: "PAGE" as const }]);
     renderPage(true);
-    await screen.findByText("고객사 A");
-    const heads = [...document.querySelectorAll(".wr-team-table thead tr:nth-child(2) th")].map((th) => th.textContent);
-    expect(heads).toEqual(["팀 포털", "서버 운영", "고객사 A"]);
+    await screen.findByRole("button", { name: "고객사 A" });
+    const heads = () => [...document.querySelectorAll(".wr-team-table thead tr:nth-child(2) th")].map((th) => th.textContent);
+    expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A"]);
+    // 페이지로 만든 공간은 열·필터 모두에 없음
+    expect(screen.queryByRole("checkbox", { name: "임시 페이지" })).toBeNull();
     // 프로젝트를 고르지 않은 항목이 없으면 기타 열도 없음
     expect(screen.queryByText("기타")).toBeNull();
+    // 체크를 풀면 그 프로젝트 열을 숨기고, 다시 체크하면 보임
+    fireEvent.click(screen.getByRole("checkbox", { name: "서버 운영" }));
+    expect(heads()).toEqual(["팀 포털", "고객사 A"]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "서버 운영" }));
+    expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A"]);
+    // 전체: 모두 보일 때 누르면 모두 숨기고, 다시 누르면 모두 보임
+    fireEvent.click(screen.getByRole("checkbox", { name: "전체" }));
+    expect(heads()).toEqual(["선택된 프로젝트가 없습니다."]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "전체" }));
+    expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A"]);
   });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ActionIcon, Alert, Badge, Box, Button, Group, Paper, Progress, Stack, Table, Text, Title, UnstyledButton,
+  ActionIcon, Alert, Badge, Box, Button, Checkbox, Group, Paper, Progress, Stack, Table, Text, Title, UnstyledButton,
 } from "@mantine/core";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -79,15 +79,35 @@ function useProjectScroll(tableWidth: number) {
     onBarScroll: () => sync(barRef.current, viewRef.current, "view"),
   };
 }
+// 숨긴 프로젝트 열 (이 브라우저에만 기억)
+const HIDDEN_KEY = "weeklyReport.hiddenProjects";
+function loadHidden(): number[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is number => typeof x === "number") : [];
+  } catch {
+    return [];
+  }
+}
+
+// 필터 체크박스: 제출 줄과 같은 글자 크기, 상자와 글자 세로 가운데
+const checkboxStyles = { body: { alignItems: "center" }, label: { fontSize: 14, lineHeight: "20px" } };
+
 // 프로젝트를 고르지 않은 항목을 모으는 칸
 const NO_PROJECT = 0;
 
+// 항목이 들어갈 열: 프로젝트 열이 없는 공간(페이지 등)은 기타
+function columnOf(spaceId: number | null, ids: Set<number>): number {
+  return spaceId !== null && ids.has(spaceId) ? spaceId : NO_PROJECT;
+}
 
-// 사이드바의 내부·외부 프로젝트를 모두 열로 (사이드바 순서: 내부 → 외부, 각 구분 안은 사이드바 순서), 프로젝트 없는 항목은 맨 끝 "기타"
+
+// 사이드바의 내부·외부 프로젝트를 모두 열로 (사이드바 순서: 내부 → 외부, 각 구분 안은 사이드바 순서), 페이지로 만든 공간은 빼고, 프로젝트 없는 항목(페이지에 적은 항목 포함)은 맨 끝 "기타"
 function projectColumns(members: MemberWeeklyReport[], spaces: SpaceDto[]): { id: number; name: string }[] {
-  const columns = SPACE_SECTIONS.flatMap(({ value }) => spaces.filter((s) => sectionOf(s) === value))
+  const columns = SPACE_SECTIONS.flatMap(({ value }) => spaces.filter((s) => s.kind === "PROJECT" && sectionOf(s) === value))
     .map((s) => ({ id: s.id, name: s.name }));
-  if (members.some((m) => m.done.some((d) => d.spaceId === null))) columns.push({ id: NO_PROJECT, name: "기타" });
+  const ids = new Set(columns.map((c) => c.id));
+  if (members.some((m) => m.done.some((d) => columnOf(d.spaceId, ids) === NO_PROJECT))) columns.push({ id: NO_PROJECT, name: "기타" });
   return columns;
 }
 
@@ -116,6 +136,20 @@ export function WeeklyReportPage() {
   const navigate = useNavigate();
   const week = weekFromParam(params.get("week"));
   const [selected, setSelected] = useState<number | null>(null);
+  const [hidden, setHidden] = useState<number[]>(loadHidden);
+  const toggleColumn = (id: number) => {
+    const next = hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id];
+    setHidden(next);
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+    if (selected === id) setSelected(null);
+  };
+  // 전부 보이면 모두 숨기고, 아니면 모두 보이게
+  const toggleAll = (hideAll: boolean) => {
+    const next = hideAll ? allColumns.map((c) => c.id) : [];
+    setHidden(next);
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+    if (hideAll) setSelected(null);
+  };
   // 팀 전용: 고른 팀이 바뀌면 다시 받음 (팀은 요청 머리글로 감)
   const activeTeam = useActiveTeam();
   const team = useQuery({ queryKey: ["weeklyReport", "team", week, activeTeam], queryFn: () => getTeamWeeklyReport(week) });
@@ -133,7 +167,10 @@ export function WeeklyReportPage() {
   const statuses = [...new Map(statusQueries.flatMap((q) => q.data ?? []).map((s) => [s.id, s])).values()]
     .filter((s) => s.startDate <= friday && monday <= s.endDate);
   const members = team.data?.members ?? [];
-  const columns = projectColumns(members, spaces);
+  const allColumns = projectColumns(members, spaces);
+  // 체크를 푼 프로젝트는 이번 주 진행 사항 열에서 숨김
+  const projectIds = new Set(allColumns.map((c) => c.id));
+  const columns = allColumns.filter((c) => !hidden.includes(c.id));
   const tableWidth = PINNED_WIDTH + Math.max(columns.length, 1) * PROJECT_COL_WIDTH;
   const { wrapRef, viewRef, barRef, headRef, barTop, pinned, overflow, onViewScroll, onBarScroll } = useProjectScroll(tableWidth);
   // 가로 스크롤이 되면 머리글 아래에 막대 자리 줄이 하나 더 생김
@@ -188,6 +225,26 @@ export function WeeklyReportPage() {
         </Group>
       </Paper>
 
+      {allColumns.length > 0 && (
+        <Paper withBorder radius={10} px={18} py={12}>
+          {/* 제출 줄과 같은 글자 크기, 이름표와 목록 사이는 항목 사이보다 넓게 */}
+          <Group gap={24} wrap="nowrap" align="flex-start">
+            <Text size="sm" c="dimmed" lh="20px" style={{ flexShrink: 0 }}>프로젝트</Text>
+            <Group gap={8} wrap="wrap" style={{ columnGap: 20 }}>
+              {/* 전체: 모두 보일 때만 체크, 누르면 모두 숨김(전부 보일 때) 또는 모두 보임(하나라도 숨겼을 때) */}
+              <Group gap={20} wrap="nowrap">
+                <Checkbox size="xs" label="전체" checked={columns.length === allColumns.length}
+                  onChange={() => toggleAll(columns.length === allColumns.length)} styles={checkboxStyles} />
+                <Box w={1} h={14} bg="var(--mantine-color-default-border)" aria-hidden />
+              </Group>
+              {allColumns.map((c) => (
+                <Checkbox key={c.id} size="xs" label={c.name} styles={checkboxStyles} checked={!hidden.includes(c.id)} onChange={() => toggleColumn(c.id)} />
+              ))}
+            </Group>
+          </Group>
+        </Paper>
+      )}
+
       <Paper ref={wrapRef} withBorder radius={10} className="wr-team-wrap" style={{ overflow: "hidden", position: "relative" }}>
         {/* 표 자체 스크롤 막대는 숨기고, 머리글 바로 아래 막대(프로젝트 열 아래에만)와 스크롤 위치를 맞춤 */}
         <div ref={viewRef} className="wr-team-scroll" onScroll={onViewScroll}>
@@ -202,7 +259,7 @@ export function WeeklyReportPage() {
                 <Table.Th w={320} rowSpan={headRows} className="wr-pin-plan" style={{ verticalAlign: "bottom" }}>다음 주 진행 예정 사항</Table.Th>
               </Table.Tr>
               <Table.Tr>
-                {columns.length === 0 ? <Table.Th fw={400} c="dimmed">등록된 프로젝트가 없습니다.</Table.Th> : columns.map((c) => (
+                {columns.length === 0 ? <Table.Th fw={400} c="dimmed">{allColumns.length === 0 ? "등록된 프로젝트가 없습니다." : "선택된 프로젝트가 없습니다."}</Table.Th> : columns.map((c) => (
                   <Table.Th key={c.id} p={0} w={PROJECT_COL_WIDTH}>
                     {/* 누르면 그 프로젝트 칸과 계획 태그를 강조 */}
                     <UnstyledButton w="100%" px={10} py={8} fz="xs" fw={selected === c.id ? 700 : 600} ta="center"
@@ -235,7 +292,7 @@ export function WeeklyReportPage() {
                     {columns.length === 0 ? <Table.Td /> : columns.map((c) => (
                       <Table.Td key={c.id} bg={selected === c.id ? "var(--mantine-color-default-hover)" : undefined}>
                         <Stack gap={4}>
-                          {m.done.filter((d) => (d.spaceId ?? NO_PROJECT) === c.id).map((d, i) => <ItemText key={i} item={d} />)}
+                          {m.done.filter((d) => columnOf(d.spaceId, projectIds) === c.id).map((d, i) => <ItemText key={i} item={d} />)}
                         </Stack>
                       </Table.Td>
                     ))}
@@ -248,8 +305,8 @@ export function WeeklyReportPage() {
                         {m.plan.map((p, i) => (
                           <Text key={i} component="div" size="sm" lh={1.5}>
                             <Badge size="sm" radius="sm" mr={6} fw={500} style={{ textTransform: "none", verticalAlign: 1 }}
-                              variant={selected !== null && (p.spaceId ?? NO_PROJECT) === selected ? "filled" : "default"}
-                              color={selected !== null && (p.spaceId ?? NO_PROJECT) === selected ? "dark" : undefined}>
+                              variant={selected !== null && columnOf(p.spaceId, projectIds) === selected ? "filled" : "default"}
+                              color={selected !== null && columnOf(p.spaceId, projectIds) === selected ? "dark" : undefined}>
                               {spaceName(p.spaceId)}
                             </Badge>
                             {p.content}
