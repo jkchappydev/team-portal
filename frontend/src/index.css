@@ -1354,6 +1354,8 @@ html.table-handle-dragging-cursor * {
 
 /* 사이드바 묶음 머리글(개인·공통·팀 스페이스·관리): 작고 옅은 글자, 위 묶음과는 가는 구분선 */
 .sidebar-group-label {
+  /* 칸 머리글(내부 프로젝트 등)과 같은 6px 안쪽에서 시작 */
+  padding-left: 6px;
   font-size: var(--mantine-font-size-xs);
   font-weight: 400;
   color: var(--mantine-color-dimmed);
@@ -2636,11 +2638,9 @@ html[data-pointer-block-drag] .bn-side-menu {
 /* 사이드바 칸 접기 머리글 (layout/SidebarSectionHeader, 노션 방식)
    평소에는 이름만, 머리글 줄에 마우스를 올리거나 키보드로 들어오면 줄 배경과 화살표·추가 버튼이 나타남 */
 .sidebar-section-header {
-  min-height: 24px;
-  padding: 0 2px 0 6px;
-  margin-left: -6px;
-  margin-right: -2px;
-  border-radius: 6px;
+  min-height: 28px;
+  padding: 0 4px 0 6px;
+  border-radius: 8px;
   transition: background-color 0.12s ease-out;
 }
 .sidebar-section-header:hover,
