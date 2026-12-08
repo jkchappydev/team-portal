@@ -1081,7 +1081,8 @@ button.cell-selection-handle[aria-expanded="true"] svg {
   flex-direction: column;
   padding: 6px;
   border: 1px solid var(--mantine-color-default-border);
-  border-radius: 8px;
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
   background: var(--mantine-color-body);
   box-shadow: var(--mantine-shadow-md);
 }
@@ -2574,6 +2575,8 @@ html[data-pointer-block-drag] .bn-side-menu {
 
 /* 본문 블록 사이 간격: 줄마다 조금 띄우고, 배경 있는 상자형 블록(코드)은 이웃 블록과 더 띄워 상자끼리 붙어 보이지 않게 */
 :root .bn-root .bn-block-group > .bn-block-outer:not(:first-child) { margin-top: 2px; }
+/* 위 간격 2px만큼 하위 블록 세로선(::before, 블록 높이 100%)이 끊겨 보이지 않게 이전 블록까지 위로 이어 그림 */
+:root .bn-root .bn-block-group .bn-block-group > .bn-block-outer:not(:first-child):not([data-prev-depth-changed])::before { top: -2px; height: calc(100% + 2px); }
 :root .bn-root .bn-block-content[data-content-type="codeBlock"] { margin: 6px 0; }
 
 /* 본문 오른쪽 가장자리 목차 (노션처럼): 화면 세로 가운데에 제목마다 짧은 선, 마우스를 올리면 그 자리에서 목차 카드로 펼침 */
@@ -2966,3 +2969,26 @@ html[data-pointer-block-drag] .bn-side-menu {
 
 /* 나의 업무 읽기 전용 항목 줄: 작성 화면처럼 줄 사이 점선 (마지막 줄은 없음) */
 .my-work-item:not(:last-child) { padding-bottom: 8px; border-bottom: 1px dashed var(--mantine-color-default-border); }
+
+/* 넓은 화면 사이드바 접기·펼치기 손잡이: 사이드바(260px) 오른쪽 경계 바깥에 붙은 탭, 본문 높이 가운데
+   (경계에 걸치면 사이드바 스크롤바를 가려 바깥에 둠, 접으면 화면 왼쪽 끝에 붙음, 사이드바가 접히는 시간 200ms와 같이 움직임) */
+.sidebar-handle {
+  position: fixed;
+  z-index: 102;
+  top: calc(50% + var(--app-shell-header-height, 0px) / 2);
+  left: 260px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 9px;
+  height: 56px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-left: 0;
+  border-radius: 0 5px 5px 0;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-dimmed);
+  transition: left 200ms ease, color 120ms ease, background-color 120ms ease;
+}
+.sidebar-handle:hover { color: var(--mantine-color-text); background: var(--mantine-color-default-hover); }
+.sidebar-handle[data-collapsed] { left: 0; }

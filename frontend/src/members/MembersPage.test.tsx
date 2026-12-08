@@ -259,7 +259,7 @@ describe("팀원 관리", () => {
     expect(order.findIndex((t) => t.startsWith("팀 없는 팀원"))).toBeLessThan(order.findIndex((t) => t.startsWith("개발팀")));
     expect(order.findIndex((t) => t.startsWith("기존 팀원"))).toBeGreaterThan(order.findIndex((t) => t.startsWith("운영팀")));
     // 부서 추가·이름 수정 메뉴와 끌기는 없음
-    expect(screen.queryByRole("button", { name: "+ 부서 추가" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "부서 추가" })).toBeNull();
     expect(screen.queryByRole("button", { name: "운영팀 메뉴" })).toBeNull();
     expect(document.querySelector("[data-member-row][draggable=\"true\"]")).toBeNull();
     expect(listAdminTeams).not.toHaveBeenCalled();

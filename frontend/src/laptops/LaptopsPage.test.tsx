@@ -66,7 +66,7 @@ describe("LaptopsPage", () => {
     expect(await screen.findByText("등록한 사람·담당자만 고칠 수 있습니다")).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "수정" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "+ 예약하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "예약하기" }));
     const dialog = await screen.findByRole("dialog", { name: "노트북 예약" });
     fireEvent.change(within(dialog).getByLabelText(/^내용/), { target: { value: " 주간 회의 " } });
     // 주관부서/팀은 목록에서 골라야 예약할 수 있음
@@ -90,7 +90,7 @@ describe("LaptopsPage", () => {
     vi.mocked(listLoans).mockResolvedValue([loan(1, {})]);
     renderPage();
     await screen.findByRole("button", { name: "회의1 메뉴" });
-    fireEvent.click(screen.getByRole("button", { name: "+ 예약하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "예약하기" }));
     const dialog = await screen.findByRole("dialog", { name: "노트북 예약" });
     const value = (label: string) => (within(dialog).getAllByLabelText(label).find((el) => el.tagName === "INPUT") as HTMLInputElement).value;
     // 기본은 다음 정시부터 2시간이라 2시간 버튼이 선택 상태

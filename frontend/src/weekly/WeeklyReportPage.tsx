@@ -211,7 +211,7 @@ export function WeeklyReportPage() {
             </ActionIcon>
           </Group>
         </Group>
-        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant="default">주간 업무 작성하기</Button>
+        <Button component={Link} to={`/weekly-report/write?week=${week}`}>주간 업무 작성하기</Button>
       </Group>
 
       {team.isError && <Alert color="red">주간 업무를 불러오지 못했습니다.</Alert>}

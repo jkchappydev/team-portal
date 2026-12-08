@@ -76,7 +76,7 @@ export function LaptopListDialog({ opened, laptops, onClose }: { opened: boolean
           ))}
         </Box>
         <Group justify="flex-end">
-          <Button variant="default" onClick={() => { save.reset(); setEditing({ id: null, name: "", memo: "" }); }}>+ 노트북 추가</Button>
+          <Button variant="default" onClick={() => { save.reset(); setEditing({ id: null, name: "", memo: "" }); }}>노트북 추가</Button>
         </Group>
       </Stack>
 

@@ -102,7 +102,7 @@ function ItemRows({ label, rows, onChange, spaces, withProgress }: {
         </Group>
       ))}
       <Box>
-        <Button variant="subtle" size="compact-sm" onClick={() => onChange([...rows, emptyRow()])}>+ 항목 추가</Button>
+        <Button variant="subtle" size="compact-sm" onClick={() => onChange([...rows, emptyRow()])}>항목 추가</Button>
       </Box>
     </Stack>
   );

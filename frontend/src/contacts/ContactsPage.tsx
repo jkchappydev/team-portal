@@ -367,7 +367,7 @@ export function ContactsPage() {
           <Title order={3}>외부 연락처</Title>
           <Text size="sm" c="dimmed">{contacts.length}명</Text>
         </Group>
-        <Button onClick={() => setDialog({ editing: null })}>+ 연락처 추가</Button>
+        <Button onClick={() => setDialog({ editing: null })}>연락처 추가</Button>
       </Group>
       {/* 넓은 화면: 검색·정렬 | 보기 전환, 좁은 화면: 검색 아래 줄에 정렬 | 보기 전환 */}
       <Group gap="lg" justify="space-between">
@@ -377,7 +377,7 @@ export function ContactsPage() {
         )}
         <Group gap="lg">
           {!mobile && (
-            <TextInput placeholder="이름, 업체, 이메일, 전화번호, 프로젝트, 메모, 등록팀 검색" value={query} w={320}
+            <TextInput placeholder="이름, 업체, 이메일, 전화번호, 프로젝트, 메모, 등록팀 검색" value={query} w={400}
               onChange={(e) => setQuery(e.currentTarget.value)} aria-label="연락처 검색" />
           )}
           <Group gap="md">

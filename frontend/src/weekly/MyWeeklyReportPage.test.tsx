@@ -65,7 +65,7 @@ describe("MyWeeklyReportPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "주간보고 기획을 이번 주 진행 사항에 추가" }));
     expect(screen.getAllByRole("button", { name: "추가됨" })).toHaveLength(3);
     fireEvent.change(screen.getByLabelText("이번 주 진행 사항 1번 진행률"), { target: { value: "80" } });
-    fireEvent.click(screen.getAllByRole("button", { name: "+ 항목 추가" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "항목 추가" })[0]);
     fireEvent.change(screen.getByRole("textbox", { name: "이슈 · 요청" }), { target: { value: "서버 증설 필요" } });
 
     expect(screen.queryByRole("button", { name: "임시 저장" })).toBeNull();

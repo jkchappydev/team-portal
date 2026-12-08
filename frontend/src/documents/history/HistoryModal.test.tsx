@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getHistoryVersion, listHistory } from "../../api/history";
 import { HistoryModal } from "./HistoryModal";
@@ -63,6 +63,8 @@ describe("HistoryModal", () => {
     renderModal();
     expect(await screen.findByText("수정자 기록 없음")).toBeTruthy();
     expect(screen.getByText("되돌리기 전")).toBeTruthy();
+    // 날짜별로 묶고 줄에는 시각만 (같은 날 두 시점)
+    expect(within(screen.getByRole("region", { name: "11/5(목)" })).getAllByRole("button")).toHaveLength(2);
     // 처음에는 가장 최근 시점 본문을 보여줌
     expect(await screen.findByText("본문 미리보기")).toBeTruthy();
     expect(getHistoryVersion).toHaveBeenCalledWith(7, 6);
@@ -74,7 +76,7 @@ describe("HistoryModal", () => {
     await waitFor(() => expect(getHistoryVersion).toHaveBeenCalledWith(7, 5));
     await screen.findByText("본문 미리보기");
     fireEvent.click(screen.getByRole("button", { name: "이 버전으로 되돌리기" }));
-    expect(screen.getByText("지금 본문을 이 버전으로 바꿀까요?")).toBeTruthy();
+    expect(screen.getByText("현재 본문을 이 버전으로 되돌리시겠습니까?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
     await waitFor(() => expect(restoreVersion).toHaveBeenCalledWith(7, 3, "AQID"));
   });
@@ -82,7 +84,7 @@ describe("HistoryModal", () => {
   it("이력이 없으면 자동 저장 안내를 보여준다", async () => {
     vi.mocked(listHistory).mockResolvedValue([]);
     renderModal();
-    expect(await screen.findByText(/^저장된 버전이 없습니다. 본문을 고치면 10분 간격으로 자동 저장됩니다.$/)).toBeTruthy();
+    expect(await screen.findByText(/^저장된 버전이 없습니다. 본문을 수정하면 10분 간격으로 자동 저장됩니다.$/)).toBeTruthy();
   });
 });
 

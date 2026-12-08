@@ -85,7 +85,7 @@ describe("PageProperties", () => {
 
     fireEvent.click(screen.getByText("속성 1개 숨기기"));
     expect(screen.queryByText("담당자")).toBeNull();
-    expect(screen.queryByText("+ 속성 추가")).toBeNull();
+    expect(screen.queryByText("속성 추가")).toBeNull();
     // 접은 상태는 이 페이지에 기억
     expect(localStorage.getItem("page-properties-collapsed-5")).toBe("true");
 
@@ -93,9 +93,9 @@ describe("PageProperties", () => {
     expect(screen.getByText("담당자")).toBeTruthy();
   });
 
-  it("+ 속성 추가에서 종류를 고르면 맨 아래에 만들고 바로 이름을 바꿀 수 있다", async () => {
+  it("속성 추가에서 종류를 고르면 맨 아래에 만들고 바로 이름을 바꿀 수 있다", async () => {
     renderProperties();
-    fireEvent.click(await screen.findByText("+ 속성 추가"));
+    fireEvent.click(await screen.findByText("속성 추가"));
     fireEvent.click(await screen.findByRole("menuitem", { name: "날짜" }));
 
     await waitFor(() => expect(api.createProperty).toHaveBeenCalledWith(5, "날짜", "DATE"));

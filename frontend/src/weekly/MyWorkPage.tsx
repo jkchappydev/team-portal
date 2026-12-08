@@ -97,7 +97,8 @@ export function MyWorkPage() {
     <Stack gap="md" maw={1196}>
       <Group justify="space-between" wrap="wrap" gap="sm">
         <Title order={1} fz={24} fw={700}>나의 업무</Title>
-        <Button component={Link} to={`/weekly-report/write?week=${currentWeek()}`} variant="default">주간 업무 작성하기</Button>
+        {/* 화면의 주 동작이라 외부 연락처 "연락처 추가"와 같은 채운 버튼 */}
+        <Button component={Link} to={`/weekly-report/write?week=${currentWeek()}`}>주간 업무 작성하기</Button>
       </Group>
 
       {history.isError && <Alert color="red">주간 업무 목록을 불러오지 못했습니다.</Alert>}

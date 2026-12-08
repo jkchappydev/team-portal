@@ -329,7 +329,7 @@ export function OrgTree({ members, renderMemberActions, canDrag: canDragProp, on
             </Group>
             {/* 팀 줄의 소속 추가처럼 부서 줄에서 그 아래 팀 추가 */}
             <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-              {editable && <Button size="compact-xs" variant="subtle" color="gray" onClick={() => openName({ kind: "team" })}>+ 부서 추가</Button>}
+              {editable && <Button size="compact-xs" variant="subtle" color="gray" onClick={() => openName({ kind: "team" })}>부서 추가</Button>}
               {editable && <RowMenu label={departmentName} onRename={() => openName({ kind: "renameDepartment" }, departmentName)} />}
             </Group>
           </Group>
@@ -412,7 +412,7 @@ function TeamBlock({ team, index, teamDrag, canDrag, editable, direct, subGroups
           <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>{team.memberCount}명</Text>
         </Group>
         <Group gap={4} wrap="nowrap">
-          {editable && <Button size="compact-xs" variant="subtle" color="gray" onClick={onAddSubTeam}>+ 팀 추가</Button>}
+          {editable && <Button size="compact-xs" variant="subtle" color="gray" onClick={onAddSubTeam}>팀 추가</Button>}
           {editable && <RowMenu label={team.name} onRename={onRenameTeam} onDelete={onDeleteTeam} />}
         </Group>
       </Group>

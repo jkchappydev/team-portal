@@ -79,7 +79,7 @@ export function LaptopsPage() {
         <Title order={3}>노트북 관리</Title>
         <Group gap="xs">
           {admin && <Button variant="default" size="xs" onClick={() => setListOpen(true)}>노트북 목록</Button>}
-          <Button size="xs" onClick={() => setDialog({ loan: null, seq: Date.now() })} disabled={laptops.length === 0}>+ 예약하기</Button>
+          <Button size="xs" onClick={() => setDialog({ loan: null, seq: Date.now() })} disabled={laptops.length === 0}>예약하기</Button>
         </Group>
       </Group>
 

@@ -100,6 +100,11 @@ describe("AppLayout 좁은 화면 메뉴", () => {
     );
     const header = screen.getByRole("banner");
     expect(within(header).queryByRole("button", { name: "메뉴 열기" })).toBeNull();
+    // 넓은 화면 접기·펼치기는 위쪽 줄이 아니라 사이드바 경계 손잡이
+    expect(within(header).queryByRole("button", { name: "사이드바 접기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "사이드바 접기" }));
+    expect(screen.getByRole("button", { name: "사이드바 펼치기" }).getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "사이드바 펼치기" }));
     expect(within(header).getByRole("button", { name: "수정 알림" })).toBeTruthy();
     expect(within(header).getByText("문화콘텐츠사업부")).toBeTruthy();
 

@@ -1,5 +1,5 @@
 ﻿import { useEffect, useLayoutEffect, useRef } from "react";
-import { AppShell, Box, Overlay, Transition } from "@mantine/core";
+import { AppShell, Box, Overlay, Tooltip, Transition, UnstyledButton } from "@mantine/core";
 import { useDisclosure, useHotkeys, useLocalStorage, useMediaQuery } from "@mantine/hooks";
 import { Outlet, useLocation } from "react-router-dom";
 import { ImageLightbox } from "../documents/editor/ImageLightbox";
@@ -61,6 +61,18 @@ export function AppLayout() {
         onToggleNav={mobile ? toggleNav : toggleDesktopNav} />
     </AppShell.Header>
     <AppShell.Navbar><Sidebar user={user} /></AppShell.Navbar>
+    {/* 넓은 화면: 사이드바 접기·펼치기 손잡이를 사이드바 오른쪽 경계 세로 가운데에 (접으면 화면 왼쪽 끝에 붙음, Ctrl+\ 도 같음) */}
+    {!mobile && (
+      <Tooltip label={`${desktopCollapsed ? "사이드바 펼치기" : "사이드바 접기"} (Ctrl + \\)`} position="right" withArrow openDelay={300}>
+        <UnstyledButton className="sidebar-handle" data-collapsed={desktopCollapsed || undefined} onClick={toggleDesktopNav}
+          aria-expanded={!desktopCollapsed} aria-label={desktopCollapsed ? "사이드바 펼치기" : "사이드바 접기"}>
+          <svg width="8" height="8" viewBox="0 0 12 12" aria-hidden fill="none" stroke="currentColor" strokeWidth={1.8}
+            strokeLinecap="round" strokeLinejoin="round">
+            <path d={desktopCollapsed ? "M4.5 2.5 8 6l-3.5 3.5" : "M7.5 2.5 4 6l3.5 3.5"} />
+          </svg>
+        </UnstyledButton>
+      </Tooltip>
+    )}
     {/* 좁은 화면: 사이드바(80%, index.css)가 열리면 남은 본문을 어둡게 덮고, 누르면 닫음 (사이드바 z-index 101 바로 아래) */}
     <Transition mounted={mobile && navOpened} transition="fade" duration={200}>
       {(styles) => (

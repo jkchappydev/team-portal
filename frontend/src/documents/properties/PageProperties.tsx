@@ -170,7 +170,7 @@ function PropertyName({ property, editable, renaming, onStartRename, onRename, o
   );
 }
 
-// 페이지 제목 아래 속성: 기본은 담당자, "+ 속성 추가"로 더하고 끌어서 순서를 바꾸며 아래 토글로 접음
+// 페이지 제목 아래 속성: 기본은 담당자, "속성 추가"로 더하고 끌어서 순서를 바꾸며 아래 토글로 접음
 export function PageProperties({ documentId, editable = true }: { documentId: number; editable?: boolean }) {
   const queryClient = useQueryClient();
   const key = propertiesKey(documentId);
@@ -345,7 +345,7 @@ export function PageProperties({ documentId, editable = true }: { documentId: nu
         <Menu position="bottom-start" withinPortal>
           <Menu.Target>
             <UnstyledButton className="page-property-add" disabled={create.isPending}>
-              <Text size="sm" c="dimmed">+ 속성 추가</Text>
+              <Text size="sm" c="dimmed">속성 추가</Text>
             </UnstyledButton>
           </Menu.Target>
           <Menu.Dropdown>

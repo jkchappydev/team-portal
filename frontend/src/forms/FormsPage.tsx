@@ -144,7 +144,7 @@ export function FormsPage() {
           <Title order={3}>공유 보관함</Title>
           <Text size="sm" c="dimmed">{forms.length}개</Text>
         </Group>
-        <Button loading={uploading > 0} onClick={() => fileInputRef.current?.click()}>+ 파일 올리기</Button>
+        <Button loading={uploading > 0} onClick={() => fileInputRef.current?.click()}>파일 올리기</Button>
         <input ref={fileInputRef} type="file" multiple hidden aria-label="올릴 파일 선택"
           onChange={(e: ChangeEvent<HTMLInputElement>) => {
             const files = Array.from(e.currentTarget.files ?? []);

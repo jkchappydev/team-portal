@@ -128,7 +128,7 @@ describe("ContactsPage", () => {
   it.each([false, true])("한글 조합 중 Tab은 브라우저 기본 이동을 유지한다 (역방향: %s)", async (shiftKey) => {
     renderPage();
     await screen.findByText("홍길동");
-    fireEvent.click(screen.getByRole("button", { name: "+ 연락처 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "연락처 추가" }));
     const company = await screen.findByLabelText("업체");
     company.focus();
     fireEvent.compositionStart(company);
@@ -151,7 +151,7 @@ describe("ContactsPage", () => {
   it.each([{ isComposing: true }, { keyCode: 229 }])("입력기의 조합 플래그로도 Tab 강제 이동을 막는다 (%j)", async (composition) => {
     renderPage();
     await screen.findByText("홍길동");
-    fireEvent.click(screen.getByRole("button", { name: "+ 연락처 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "연락처 추가" }));
     const company = await screen.findByLabelText("업체");
     company.focus();
     const documentKeyDown = vi.fn();
@@ -168,7 +168,7 @@ describe("ContactsPage", () => {
     vi.mocked(createContact).mockResolvedValue({ ...kim, id: 3, name: "이영희" });
     renderPage();
     await screen.findByText("홍길동");
-    fireEvent.click(screen.getByRole("button", { name: "+ 연락처 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "연락처 추가" }));
     fireEvent.change(await screen.findByLabelText(/^이름/, { selector: "input" }), { target: { value: " 이영희 " } });
     fireEvent.change(screen.getByLabelText("전화번호 1"), { target: { value: "0212345678" } });
     fireEvent.change(screen.getByLabelText("전화번호 2"), { target: { value: "0311234567" } });
@@ -213,7 +213,7 @@ describe("ContactsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
     await waitFor(() => expect(screen.queryByDisplayValue("hong@example.com")).toBeNull());
 
-    fireEvent.click(screen.getByRole("button", { name: "+ 연락처 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "연락처 추가" }));
     expect(await screen.findByRole("dialog", { name: "연락처 추가" })).toBeTruthy();
     expect(screen.queryByDisplayValue("hong@example.com")).toBeNull();
     expect(screen.queryByDisplayValue("가나출판")).toBeNull();
