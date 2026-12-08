@@ -77,7 +77,7 @@ export function Sidebar({ user }: Props) {
         <Stack gap={4} pr="sm">
           {/* 나만 보는 메뉴 묶음 (맨 위라 구분선 없이 머리글만, 검색은 상단 바) */}
           <Group mih={22}>
-            <Text size="sm" fw={700}>개인</Text>
+            <Text className="sidebar-group-label" span>개인</Text>
           </Group>
           <Stack gap={0}>
             <SidebarMenuLink to="/favorites" label="즐겨찾기" icon={<StarIcon />} />
@@ -85,8 +85,8 @@ export function Sidebar({ user }: Props) {
             <SidebarMenuLink to="/my-work" label="나의 업무" icon={<ListChecksIcon />} />
           </Stack>
           {/* 부서 전체가 함께 쓰는 메뉴 묶음 (팀·관리 묶음 머리글과 같은 모양: 위 구분선 + 굵은 글씨) */}
-          <Group justify="space-between" mt={6} pt={10} mih={22} style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
-            <Text size="sm" fw={700}>공통</Text>
+          <Group justify="space-between" mt={8} pt={12} mih={22} className="sidebar-group-head">
+            <Text className="sidebar-group-label" span>공통</Text>
           </Group>
           <Stack gap={0}>
             <SidebarMenuLink to="/main" label="메인" icon={<HomeIcon />} />
@@ -104,10 +104,9 @@ export function Sidebar({ user }: Props) {
               팀 이름은 하위 머리글(내부 프로젝트 등)보다 진하게, 위에 구분선을 둬 묶음의 제목으로 보이게 함 */}
           {viewedTeam && (
             <>
-              <Group mt={6} pt={10} mih={22} style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
-                {/* 다른 묶음(개인·공통·관리)처럼 범위 이름을 머리글로, 지금 보는 팀은 옆에 작게 */}
-                <Text size="sm" fw={700}>팀 스페이스</Text>
-                <Text size="xs" c="dimmed" ml={-8}>{viewedTeam}</Text>
+              <Group mt={8} pt={12} mih={22} className="sidebar-group-head">
+                {/* 다른 묶음(개인·공통·관리)처럼 범위 이름을 머리글로, 지금 보는 팀은 같은 줄에 이어서 */}
+                <Text className="sidebar-group-label" span>팀 스페이스 · {viewedTeam}</Text>
               </Group>
               <Stack gap={0}>
                 {/* 팀 주간 업무 작성·모아보기 (고른 팀의 팀원만) */}
@@ -144,8 +143,8 @@ export function Sidebar({ user }: Props) {
           {/* 관리자만 보는 메뉴는 팀 묶음 밖으로 (구분선으로 팀 묶음과 나눔) */}
           {user?.admin && (
             <>
-              <Group justify="space-between" mt={6} pt={10} mih={22} style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>
-                <Text size="sm" fw={700}>관리 (관리자 전용)</Text>
+              <Group justify="space-between" mt={8} pt={12} mih={22} className="sidebar-group-head">
+                <Text className="sidebar-group-label" span>관리 (관리자 전용)</Text>
               </Group>
               <Stack gap={0}>
                 <SidebarMenuLink to="/members" label="부서 관리" icon={<UserCogIcon />} />
