@@ -8,6 +8,7 @@ import { FilePage } from "./documents/FilePage";
 import { SpacePage } from "./documents/SpacePage";
 import { TrashPage } from "./documents/TrashPage";
 import { FavoritesPage } from "./documents/FavoritesPage";
+import { MyWorkPage } from "./weekly/MyWorkPage";
 import { WorkStatusPage } from "./workstatus/WorkStatusPage";
 import { ContactsPage } from "./contacts/ContactsPage";
 import { LaptopsPage } from "./laptops/LaptopsPage";
@@ -22,9 +23,13 @@ import { AuthGate, LoginRoute } from "./user/AuthGate";
 import { ProfileSetupPreview } from "./user/ProfileSetup";
 import { NotFoundPage } from "./layout/NotFoundPage";
 import { resetQueriesOnTeamChange } from "./teamScope";
+import { installEscBlur } from "./escBlur";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-if (typeof window !== "undefined") resetQueriesOnTeamChange(queryClient);
+if (typeof window !== "undefined") {
+  resetQueriesOnTeamChange(queryClient);
+  installEscBlur();
+}
 
 export default function App() {
   return (
@@ -49,6 +54,7 @@ export default function App() {
               <Route path="/files/:documentId" element={<FilePage />} />
               <Route path="/trash" element={<TrashPage />} />
               <Route path="/favorites" element={<FavoritesPage />} />
+              <Route path="/my-work" element={<MyWorkPage />} />
               <Route path="/team" element={<MembersPage mode="list" />} />
               <Route path="/contacts" element={<ContactsPage />} />
               <Route path="/laptops" element={<LaptopsPage />} />

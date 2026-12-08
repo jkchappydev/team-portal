@@ -6,6 +6,7 @@ import dev.jkchappy.portal.member.CurrentUser;
 import dev.jkchappy.portal.member.MemberService;
 import dev.jkchappy.portal.member.TeamService;
 import dev.jkchappy.portal.weeklyreport.dto.MyWeeklyReport;
+import dev.jkchappy.portal.weeklyreport.dto.MyWeeklyReportHistory;
 import dev.jkchappy.portal.weeklyreport.dto.TeamWeeklyReport;
 import dev.jkchappy.portal.weeklyreport.dto.WeeklyReportRequest;
 import java.time.LocalDate;
@@ -41,6 +42,13 @@ public class WeeklyReportController {
   public ApiResponse<MyWeeklyReport> mine(@CurrentUser Long userId,
     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate week) {
     return ApiResponse.ok(weeklyReportService.findMine(userId, week));
+  }
+
+  // 나의 업무: 내가 쓴 주간 업무 목록 (before: 이 주보다 이전만, 없으면 최근부터)
+  @GetMapping("/me/history")
+  public ApiResponse<MyWeeklyReportHistory> myHistory(@CurrentUser Long userId,
+    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate before) {
+    return ApiResponse.ok(weeklyReportService.findMyHistory(userId, before));
   }
 
   @PutMapping("/me")

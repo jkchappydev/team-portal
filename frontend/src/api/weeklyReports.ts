@@ -82,3 +82,25 @@ export function getMyWeeklyReport(week: string): Promise<MyWeeklyReport> {
 export function saveMyWeeklyReport(week: string, body: WeeklyReportRequest): Promise<MyWeeklyReport> {
   return apiFetch<MyWeeklyReport>(`/api/weekly-reports/me?week=${week}`, { method: "PUT", body: JSON.stringify(body) });
 }
+
+// 나의 업무: 내가 쓴 주간 업무 한 주
+export interface MyWeeklyReportEntry {
+  weekStart: string;
+  status: WeeklyReportStatus;
+  submittedAt: string | null;
+  updatedAt: string;
+  done: WeeklyReportItem[];
+  plan: WeeklyReportItem[];
+  issue: string | null;
+}
+
+// nextBefore가 있으면 그 주 이전 보고를 더 불러올 수 있음
+export interface MyWeeklyReportHistory {
+  reports: MyWeeklyReportEntry[];
+  nextBefore: string | null;
+}
+
+// 최근 주부터 10주씩 (before: 이 주보다 이전만)
+export function getMyWeeklyReportHistory(before?: string | null): Promise<MyWeeklyReportHistory> {
+  return apiFetch<MyWeeklyReportHistory>(`/api/weekly-reports/me/history${before ? `?before=${before}` : ""}`);
+}

@@ -12,7 +12,7 @@ import { SidebarMenuLink } from "./SidebarMenuLink";
 import { SidebarAddButton } from "./SidebarAddButton";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
 import { SidebarTeamSwitch } from "./SidebarTeamSwitch";
-import { ActivityIcon, ArchiveIcon, LaptopIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
+import { ActivityIcon, ArchiveIcon, LaptopIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, ListChecksIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
 import { SpaceList } from "./SpaceList";
 import { LinkList } from "./LinkList";
 import { markNewItem } from "./reorderAnimation";
@@ -81,6 +81,8 @@ export function Sidebar({ user }: Props) {
           </Group>
           <Stack gap={0}>
             <SidebarMenuLink to="/favorites" label="즐겨찾기" icon={<StarIcon />} />
+            {/* 내가 쓴 주간 업무 목록 */}
+            <SidebarMenuLink to="/my-work" label="나의 업무" icon={<ListChecksIcon />} />
           </Stack>
           {/* 부서 전체가 함께 쓰는 메뉴 묶음 (팀·관리 묶음 머리글과 같은 모양: 위 구분선 + 굵은 글씨) */}
           <Group justify="space-between" mt={6} pt={10} mih={22} style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}>

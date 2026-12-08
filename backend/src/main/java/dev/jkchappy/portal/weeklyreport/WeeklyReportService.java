@@ -7,6 +7,7 @@ import dev.jkchappy.portal.member.MemberOrder;
 import dev.jkchappy.portal.member.MemberRepository;
 import dev.jkchappy.portal.weeklyreport.dto.EditedPage;
 import dev.jkchappy.portal.weeklyreport.dto.MyWbsTask;
+import dev.jkchappy.portal.weeklyreport.dto.MyWeeklyReportHistory;
 import dev.jkchappy.portal.weeklyreport.dto.MyWeeklyReport;
 import dev.jkchappy.portal.weeklyreport.dto.TeamWeeklyReport;
 import dev.jkchappy.portal.weeklyreport.dto.WeeklyReportItem;
@@ -46,6 +47,8 @@ public class WeeklyReportService {
   static final int MAX_EDITED_PAGES = 20;
   // 이번 주 내 일정 작업도 마감이 이른 것부터 이만큼만
   static final int MAX_WBS_TASKS = 30;
+  // 나의 업무 목록 한 번에 보여 줄 주 수
+  static final int HISTORY_PAGE = 10;
   static final String DONE = "DONE";
   static final String PLAN = "PLAN";
   static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
@@ -131,6 +134,31 @@ public class WeeklyReportService {
         + "values (?, ?, ?, ?, ?, ?)", inserts);
     }
     return findMine(memberId, weekStart);
+  }
+
+  // 나의 업무: 내가 쓴 보고를 최근 주부터 HISTORY_PAGE개씩 (before가 있으면 그 주보다 이전만), 항목은 한 번에 읽음
+  @Transactional(readOnly = true)
+  public MyWeeklyReportHistory findMyHistory(Long memberId, LocalDate before) {
+    List<Report> reports = new ArrayList<>();
+    List<LocalDate> weeks = new ArrayList<>();
+    jdbcTemplate.query("select id, member_id, status, submitted_at, updated_at, issue, week_start from weekly_report "
+        + "where member_id = ? and week_start < ? order by week_start desc limit ?", rs -> {
+        reports.add(toReport(rs));
+        weeks.add(rs.getDate("week_start").toLocalDate());
+      }, memberId, before == null ? LocalDate.of(9999, 1, 1) : before, HISTORY_PAGE + 1);
+    boolean more = reports.size() > HISTORY_PAGE;
+    if (more) {
+      reports.remove(HISTORY_PAGE);
+      weeks.remove(HISTORY_PAGE);
+    }
+    Map<Long, List<Row>> rows = loadItems(reports.stream().map(Report::id).toList());
+    List<MyWeeklyReportHistory.Entry> entries = new ArrayList<>();
+    for (int i = 0; i < reports.size(); i++) {
+      Report r = reports.get(i);
+      entries.add(new MyWeeklyReportHistory.Entry(weeks.get(i), r.status(), r.submittedAt(), r.updatedAt(),
+        section(rows, r, DONE), section(rows, r, PLAN), r.issue()));
+    }
+    return new MyWeeklyReportHistory(entries, more ? weeks.get(weeks.size() - 1) : null);
   }
 
   // 한 주의 팀 보고: 볼 팀의 팀원만(팀원 목록 순서), 팀원 수와 상관없이 쿼리 몇 번으로 읽음 (팀이 정해지지 않으면 빈 보고)

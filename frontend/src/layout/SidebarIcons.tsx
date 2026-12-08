@@ -127,3 +127,14 @@ export function LaptopIcon() {
     </LineIcon>
   );
 }
+
+// 나의 업무: 체크 표시가 붙은 목록 (lucide list-checks)
+export function ListChecksIcon() {
+  return (
+    <LineIcon>
+      <path d="m3 17 2 2 4-4" />
+      <path d="m3 7 2 2 4-4" />
+      <path d="M13 6h8M13 12h8M13 18h8" />
+    </LineIcon>
+  );
+}

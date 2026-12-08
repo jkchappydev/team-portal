@@ -130,6 +130,7 @@ const MENU_TITLES: Record<string, string> = {
   "/weekly-report/write": "내 주간 업무",
   "/members": "부서 관리",
   "/favorites": "즐겨찾기",
+  "/my-work": "나의 업무",
   "/trash": "휴지통",
 };
 

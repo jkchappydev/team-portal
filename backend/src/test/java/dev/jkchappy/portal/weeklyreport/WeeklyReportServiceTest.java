@@ -12,6 +12,7 @@ import dev.jkchappy.portal.member.MemberRepository;
 import dev.jkchappy.portal.space.Space;
 import dev.jkchappy.portal.space.SpaceRepository;
 import dev.jkchappy.portal.weeklyreport.dto.MyWeeklyReport;
+import dev.jkchappy.portal.weeklyreport.dto.MyWeeklyReportHistory;
 import dev.jkchappy.portal.weeklyreport.dto.TeamWeeklyReport;
 import dev.jkchappy.portal.weeklyreport.dto.WeeklyReportItem;
 import dev.jkchappy.portal.weeklyreport.dto.WeeklyReportRequest;
@@ -237,5 +238,24 @@ class WeeklyReportServiceTest {
       .extracting(TeamWeeklyReport.MemberReport::status).containsExactly("NONE");
     // 다음 주 계획은 미리 쓸 수 있음
     assertThat(service.save(me, WEEK.plusWeeks(1), ok).status()).isEqualTo("DRAFT");
+  }
+
+  @Test
+  void 나의_업무는_내_보고만_최근_주부터_나눠서_보여준다() {
+    for (int i = 0; i < 12; i++) {
+      service.save(me, WEEK.minusWeeks(i), new WeeklyReportRequest(List.of(item("일 " + i, 100)), List.of(), null, false));
+    }
+    service.save(other, WEEK, new WeeklyReportRequest(List.of(item("동료 일", 100)), List.of(), null, false));
+
+    MyWeeklyReportHistory first = service.findMyHistory(me, null);
+    assertThat(first.reports()).hasSize(WeeklyReportService.HISTORY_PAGE);
+    assertThat(first.reports().get(0).weekStart()).isEqualTo(WEEK);
+    assertThat(first.reports().get(0).done()).extracting(WeeklyReportItem::content).containsExactly("일 0");
+    assertThat(first.nextBefore()).isEqualTo(WEEK.minusWeeks(9));
+
+    MyWeeklyReportHistory second = service.findMyHistory(me, first.nextBefore());
+    assertThat(second.reports()).extracting(MyWeeklyReportHistory.Entry::weekStart)
+      .containsExactly(WEEK.minusWeeks(10), WEEK.minusWeeks(11));
+    assertThat(second.nextBefore()).isNull();
   }
 }

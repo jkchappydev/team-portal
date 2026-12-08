@@ -171,6 +171,7 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
       setSaved(next);
       queryClient.setQueryData(["weeklyReport", "me", week], next);
       void queryClient.invalidateQueries({ queryKey: ["weeklyReport", "team", week] });
+      void queryClient.invalidateQueries({ queryKey: ["weeklyReport", "me", "history"] });
       // 저장됐음을 알리고 그 주 모아보기로 이동 (모두 지우고 저장해도 같은 안내, 미작성으로 돌아감)
       showToast("저장되었습니다.");
       navigate(week === currentWeek() ? "/weekly-report" : `/weekly-report?week=${week}`);
