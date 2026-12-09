@@ -3101,3 +3101,12 @@ html[data-pointer-block-drag] .bn-side-menu {
 .page-title.page-title { font-size: 24px; font-weight: 700; line-height: 32px; padding-block: 2px; }
 /* 제목 칸 자체를 버튼 높이(36px)로 두어, 좁은 화면에서 제목이 혼자 한 줄을 차지해도 같은 위치에 옴 */
 .page-header { min-height: 36px; }
+
+/* 주간 업무 항목 중 페이지와 연결된 내용: 글자색은 그대로, 옅은 밑줄로 누를 수 있음을 표시하고 마우스를 올리면 진하게 */
+.wr-item-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--mantine-color-default-border);
+  text-underline-offset: 3px;
+}
+.wr-item-link:hover { text-decoration-color: currentColor; }

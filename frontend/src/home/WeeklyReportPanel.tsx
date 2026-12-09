@@ -9,6 +9,7 @@ import { useCurrentUser } from "../user/currentUser";
 import { currentWeek, formatStamp } from "../weekly/week";
 import { useActiveTeam } from "../useActiveTeam";
 import { Panel } from "./Panel";
+import { ItemContent } from "../weekly/ItemContent";
 
 const tagStyle = { flexShrink: 0, textTransform: "none" } as const;
 
@@ -77,7 +78,7 @@ export function WeeklyReportPanel() {
                           </ToneBadge>
                         )}
                         <Text size="sm" lh="20px" style={{ wordBreak: "keep-all", overflowWrap: "anywhere" }}>
-                          {item.content}
+                          <ItemContent item={item} />
                           {ongoing && <Text span size="xs" c="dimmed" ml={4}>{item.progress}%</Text>}
                         </Text>
                       </Group>

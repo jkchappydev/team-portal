@@ -172,9 +172,9 @@ describe("MainPage", () => {
     vi.mocked(listSpaces).mockResolvedValue([{ id: 3, name: "팀 포털", description: null, documentCount: 0, homeDocumentId: null,
       kind: "PROJECT", section: "INTERNAL", icon: null, cover: null }]);
     vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [
-      member(1, "나", { status: "DRAFT", done: [{ spaceId: 3, content: "편집기 수정", progress: 100 }] }),
-      member(2, "홍길동", { status: "SUBMITTED", done: [{ spaceId: 3, content: "회귀 테스트", progress: 80 }], issue: "서버 증설 필요" }),
-      member(3, "김철수", { status: "SUBMITTED", done: [{ spaceId: 3, content: "진행률 미기입", progress: null }, { spaceId: 3, content: "시작 전 일정", progress: 0 }] }),
+      member(1, "나", { status: "DRAFT", done: [{ spaceId: 3, content: "편집기 수정", progress: 100, documentId: null }] }),
+      member(2, "홍길동", { status: "SUBMITTED", done: [{ spaceId: 3, content: "회귀 테스트", progress: 80, documentId: null }], issue: "서버 증설 필요" }),
+      member(3, "김철수", { status: "SUBMITTED", done: [{ spaceId: 3, content: "진행률 미기입", progress: null, documentId: null }, { spaceId: 3, content: "시작 전 일정", progress: 0, documentId: null }] }),
     ] });
     renderPage();
     const panel = screen.getByRole("region", { name: "이번 주 주간 업무" });

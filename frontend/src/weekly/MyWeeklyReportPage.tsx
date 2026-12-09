@@ -15,18 +15,25 @@ import { useOverflowTooltip } from "../layout/useOverflowTooltip";
 import { showToast } from "../toast/toastStore";
 import { currentWeek, formatStamp, weekFromParam, weekRange, weekTitle } from "./week";
 import { PageTitle } from "../layout/PageTitle";
+import { ItemContent } from "./ItemContent";
 
 // 화면에서 고치는 한 줄 (key는 줄을 지우거나 더해도 입력 칸이 섞이지 않게)
+// other: 프로젝트 칸에서 "기타"를 고름 (저장은 프로젝트 없음과 같음, 고르지 않은 빈 칸과 화면에서만 구분)
 interface Row extends WeeklyReportItem {
   key: number;
+  other: boolean;
 }
 
+// 등록된 프로젝트에 없는 일을 고르는 선택지 (저장하면 프로젝트 없음 = 모아보기 "기타" 열)
+const OTHER = "other";
+
 let nextKey = 1;
-const toRows = (items: WeeklyReportItem[]): Row[] => items.map((item) => ({ ...item, key: nextKey++ }));
-const emptyRow = (): Row => ({ key: nextKey++, spaceId: null, content: "", progress: null });
+// 저장된 항목은 내용이 있으므로 프로젝트가 없으면 "기타"로 보여 줌
+const toRows = (items: WeeklyReportItem[]): Row[] => items.map((item) => ({ ...item, key: nextKey++, other: item.spaceId === null }));
+const emptyRow = (): Row => ({ key: nextKey++, spaceId: null, content: "", progress: null, documentId: null, other: false });
 // 빈 줄은 저장하지 않음
 const toItems = (rows: Row[]): WeeklyReportItem[] =>
-  rows.filter((r) => r.content.trim() !== "").map(({ spaceId, content, progress }) => ({ spaceId, content, progress }));
+  rows.filter((r) => r.content.trim() !== "").map(({ spaceId, content, progress, documentId }) => ({ spaceId, content, progress, documentId }));
 // 지난주 계획·수정한 페이지를 이미 가져왔는지 (같은 프로젝트·같은 내용)
 const sameItem = (a: { spaceId: number | null; content: string }, b: { spaceId: number | null; content: string }) =>
   a.spaceId === b.spaceId && a.content.trim() === b.content.trim();
@@ -78,7 +85,7 @@ function CloseIcon() {
 function ItemRows({ label, rows, onChange, spaces, withProgress }: {
   label: string; rows: Row[]; onChange: (rows: Row[]) => void; spaces: SpaceDto[]; withProgress: boolean;
 }) {
-  const options = spaces.filter((s) => s.kind === "PROJECT").map((s) => ({ value: String(s.id), label: s.name }));
+  const options = [...spaces.filter((s) => s.kind === "PROJECT").map((s) => ({ value: String(s.id), label: s.name })), { value: OTHER, label: "기타" }];
   const update = (key: number, patch: Partial<Row>) => onChange(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   return (
     <Stack gap={8}>
@@ -87,8 +94,9 @@ function ItemRows({ label, rows, onChange, spaces, withProgress }: {
         <Group key={row.key} gap={8} wrap="wrap" align="flex-start"
           style={{ paddingBottom: 8, borderBottom: "1px dashed var(--mantine-color-default-border)" }}>
           <Select style={{ flex: "0 0 160px" }} placeholder="프로젝트" data={options} clearable searchable
-            aria-label={`${label} ${index + 1}번 프로젝트`} value={row.spaceId === null ? null : String(row.spaceId)}
-            onChange={(value) => update(row.key, { spaceId: value === null ? null : Number(value) })} />
+            aria-label={`${label} ${index + 1}번 프로젝트`} value={row.spaceId !== null ? String(row.spaceId) : row.other ? OTHER : null}
+            onChange={(value) => update(row.key, value === null || value === OTHER
+              ? { spaceId: null, other: value === OTHER } : { spaceId: Number(value), other: false })} />
           <TextInput style={{ flex: "1 1 240px", minWidth: 0 }} maxLength={300} placeholder="한 줄로 적어 주세요"
             aria-label={`${label} ${index + 1}번 내용`} value={row.content}
             onChange={(event) => update(row.key, { content: event.currentTarget.value })} />
@@ -184,9 +192,9 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
   });
   // 빈 줄을 하나 남겨 둔 채로 가져온 항목은 그 빈 줄 자리에 채움
   const append = (rows: Row[], item: WeeklyReportItem) => {
-    const blank = rows.findIndex((r) => r.content.trim() === "" && r.spaceId === null);
-    if (blank < 0) return [...rows, { ...item, key: nextKey++ }];
-    return rows.map((r, i) => (i === blank ? { ...item, key: r.key } : r));
+    const blank = rows.findIndex((r) => r.content.trim() === "" && r.spaceId === null && !r.other);
+    if (blank < 0) return [...rows, { ...item, key: nextKey++, other: item.spaceId === null }];
+    return rows.map((r, i) => (i === blank ? { ...item, key: r.key, other: item.spaceId === null } : r));
   };
   // 한 일·계획·이슈를 하나도 쓰지 않았는지 (빈 줄은 저장하지 않으므로 쓴 것으로 보지 않음)
   const empty = toItems(done).length === 0 && toItems(plan).length === 0 && issue.trim() === "";
@@ -269,7 +277,7 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
                     <Group key={index} gap={10} wrap="nowrap" py={8}
                       style={{ borderBottom: index < report.previousPlan.length - 1 ? "1px solid var(--mantine-color-default-border)" : undefined }}>
                       <ProjectTag spaceId={item.spaceId} spaces={spaces} />
-                      <Text size="sm" style={{ flex: 1, minWidth: 0 }}>{item.content}</Text>
+                      <Text size="sm" style={{ flex: 1, minWidth: 0 }}><ItemContent item={item} /></Text>
                       <Button variant="subtle" size="compact-sm" disabled={added}
                         aria-label={added ? undefined : `${item.content}을 다음 주 진행 예정 사항에 추가`}
                         onClick={() => setPlan((rows) => append(rows, { ...item, progress: null }))}>{added ? "추가됨" : "추가"}</Button>
@@ -295,14 +303,14 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
         <Stack gap={12} style={{ flex: "1 1 320px", minWidth: 0 }}>
           <SideList title="이번 주 일정" empty="일정이 없습니다." spaces={spaces} done={done}
             entries={report.wbsTasks.map((task) => ({ key: task.id, to: `/wbs/${task.documentId}`,
-              item: { spaceId: task.spaceId, content: task.name, progress: task.progress } }))}
+              item: { spaceId: task.spaceId, content: task.name, progress: task.progress, documentId: task.documentId } }))}
             onAdd={(item) => setDone((rows) => append(rows, item))} />
           <SideList title="이번 주 수정한 페이지" empty="수정한 페이지가 없습니다." spaces={spaces} done={done}
             entries={report.editedPages.map((page) => {
               // 프로젝트 본문 페이지는 제목이 프로젝트 이름과 같아 배지 옆에 "프로젝트 본문"으로 표시 (추가해도 같은 문구)
               const home = spaces.some((s) => s.id === page.spaceId && s.homeDocumentId === page.id);
               return { key: page.id, to: `/documents/${page.id}`,
-                item: { spaceId: page.spaceId, content: home ? "프로젝트 본문" : page.title || "제목 없음", progress: null } };
+                item: { spaceId: page.spaceId, content: home ? "프로젝트 본문" : page.title || "제목 없음", progress: null, documentId: page.id } };
             })}
             onAdd={(item) => setDone((rows) => append(rows, item))} />
         </Stack>

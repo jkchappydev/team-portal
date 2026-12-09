@@ -9,6 +9,7 @@ import { currentWeek, weekTitle } from "./week";
 import { ToneBadge } from "../members/RankBadge";
 import { Section } from "./MyWeeklyReportPage";
 import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
+import { ItemContent } from "./ItemContent";
 
 const STATUS_LABELS: Record<MyWeeklyReportEntry["status"], string> = { NONE: "미작성", DRAFT: "임시 저장", SUBMITTED: "제출" };
 
@@ -23,7 +24,7 @@ function ItemRows({ label, items, spaceName, withProgress }: {
       {items.map((item, i) => (
         <Group component="li" key={i} gap={8} wrap="wrap" align="flex-start" className="my-work-item">
           <Text size="sm" c="dimmed" truncate style={{ flex: "0 0 120px" }} title={spaceName(item.spaceId)}>{spaceName(item.spaceId)}</Text>
-          <Text size="sm" style={{ flex: "1 1 240px", minWidth: 0, overflowWrap: "anywhere" }}>{item.content}</Text>
+          <Text size="sm" style={{ flex: "1 1 240px", minWidth: 0, overflowWrap: "anywhere" }}><ItemContent item={item} /></Text>
           {withProgress && (
             <Text size="sm" c="dimmed" ta="right" style={{ flex: "0 0 88px" }}>{item.progress !== null ? `${item.progress}%` : ""}</Text>
           )}

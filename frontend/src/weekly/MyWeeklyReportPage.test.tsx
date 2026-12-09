@@ -15,7 +15,7 @@ vi.mock("../toast/toastStore", () => ({ showToast: vi.fn() }));
 
 const report = (extra: Partial<MyWeeklyReport> = {}): MyWeeklyReport => ({
   weekStart: "2026-11-30", status: "NONE", submittedAt: null, updatedAt: null, done: [], plan: [], issue: null,
-  previousPlan: [{ spaceId: 3, content: "회귀 테스트", progress: null }],
+  previousPlan: [{ spaceId: 3, content: "회귀 테스트", progress: null, documentId: null }],
   wbsTasks: [{ id: 5, name: "주간보고 기획", progress: 40, documentId: 7, spaceId: 3 }],
   editedPages: [{ id: 9, title: "배포 체크리스트", icon: null, spaceId: 3 }],
   ...extra,
@@ -76,8 +76,9 @@ describe("MyWeeklyReportPage", () => {
     expect(saveMyWeeklyReport).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
     await waitFor(() => expect(saveMyWeeklyReport).toHaveBeenCalledWith("2026-11-30", {
-      done: [{ spaceId: 3, content: "배포 체크리스트", progress: 80 }, { spaceId: 3, content: "주간보고 기획", progress: 40 }],
-      plan: [{ spaceId: 3, content: "회귀 테스트", progress: null }],
+      // 오른쪽 목록에서 가져온 항목은 그 페이지(일정은 일정이 든 문서)를 연결
+      done: [{ spaceId: 3, content: "배포 체크리스트", progress: 80, documentId: 9 }, { spaceId: 3, content: "주간보고 기획", progress: 40, documentId: 7 }],
+      plan: [{ spaceId: 3, content: "회귀 테스트", progress: null, documentId: null }],
       issue: "서버 증설 필요",
       submit: true,
     }));
@@ -101,6 +102,28 @@ describe("MyWeeklyReportPage", () => {
     expect((screen.getByLabelText("이번 주 진행 사항 1번 내용") as HTMLInputElement).value).toBe("프로젝트 본문");
   });
 
+  it("등록된 프로젝트에 없는 일은 프로젝트 칸에서 기타를 고르고, 저장하면 프로젝트 없음으로 보낸다", async () => {
+    // 선택 칸은 입력 칸과 목록이 같은 이름을 가져 입력 칸만 고름
+    const projectInput = (name: string) => screen.getAllByLabelText(name).find((e) => e.tagName === "INPUT") as HTMLInputElement;
+    vi.mocked(getMyWeeklyReport).mockResolvedValue(report({ status: "DRAFT", plan: [{ spaceId: null, content: "외부 회의", progress: null, documentId: null }] }));
+    renderPage();
+    // 저장된 프로젝트 없는 항목은 기타로 표시
+    await waitFor(() => expect(projectInput("다음 주 진행 예정 사항 1번 프로젝트").value).toBe("기타"));
+    // 새 줄은 고르기 전이라 비어 있음
+    expect(projectInput("이번 주 진행 사항 1번 프로젝트").value).toBe("");
+    fireEvent.click(projectInput("이번 주 진행 사항 1번 프로젝트"));
+    const listbox = await waitFor(() => document.getElementById(projectInput("이번 주 진행 사항 1번 프로젝트").getAttribute("aria-controls")!)!);
+    fireEvent.click(within(listbox).getByRole("option", { name: "기타", hidden: true }));
+    expect(projectInput("이번 주 진행 사항 1번 프로젝트").value).toBe("기타");
+    fireEvent.change(screen.getByLabelText("이번 주 진행 사항 1번 내용"), { target: { value: "자료 정리" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(saveMyWeeklyReport).toHaveBeenCalledWith("2026-11-30", expect.objectContaining({
+      done: [{ spaceId: null, content: "자료 정리", progress: null, documentId: null }],
+      plan: [{ spaceId: null, content: "외부 회의", progress: null, documentId: null }],
+    })));
+  });
+
   it("아무것도 쓰지 않으면 저장 버튼이 꺼져 있고, 한 줄이라도 쓰면 켜진다 (공백만 쓴 것은 쓴 것으로 보지 않음)", async () => {
     renderPage();
     const button = await screen.findByRole("button", { name: "저장" }) as HTMLButtonElement;
@@ -114,7 +137,7 @@ describe("MyWeeklyReportPage", () => {
 
   it("저장한 보고의 내용을 모두 지우고 저장하면 미작성으로 바뀐다고 안내하고 미작성으로 돌린다", async () => {
     vi.mocked(getMyWeeklyReport).mockResolvedValue(report({ status: "SUBMITTED", submittedAt: "2026-12-02T07:02:00Z",
-      updatedAt: "2026-12-02T07:02:00Z", done: [{ spaceId: null, content: "편집기 수정", progress: 100 }] }));
+      updatedAt: "2026-12-02T07:02:00Z", done: [{ spaceId: null, content: "편집기 수정", progress: 100, documentId: null }] }));
     vi.mocked(saveMyWeeklyReport).mockResolvedValue(report());
     renderPage();
     fireEvent.change(await screen.findByLabelText("이번 주 진행 사항 1번 내용"), { target: { value: "" } });

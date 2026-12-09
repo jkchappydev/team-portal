@@ -9,7 +9,7 @@ import { JOB_RANKS } from "../api/members";
 import { listSpaces } from "../api/spaces";
 import type { SpaceDto } from "../api/spaces";
 import { getTeamWeeklyReport } from "../api/weeklyReports";
-import type { MemberWeeklyReport, WeeklyReportItem } from "../api/weeklyReports";
+import type { WeeklyReportItem } from "../api/weeklyReports";
 import { listWorkStatuses } from "../api/workStatuses";
 import type { WorkStatusDto } from "../api/workStatuses";
 import { monthsOf } from "../home/thisWeek";
@@ -20,6 +20,7 @@ import { WeekPicker } from "./WeekPicker";
 import { useActiveTeam } from "../useActiveTeam";
 import { addWeeks, currentWeek, weekDays, weekFromParam, weekRange, weekTitle } from "./week";
 import { PageTitle } from "../layout/PageTitle";
+import { ItemContent } from "./ItemContent";
 
 // 표 열 폭: 고정 열(팀원 180 · 지난주 진행 사항 136 · 다음 주 진행 예정 사항 320)과 프로젝트 열 하나 (index.css .wr-pin-* 와 같은 값)
 const PIN_LEFT_WIDTH = 180;
@@ -101,19 +102,17 @@ function columnOf(spaceId: number | null, ids: Set<number>): number {
 }
 
 
-// 사이드바의 내부·외부 프로젝트를 모두 열로 (사이드바 순서: 내부 → 외부, 각 구분 안은 사이드바 순서), 페이지로 만든 공간은 빼고, 프로젝트 없는 항목(페이지에 적은 항목 포함)은 맨 끝 "기타"
-function projectColumns(members: MemberWeeklyReport[], spaces: SpaceDto[]): { id: number; name: string }[] {
+// 사이드바의 내부·외부 프로젝트를 모두 열로 (사이드바 순서: 내부 → 외부, 각 구분 안은 사이드바 순서), 페이지로 만든 공간은 빼고, 프로젝트 없는 항목(작성 화면에서 기타를 고른 항목, 페이지에 적은 항목 포함)은 항상 맨 끝 "기타" 열
+function projectColumns(spaces: SpaceDto[]): { id: number; name: string }[] {
   const columns = SPACE_SECTIONS.flatMap(({ value }) => spaces.filter((s) => s.kind === "PROJECT" && sectionOf(s) === value))
     .map((s) => ({ id: s.id, name: s.name }));
-  const ids = new Set(columns.map((c) => c.id));
-  if (members.some((m) => m.done.some((d) => columnOf(d.spaceId, ids) === NO_PROJECT))) columns.push({ id: NO_PROJECT, name: "기타" });
-  return columns;
+  return [...columns, { id: NO_PROJECT, name: "기타" }];
 }
 
 function ItemText({ item }: { item: WeeklyReportItem }) {
   return (
     <Text size="sm" lh={1.5}>
-      {item.content}
+      <ItemContent item={item} />
       {item.progress !== null && item.progress < 100 && <Text span size="xs" c="dimmed" ml={4}>{item.progress}%</Text>}
     </Text>
   );
@@ -166,7 +165,7 @@ export function WeeklyReportPage() {
   const statuses = [...new Map(statusQueries.flatMap((q) => q.data ?? []).map((s) => [s.id, s])).values()]
     .filter((s) => s.startDate <= friday && monday <= s.endDate);
   const members = team.data?.members ?? [];
-  const allColumns = projectColumns(members, spaces);
+  const allColumns = projectColumns(spaces);
   // 체크를 푼 프로젝트는 이번 주 진행 사항 열에서 숨김
   const projectIds = new Set(allColumns.map((c) => c.id));
   const columns = allColumns.filter((c) => !hidden.includes(c.id));
@@ -314,7 +313,7 @@ export function WeeklyReportPage() {
                               color={selected !== null && columnOf(p.spaceId, projectIds) === selected ? "dark" : undefined}>
                               {spaceName(p.spaceId)}
                             </Badge>
-                            {p.content}
+                            <ItemContent item={p} />
                           </Text>
                         ))}
                       </Stack>

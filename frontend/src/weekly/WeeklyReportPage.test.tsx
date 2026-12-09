@@ -100,20 +100,20 @@ describe("WeeklyReportPage", () => {
     renderPage(true);
     await screen.findByRole("button", { name: "고객사 A" });
     const heads = () => [...document.querySelectorAll(".wr-team-table thead tr:nth-child(2) th")].map((th) => th.textContent);
-    expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A"]);
+    expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A", "기타"]);
     // 페이지로 만든 공간은 열·필터 모두에 없음
     expect(screen.queryByRole("checkbox", { name: "임시 페이지" })).toBeNull();
-    // 프로젝트를 고르지 않은 항목이 없으면 기타 열도 없음
-    expect(screen.queryByText("기타")).toBeNull();
+    // 기타 열은 항목이 없어도 항상 맨 끝에 있음
+    expect(screen.getByRole("checkbox", { name: "기타" })).toBeTruthy();
     // 체크를 풀면 그 프로젝트 열을 숨기고, 다시 체크하면 보임
     fireEvent.click(screen.getByRole("checkbox", { name: "서버 운영" }));
-    expect(heads()).toEqual(["팀 포털", "고객사 A"]);
+    expect(heads()).toEqual(["팀 포털", "고객사 A", "기타"]);
     fireEvent.click(screen.getByRole("checkbox", { name: "서버 운영" }));
-    expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A"]);
+    expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A", "기타"]);
     // 전체: 모두 보일 때 누르면 모두 숨기고, 다시 누르면 모두 보임
     fireEvent.click(screen.getByRole("checkbox", { name: "전체" }));
     expect(heads()).toEqual(["선택된 프로젝트가 없습니다."]);
     fireEvent.click(screen.getByRole("checkbox", { name: "전체" }));
-    expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A"]);
+    expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A", "기타"]);
   });
 });

@@ -85,7 +85,21 @@ class WeeklyReportServiceTest {
   }
 
   private WeeklyReportItem item(String content, Integer progress) {
-    return new WeeklyReportItem(portal, content, progress);
+    return new WeeklyReportItem(portal, content, progress, null);
+  }
+
+  // 오른쪽 목록에서 가져온 항목은 연결된 페이지를 저장해 조회 화면에서 이동, 없는 페이지는 거절
+  @Test
+  void save_keepsLinkedDocument_andRejectsMissingOne() {
+    Long page = documentRepository.saveAndFlush(Document.create(portal, "요구사항", me)).getId();
+    MyWeeklyReport saved = service.save(me, WEEK, new WeeklyReportRequest(
+      List.of(new WeeklyReportItem(portal, "요구사항", 50, page)), List.of(new WeeklyReportItem(portal, "후속", 10, page)), null, false));
+
+    assertThat(saved.done()).containsExactly(new WeeklyReportItem(portal, "요구사항", 50, page));
+    // 계획 항목은 진행률만 버리고 연결은 유지
+    assertThat(saved.plan()).containsExactly(new WeeklyReportItem(portal, "후속", null, page));
+    assertThatThrownBy(() -> service.save(me, WEEK, new WeeklyReportRequest(
+      List.of(new WeeklyReportItem(portal, "일", null, 999_999L)), List.of(), null, false))).isInstanceOf(BusinessException.class);
   }
 
   @Test
@@ -98,7 +112,7 @@ class WeeklyReportServiceTest {
     assertThat(draft.submittedAt()).isNull();
     assertThat(draft.done()).extracting(WeeklyReportItem::content).containsExactly("편집기 수정", "회귀 테스트");
     // 계획 항목은 진행률을 저장하지 않음
-    assertThat(draft.plan()).containsExactly(new WeeklyReportItem(portal, "API 설계", null));
+    assertThat(draft.plan()).containsExactly(new WeeklyReportItem(portal, "API 설계", null, null));
     assertThat(draft.issue()).isNull();
 
     MyWeeklyReport submitted = service.save(me, WEEK, new WeeklyReportRequest(
@@ -221,7 +235,7 @@ class WeeklyReportServiceTest {
     assertThatThrownBy(() -> service.save(me, WEEK, new WeeklyReportRequest(
       Collections.nCopies(31, item("일", null)), List.of(), null, false))).isInstanceOf(BusinessException.class);
     assertThatThrownBy(() -> service.save(me, WEEK, new WeeklyReportRequest(
-      List.of(new WeeklyReportItem(999_999L, "일", null)), List.of(), null, false))).isInstanceOf(BusinessException.class);
+      List.of(new WeeklyReportItem(999_999L, "일", null, null)), List.of(), null, false))).isInstanceOf(BusinessException.class);
     // 한 일·계획·이슈를 모두 비우면(빈 줄·공백만 포함) 저장하지 않고, 보고도 만들지 않음
     assertThatThrownBy(() -> service.save(me, WEEK, new WeeklyReportRequest(
       List.of(item("  ", 50)), List.of(item("", null)), "   ", true)))

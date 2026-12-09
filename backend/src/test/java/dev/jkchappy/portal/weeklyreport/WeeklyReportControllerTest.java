@@ -79,7 +79,7 @@ class WeeklyReportControllerTest {
   @Test
   void save_passesBodyToService() throws Exception {
     when(weeklyReportService.save(eq(1L), eq(WEEK), any())).thenReturn(new MyWeeklyReport(WEEK, "SUBMITTED", null, null,
-      List.of(new WeeklyReportItem(3L, "편집기 수정", 100)), List.of(), null, List.of(), List.of(), List.of()));
+      List.of(new WeeklyReportItem(3L, "편집기 수정", 100, null)), List.of(), null, List.of(), List.of(), List.of()));
 
     mockMvc.perform(put("/api/weekly-reports/me").param("week", "2026-11-30").with(loginAs(1L))
         .contentType(MediaType.APPLICATION_JSON)

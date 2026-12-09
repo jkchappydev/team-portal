@@ -1,11 +1,13 @@
 import { apiFetch } from "./client";
 import type { JobRank } from "./members";
 
-// 보고 항목 한 줄: 프로젝트(없으면 null), 내용, 진행률(0~100, 계획 항목은 null)
+// 보고 항목 한 줄: 프로젝트(없으면 null), 내용, 진행률(0~100, 계획 항목은 null),
+// 연결된 페이지(작성 화면 오른쪽 목록에서 가져온 항목만, 조회 화면에서 눌러 이동)
 export interface WeeklyReportItem {
   spaceId: number | null;
   content: string;
   progress: number | null;
+  documentId: number | null;
 }
 
 // NONE: 아직 저장 안 함 · DRAFT: 임시 저장 · SUBMITTED: 제출

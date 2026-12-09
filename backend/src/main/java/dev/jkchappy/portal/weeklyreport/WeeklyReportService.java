@@ -112,6 +112,7 @@ public class WeeklyReportService {
       return findMine(memberId, weekStart);
     }
     requireSpaces(done, plan);
+    requireDocuments(done, plan);
     Instant now = clock.instant();
     Report existing = findReport(memberId, weekStart);
     // 한 번 제출한 보고는 임시 저장해도 제출 상태 유지
@@ -128,8 +129,8 @@ public class WeeklyReportService {
     addInserts(inserts, reportId, DONE, done);
     addInserts(inserts, reportId, PLAN, plan);
     if (!inserts.isEmpty()) {
-      jdbcTemplate.batchUpdate("insert into weekly_report_item (report_id, section, space_id, content, progress, sort_order) "
-        + "values (?, ?, ?, ?, ?, ?)", inserts);
+      jdbcTemplate.batchUpdate("insert into weekly_report_item (report_id, section, space_id, content, progress, sort_order, document_id) "
+        + "values (?, ?, ?, ?, ?, ?, ?)", inserts);
     }
     return findMine(memberId, weekStart);
   }
@@ -228,13 +229,14 @@ public class WeeklyReportService {
     if (reportIds.isEmpty()) {
       return map;
     }
-    namedJdbc.query("select report_id, section, space_id, content, progress from weekly_report_item "
+    namedJdbc.query("select report_id, section, space_id, content, progress, document_id from weekly_report_item "
         + "where report_id in (:ids) order by report_id, section, sort_order",
       new MapSqlParameterSource("ids", reportIds), (rs, i) -> {
         Long spaceId = rs.getObject("space_id") == null ? null : rs.getLong("space_id");
         Integer progress = rs.getObject("progress") == null ? null : rs.getInt("progress");
+        Long documentId = rs.getObject("document_id") == null ? null : rs.getLong("document_id");
         return new Row(rs.getLong("report_id"), rs.getString("section"),
-          new WeeklyReportItem(spaceId, rs.getString("content"), progress));
+          new WeeklyReportItem(spaceId, rs.getString("content"), progress, documentId));
       }).forEach(row -> map.computeIfAbsent(row.reportId(), k -> new ArrayList<>()).add(row));
     return map;
   }
@@ -264,7 +266,7 @@ public class WeeklyReportService {
     }
     List<WeeklyReportItem> result = items.stream().filter(Objects::nonNull)
       .filter(i -> i.content() != null && !i.content().isBlank())
-      .map(i -> new WeeklyReportItem(i.spaceId(), i.content().strip(), withProgress ? i.progress() : null))
+      .map(i -> new WeeklyReportItem(i.spaceId(), i.content().strip(), withProgress ? i.progress() : null, i.documentId()))
       .toList();
     if (result.size() > MAX_ITEMS) {
       throw new BusinessException(ErrorCode.INVALID_INPUT, "항목은 " + MAX_ITEMS + "개까지 적을 수 있습니다.");
@@ -295,6 +297,27 @@ public class WeeklyReportService {
     }
   }
 
+  // 없는 페이지를 연결한 항목은 거절 (없는 ID로 저장하다 실패하지 않게 미리 확인, 휴지통의 페이지는 그대로 허용)
+  private void requireDocuments(List<WeeklyReportItem> done, List<WeeklyReportItem> plan) {
+    Set<Long> ids = new HashSet<>();
+    done.forEach(i -> addDocument(ids, i));
+    plan.forEach(i -> addDocument(ids, i));
+    if (ids.isEmpty()) {
+      return;
+    }
+    Integer found = namedJdbc.queryForObject("select count(*) from document where id in (:ids)",
+      new MapSqlParameterSource("ids", ids), Integer.class);
+    if (found == null || found != ids.size()) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "없는 페이지를 연결했습니다.");
+    }
+  }
+
+  private static void addDocument(Set<Long> ids, WeeklyReportItem item) {
+    if (item.documentId() != null) {
+      ids.add(item.documentId());
+    }
+  }
+
   private static void addSpace(Set<Long> ids, WeeklyReportItem item) {
     if (item.spaceId() != null) {
       ids.add(item.spaceId());
@@ -304,7 +327,7 @@ public class WeeklyReportService {
   private static void addInserts(List<Object[]> inserts, Long reportId, String section, List<WeeklyReportItem> items) {
     for (int i = 0; i < items.size(); i++) {
       WeeklyReportItem item = items.get(i);
-      inserts.add(new Object[] {reportId, section, item.spaceId(), item.content(), item.progress(), i});
+      inserts.add(new Object[] {reportId, section, item.spaceId(), item.content(), item.progress(), i, item.documentId()});
     }
   }
 
