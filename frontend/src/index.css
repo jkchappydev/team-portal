@@ -2517,7 +2517,9 @@ html[data-pointer-block-drag] .bn-side-menu {
   left: 0;
   max-width: 20rem;
   max-height: 15px;
-  padding: 0 5px;
+  /* 한글이 줄 높이 안에서 아래로 처져 보여 글자만 1px 위로 (깃발 높이 15px는 그대로) */
+  padding: 0 5px 1px;
+  line-height: 14px;
   border-radius: 3px 3px 3px 0;
   color: #fff;
   opacity: 1;
