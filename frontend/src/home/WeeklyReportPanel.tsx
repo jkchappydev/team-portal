@@ -37,7 +37,7 @@ export function WeeklyReportPanel() {
     <Panel title="이번 주 주간 업무" action={
       <Group gap={12}>
         {issues > 0 && <Anchor component={Link} to="/weekly-report" size="sm">이슈·요청 {issues}건</Anchor>}
-        <Anchor component={Link} to="/weekly-report" size="sm">자세히</Anchor>
+        <Anchor component={Link} to="/weekly-report" size="sm" aria-label="주간 업무 자세히">자세히</Anchor>
       </Group>
     }>
       {team.isError && <Text size="sm" c="red">주간 업무를 불러오지 못했습니다.</Text>}
@@ -47,7 +47,8 @@ export function WeeklyReportPanel() {
           <Badge variant="light" radius="sm" color={myBadge.color} style={tagStyle}>{myBadge.label}</Badge>
           {submitted && <Text size="sm" c="dimmed" truncate>{formatStamp(mine.submittedAt!)}</Text>}
         </Group>
-        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant={submitted ? "default" : "filled"} size="xs">
+        {/* 미작성은 앱 공통 주요 버튼(흑백). variant="filled"를 직접 주면 Mantine이 파란 바탕을 인라인으로 넣어 공통 색 규칙이 빠짐 */}
+        <Button component={Link} to={`/weekly-report/write?week=${week}`} variant={submitted ? "default" : undefined} size="xs">
           {submitted ? "수정하기" : "작성하기"}
         </Button>
       </Group>

@@ -63,7 +63,7 @@ function WeekStatuses() {
   const mobile = useMediaQuery(MOBILE_QUERY) ?? false;
 
   return (
-    <Panel title="이번 주 근무 현황" action={<Anchor component={Link} to="/work-status" size="sm">근무 상황표</Anchor>}>
+    <Panel title="이번 주 근무 현황" action={<Anchor component={Link} to="/work-status" size="sm" aria-label="근무 상황표 자세히">자세히</Anchor>}>
       {failed && <Text size="sm" c="red" mb="xs">근무 현황을 불러오지 못했습니다.</Text>}
       {mobile ? (
         // 좁은 화면: 근무 상황표 날짜 목록처럼 요일마다 한 줄 (요일 | 칩), 오늘은 배경 강조
