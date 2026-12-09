@@ -49,14 +49,17 @@ function registerFonts(): Promise<void> {
   return fontsReady;
 }
 
-async function toPdf(title: string, blocks: ExportBlock[]): Promise<Blob> {
+async function toPdf(title: string, blocks: ExportBlock[], icon?: string | null, cover?: string | null): Promise<Blob> {
   await registerFonts();
-  const [{ pdf }, { PdfDocument }, { attachMermaidImages }] = await Promise.all([
+  const [{ pdf }, { PdfDocument }, { attachMermaidImages }, { pdfImage }] = await Promise.all([
     import("@react-pdf/renderer"),
     import("./PdfDocument"),
     import("./mermaidExport"),
+    import("./pdfAssets"),
   ]);
-  return pdf(<PdfDocument title={title} blocks={await attachMermaidImages(blocks)} />).toBlob();
+  // 아이콘은 2배 해상도(44pt → 128px), 커버는 쪽 폭(595pt)의 2배까지
+  const [iconImage, coverImage, withDiagrams] = await Promise.all([pdfImage(icon, 128), pdfImage(cover, 1190), attachMermaidImages(blocks)]);
+  return pdf(<PdfDocument title={title} blocks={withDiagrams} icon={iconImage} cover={coverImage} />).toBlob();
 }
 
 // HTML은 다른 프로그램에서도 읽기 쉬운 단순한 구조로 (제목과 기본 표 테두리 포함)
@@ -94,12 +97,15 @@ function download(blob: Blob, fileName: string) {
 }
 
 // 페이지 본문을 고른 형식의 파일로 만들어 바로 내려받기
-export async function exportDocument(params: { documentId: number; title: string; format: ExportFormat; userId: number }) {
-  const { documentId, title, format } = params;
+// icon·cover: 페이지(또는 프로젝트)의 아이콘·커버 값, PDF에만 넣음
+export async function exportDocument(params: {
+  documentId: number; title: string; format: ExportFormat; userId: number; icon?: string | null; cover?: string | null;
+}) {
+  const { documentId, title, format, icon, cover } = params;
   const { editor, blocks } = await loadDocument(documentId);
   let blob: Blob;
   if (format === "pdf") {
-    blob = await toPdf(title, blocks as unknown as ExportBlock[]);
+    blob = await toPdf(title, blocks as unknown as ExportBlock[], icon, cover);
   } else if (format === "html") {
     const { addMermaidToHtml } = await import("./mermaidExport");
     blob = toHtml(title, await addMermaidToHtml(await editor.blocksToHTMLLossy(blocks), blocks as unknown as ExportBlock[]));

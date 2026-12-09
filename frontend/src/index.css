@@ -366,6 +366,7 @@ tr:hover .balance-input input {
 @media print {
   .mantine-AppShell-navbar,
   .mantine-AppShell-header,
+  .app-tab-bar,
   .print-hide,
   .icon-add,
   .page-cover,

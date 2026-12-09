@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Document, Image, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Image, Link, Page, Polyline, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import type { Style } from "@react-pdf/types";
 import { listNumbers, toCell, toRuns } from "./blockModel";
 import type { ExportBlock, TableContentModel, TextRun } from "./blockModel";
@@ -21,8 +21,14 @@ const styles = StyleSheet.create({
   calloutPlain: { borderWidth: 1, borderColor: "#e9e9e7" },
   code: { backgroundColor: "#f7f6f3", padding: 10, borderRadius: 4, fontSize: 9.5 },
   divider: { borderBottomWidth: 1, borderBottomColor: "#e9e9e7", marginVertical: 8 },
-  checkbox: { width: 9, height: 9, borderWidth: 1, borderColor: "#37352f", marginTop: 4, marginRight: 7 },
+  // 위치: PDF 글자는 줄 칸 위쪽에 놓여 줄 가운데가 아닌 한글 글자 가운데(줄 위에서 약 6.3pt)에 맞춤 (편집기처럼 글자와 나란히)
+  checkbox: { width: 10, height: 10, borderWidth: 1, borderColor: "#37352f", borderRadius: 2, marginTop: 1.3, marginRight: 7,
+    alignItems: "center", justifyContent: "center" },
   checkboxChecked: { backgroundColor: "#2383e2", borderColor: "#2383e2" },
+  // 커버는 화면처럼 쪽 위 끝과 좌우 끝까지 (쪽 여백만큼 바깥으로)
+  cover: { marginTop: -48, marginHorizontal: -56, width: 595, height: 150, objectFit: "cover", marginBottom: 20 },
+  pageIcon: { width: 44, height: 44, marginBottom: 10 },
+  pageIconOnCover: { marginTop: -42 },
   table: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: "#e9e9e7", marginVertical: 4 },
   row: { flexDirection: "row" },
   cell: { borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#e9e9e7", padding: 5 },
@@ -141,7 +147,14 @@ function BlockView({ block, number }: { block: ExportBlock; number?: number }) {
     case "checkListItem":
       body = (
         <View style={styles.listRow}>
-          <View style={[styles.checkbox, props.checked ? styles.checkboxChecked : {}]} />
+          <View style={[styles.checkbox, props.checked ? styles.checkboxChecked : {}]}>
+            {/* 체크 상자 안 흰 체크 표시 (화면의 체크 상자와 같은 모양) */}
+            {Boolean(props.checked) && (
+              <Svg width={7} height={7} viewBox="0 0 10 10">
+                <Polyline points="1.5,5.2 4,7.6 8.5,2.6" stroke="#ffffff" strokeWidth={1.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            )}
+          </View>
           <Text style={[styles.listBody, blockStyle(block), props.checked ? { color: "#9b9a97", textDecoration: "line-through" } : {}]}>
             <Runs content={block.content} />
           </Text>
@@ -237,11 +250,15 @@ function Blocks({ blocks }: { blocks: ExportBlock[] }) {
   );
 }
 
-// 페이지 제목과 본문 블록을 A4 PDF 문서로
-export function PdfDocument({ title, blocks }: { title: string; blocks: ExportBlock[] }) {
+// 페이지 커버·아이콘·제목과 본문 블록을 A4 PDF 문서로 (커버·아이콘은 PNG 데이터, 없으면 생략)
+export function PdfDocument({ title, blocks, icon = null, cover = null }: {
+  title: string; blocks: ExportBlock[]; icon?: string | null; cover?: string | null;
+}) {
   return (
     <Document title={title}>
       <Page size="A4" style={styles.page}>
+        {cover && <Image src={cover} style={styles.cover} />}
+        {icon && <Image src={icon} style={cover ? [styles.pageIcon, styles.pageIconOnCover] : styles.pageIcon} />}
         <Text style={styles.title}>{title}</Text>
         <Blocks blocks={blocks} />
       </Page>

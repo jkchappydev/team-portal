@@ -71,4 +71,14 @@ describe("PdfDocument", () => {
     expect(head).toBe("%PDF-");
     expect(blob.size).toBeGreaterThan(1000);
   }, 30000);
+
+  // 화면처럼 맨 위 커버와 페이지 아이콘(PNG 데이터)도 함께 넣음
+  it("커버와 아이콘 그림을 넣어도 PDF 파일을 만든다", async () => {
+    const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const plain = await pdf(<PdfDocument title="품의서" blocks={blocks} />).toBlob();
+    const withImages = await pdf(<PdfDocument title="품의서" blocks={blocks} icon={png} cover={png} />).toBlob();
+
+    expect(new TextDecoder().decode((await withImages.arrayBuffer()).slice(0, 5))).toBe("%PDF-");
+    expect(withImages.size).toBeGreaterThan(plain.size);
+  }, 30000);
 });

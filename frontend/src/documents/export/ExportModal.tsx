@@ -9,11 +9,14 @@ interface Props {
   // 내보낼 페이지 본문 문서와 파일 이름에 쓸 제목
   documentId: number;
   title: string;
+  // PDF 맨 위에 넣을 아이콘·커버 (페이지 화면과 같게)
+  icon?: string | null;
+  cover?: string | null;
   onClose: () => void;
 }
 
 // 노션처럼 내보내기 형식을 골라 바로 파일로 내려받는 창
-export function ExportModal({ opened, documentId, title, onClose }: Props) {
+export function ExportModal({ opened, documentId, title, icon, cover, onClose }: Props) {
   const { user } = useCurrentUser();
   const [format, setFormat] = useState<ExportFormat>("pdf");
   const [pending, setPending] = useState(false);
@@ -24,7 +27,7 @@ export function ExportModal({ opened, documentId, title, onClose }: Props) {
     setPending(true);
     setError(null);
     try {
-      await exportDocument({ documentId, title, format, userId: user.id });
+      await exportDocument({ documentId, title, format, userId: user.id, icon, cover });
       onClose();
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "내보내지 못했습니다.");

@@ -126,7 +126,7 @@ export function SpacePage() {
         // 커버는 메인 화면 갤러리 미리보기용이라 프로젝트에만
         onChangeCover={space.kind === "PROJECT" ? (cover) => changeCover.mutate(cover) : undefined}
       />
-      <ExportModal opened={exporting} documentId={home.id} title={space.name} onClose={() => setExporting(false)} />
+      <ExportModal opened={exporting} documentId={home.id} title={space.name} icon={space.icon} cover={space.cover} onClose={() => setExporting(false)} />
       {/* 프로젝트 이름·아이콘은 따로 관리해 노션 제목·아이콘으로 바꾸지 않음 */}
       <ImportModal
         opened={importing}

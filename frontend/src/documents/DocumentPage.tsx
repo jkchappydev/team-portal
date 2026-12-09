@@ -165,7 +165,7 @@ export function DocumentPage() {
         }
         onChangeIcon={(icon) => changeIcon.mutate(icon)}
       />
-      <ExportModal opened={exporting} documentId={doc.id} title={doc.title} onClose={() => setExporting(false)} />
+      <ExportModal opened={exporting} documentId={doc.id} title={doc.title} icon={doc.icon} cover={doc.cover} onClose={() => setExporting(false)} />
       <ImportModal
         opened={importing}
         target={{ spaceId: doc.spaceId, documentId: doc.id, title: doc.title, icon: doc.icon, applyTitle: true }}

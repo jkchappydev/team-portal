@@ -168,7 +168,7 @@ export function SpaceNavItem({ space, reorderable = false, dropLine = null }: Sp
         />
       )}
       {space.homeDocumentId !== null && (
-        <ExportModal opened={exporting} documentId={space.homeDocumentId} title={space.name} onClose={() => setExporting(false)} />
+        <ExportModal opened={exporting} documentId={space.homeDocumentId} title={space.name} icon={space.icon} cover={space.cover} onClose={() => setExporting(false)} />
       )}
       {space.homeDocumentId !== null && (
         <HistoryModal opened={showingHistory} documentId={space.homeDocumentId} title={space.name}
