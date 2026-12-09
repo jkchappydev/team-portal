@@ -2577,6 +2577,8 @@ html[data-pointer-block-drag] .bn-side-menu {
 :root .bn-root .bn-block-group > .bn-block-outer:not(:first-child) { margin-top: 2px; }
 /* 위 간격 2px만큼 하위 블록 세로선(::before, 블록 높이 100%)이 끊겨 보이지 않게 이전 블록까지 위로 이어 그림 */
 :root .bn-root .bn-block-group .bn-block-group > .bn-block-outer:not(:first-child):not([data-prev-depth-changed])::before { top: -2px; height: calc(100% + 2px); }
+/* 목록 줄(글머리 기호·번호·체크 상자) 아래 세로선은 기호 가운데(24px 칸의 10px)에 맞춤. 기본 위치(4px)면 기호보다 왼쪽으로 튀어나와 보임 */
+:root .bn-root .bn-block:has(> .bn-block-content:is([data-content-type="bulletListItem"], [data-content-type="numberedListItem"], [data-content-type="checkListItem"])) > .bn-block-group > .bn-block-outer::before { left: -14px; }
 :root .bn-root .bn-block-content[data-content-type="codeBlock"] { margin: 6px 0; }
 
 /* 본문 오른쪽 가장자리 목차 (노션처럼): 화면 세로 가운데에 제목마다 짧은 선, 마우스를 올리면 그 자리에서 목차 카드로 펼침 */
