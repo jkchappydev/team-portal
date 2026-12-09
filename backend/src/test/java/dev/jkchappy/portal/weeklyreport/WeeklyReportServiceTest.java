@@ -102,6 +102,19 @@ class WeeklyReportServiceTest {
       List.of(new WeeklyReportItem(portal, "일", null, 999_999L)), List.of(), null, false))).isInstanceOf(BusinessException.class);
   }
 
+  // 페이지 제목을 그대로 적은 항목은 페이지 제목이 바뀌면 새 제목으로, 고쳐 적은 항목은 적은 그대로
+  @Test
+  void read_followsRenamedPageTitle_onlyWhenItemWasTheTitle() {
+    Long page = documentRepository.saveAndFlush(Document.create(portal, "전자책 서비스 재개", me)).getId();
+    service.save(me, WEEK, new WeeklyReportRequest(List.of(
+      new WeeklyReportItem(portal, "전자책 서비스 재개", 50, page),
+      new WeeklyReportItem(portal, "전자책 서비스 재개 - 기획 완료", 100, page)), List.of(), null, false));
+    jdbcTemplate.update("update document set title = ? where id = ?", "전자책 서비스 재개 2차", page);
+
+    assertThat(service.findMine(me, WEEK).done()).extracting(WeeklyReportItem::content)
+      .containsExactly("전자책 서비스 재개 2차", "전자책 서비스 재개 - 기획 완료");
+  }
+
   @Test
   void save_draftThenSubmit_keepsItemsInOrder_andSkipsBlankRows() {
     MyWeeklyReport draft = service.save(me, WEEK, new WeeklyReportRequest(

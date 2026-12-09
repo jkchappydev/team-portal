@@ -42,6 +42,8 @@ public class WeeklyReportService {
 
   static final int MAX_ITEMS = 30;
   static final int MAX_CONTENT = 300;
+  // 제목이 빈 페이지를 가져올 때 적는 내용 (작성 화면과 같은 문구)
+  static final String UNTITLED = "제목 없음";
   static final int MAX_ISSUE = 2000;
   // 이번 주 수정한 페이지는 최근 것부터 이만큼만
   static final int MAX_EDITED_PAGES = 20;
@@ -112,7 +114,7 @@ public class WeeklyReportService {
       return findMine(memberId, weekStart);
     }
     requireSpaces(done, plan);
-    requireDocuments(done, plan);
+    Map<Long, String> titles = requireDocuments(done, plan);
     Instant now = clock.instant();
     Report existing = findReport(memberId, weekStart);
     // 한 번 제출한 보고는 임시 저장해도 제출 상태 유지
@@ -126,11 +128,11 @@ public class WeeklyReportService {
       submittedAt == null ? null : Timestamp.from(submittedAt), Timestamp.from(now));
     jdbcTemplate.update("delete from weekly_report_item where report_id = ?", reportId);
     List<Object[]> inserts = new ArrayList<>();
-    addInserts(inserts, reportId, DONE, done);
-    addInserts(inserts, reportId, PLAN, plan);
+    addInserts(inserts, titles, reportId, DONE, done);
+    addInserts(inserts, titles, reportId, PLAN, plan);
     if (!inserts.isEmpty()) {
-      jdbcTemplate.batchUpdate("insert into weekly_report_item (report_id, section, space_id, content, progress, sort_order, document_id) "
-        + "values (?, ?, ?, ?, ?, ?, ?)", inserts);
+      jdbcTemplate.batchUpdate("insert into weekly_report_item (report_id, section, space_id, content, progress, sort_order, document_id, follow_title) "
+        + "values (?, ?, ?, ?, ?, ?, ?, ?)", inserts);
     }
     return findMine(memberId, weekStart);
   }
@@ -229,14 +231,16 @@ public class WeeklyReportService {
     if (reportIds.isEmpty()) {
       return map;
     }
-    namedJdbc.query("select report_id, section, space_id, content, progress, document_id from weekly_report_item "
-        + "where report_id in (:ids) order by report_id, section, sort_order",
+    namedJdbc.query("select i.report_id, i.section, i.space_id, i.content, i.progress, i.document_id, "
+        + "case when i.follow_title then d.title end as live_title from weekly_report_item i "
+        + "left join document d on d.id = i.document_id "
+        + "where i.report_id in (:ids) order by i.report_id, i.section, i.sort_order",
       new MapSqlParameterSource("ids", reportIds), (rs, i) -> {
         Long spaceId = rs.getObject("space_id") == null ? null : rs.getLong("space_id");
         Integer progress = rs.getObject("progress") == null ? null : rs.getInt("progress");
         Long documentId = rs.getObject("document_id") == null ? null : rs.getLong("document_id");
         return new Row(rs.getLong("report_id"), rs.getString("section"),
-          new WeeklyReportItem(spaceId, rs.getString("content"), progress, documentId));
+          new WeeklyReportItem(spaceId, liveContent(rs.getString("content"), rs.getString("live_title")), progress, documentId));
       }).forEach(row -> map.computeIfAbsent(row.reportId(), k -> new ArrayList<>()).add(row));
     return map;
   }
@@ -298,18 +302,38 @@ public class WeeklyReportService {
   }
 
   // 없는 페이지를 연결한 항목은 거절 (없는 ID로 저장하다 실패하지 않게 미리 확인, 휴지통의 페이지는 그대로 허용)
-  private void requireDocuments(List<WeeklyReportItem> done, List<WeeklyReportItem> plan) {
+  // 돌려주는 값: 제목을 따라갈 수 있는 페이지(일정·파일·프로젝트 본문 제외)의 화면 표시 제목
+  private Map<Long, String> requireDocuments(List<WeeklyReportItem> done, List<WeeklyReportItem> plan) {
     Set<Long> ids = new HashSet<>();
     done.forEach(i -> addDocument(ids, i));
     plan.forEach(i -> addDocument(ids, i));
+    Map<Long, String> titles = new HashMap<>();
     if (ids.isEmpty()) {
-      return;
+      return titles;
     }
-    Integer found = namedJdbc.queryForObject("select count(*) from document where id in (:ids)",
-      new MapSqlParameterSource("ids", ids), Integer.class);
-    if (found == null || found != ids.size()) {
+    Set<Long> found = new HashSet<>();
+    namedJdbc.query("select d.id, d.title, d.kind = 'PAGE' and not exists "
+        + "(select 1 from space s where s.home_document_id = d.id) as followable from document d where d.id in (:ids)",
+      new MapSqlParameterSource("ids", ids), rs -> {
+        found.add(rs.getLong("id"));
+        if (rs.getBoolean("followable")) {
+          titles.put(rs.getLong("id"), shownTitle(rs.getString("title")));
+        }
+      });
+    if (found.size() != ids.size()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT, "없는 페이지를 연결했습니다.");
     }
+    return titles;
+  }
+
+  // 화면에 보이는 페이지 제목 (작성 화면이 빈 제목을 "제목 없음"으로 가져옴)
+  private static String shownTitle(String title) {
+    return title == null || title.isBlank() ? UNTITLED : title.strip();
+  }
+
+  // 제목을 따르는 항목은 페이지의 지금 제목, 아니면 적은 내용 그대로
+  private static String liveContent(String content, String liveTitle) {
+    return liveTitle == null ? content : shownTitle(liveTitle);
   }
 
   private static void addDocument(Set<Long> ids, WeeklyReportItem item) {
@@ -324,10 +348,13 @@ public class WeeklyReportService {
     }
   }
 
-  private static void addInserts(List<Object[]> inserts, Long reportId, String section, List<WeeklyReportItem> items) {
+  // 연결된 페이지 제목을 그대로 적은 항목은 제목을 따라감 (직접 고쳐 적은 내용은 그대로 둠)
+  private static void addInserts(List<Object[]> inserts, Map<Long, String> titles, Long reportId, String section,
+      List<WeeklyReportItem> items) {
     for (int i = 0; i < items.size(); i++) {
       WeeklyReportItem item = items.get(i);
-      inserts.add(new Object[] {reportId, section, item.spaceId(), item.content(), item.progress(), i, item.documentId()});
+      boolean follow = item.documentId() != null && item.content().equals(titles.get(item.documentId()));
+      inserts.add(new Object[] {reportId, section, item.spaceId(), item.content(), item.progress(), i, item.documentId(), follow});
     }
   }
 
