@@ -1,4 +1,6 @@
-import { Badge, Group, ScrollArea, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Group, ScrollArea, Stack, Text, UnstyledButton } from "@mantine/core";
+import { ToneBadge } from "../members/RankBadge";
+import type { BadgeTone } from "../members/RankBadge";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { markAllWorkStatusNoticesRead, markWorkStatusNoticeRead } from "../api/notifications";
@@ -7,10 +9,10 @@ import { formatDateRange } from "../workstatus/calendar";
 import { formatRelative } from "./updateFormat";
 import { WORK_STATUS_NOTICES_KEY } from "./useMarkDocumentRead";
 
-const ACTION_BADGES: Record<WorkStatusNoticeAction, { label: string; color: string }> = {
-  CREATED: { label: "등록", color: "teal" },
-  UPDATED: { label: "수정", color: "blue" },
-  DELETED: { label: "삭제", color: "red" },
+const ACTION_BADGES: Record<WorkStatusNoticeAction, { label: string; tone: BadgeTone }> = {
+  CREATED: { label: "등록", tone: "teal" },
+  UPDATED: { label: "수정", tone: "blue" },
+  DELETED: { label: "삭제", tone: "red" },
 };
 
 // 수정 알림 종 안의 "근무 상황 변경" 칸 (팀장 이상·개발자에게만 보임)
@@ -51,7 +53,7 @@ export function WorkStatusNotices({ items, onNavigate }: { items: WorkStatusNoti
                   }}
                 >
                   <Group gap={6} wrap="nowrap">
-                    <Badge size="xs" variant="light" color={badge.color} style={{ flexShrink: 0 }}>{badge.label}</Badge>
+                    <ToneBadge tone={badge.tone} style={{ flexShrink: 0 }}>{badge.label}</ToneBadge>
                     <Text size="sm" truncate>{notice.label}</Text>
                   </Group>
                   <Text size="xs" c="dimmed" truncate>

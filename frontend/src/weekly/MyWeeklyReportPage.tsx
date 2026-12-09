@@ -3,6 +3,7 @@ import {
   ActionIcon, Alert, Anchor, Badge, Box, Button, Group, Modal, NumberInput, Paper, Select, Stack, Text, Textarea, TextInput,
   ThemeIcon, Title, Tooltip,
 } from "@mantine/core";
+import { ToneBadge } from "../members/RankBadge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/client";
@@ -47,7 +48,7 @@ function ProjectTag({ spaceId, spaces }: { spaceId: number | null; spaces: Space
   const tip = useOverflowTooltip();
   return (
     <Tooltip label={name} opened={tip.opened} withArrow>
-      <Badge variant="default" radius="sm" size="sm" fw={500} maw={120} onMouseEnter={tip.onMouseEnter} onMouseLeave={tip.onMouseLeave}
+      <Badge variant="default" size="sm" className="tone-badge" data-tone="gray" maw={120} onMouseEnter={tip.onMouseEnter} onMouseLeave={tip.onMouseLeave}
         style={{ flexShrink: 0, textTransform: "none" }}>{name}</Badge>
     </Tooltip>
   );
@@ -235,11 +236,11 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
                 <Text size="sm" fw={600}>{weekTitle(week, true)}</Text>
                 <Text size="xs" c="dimmed">{weekRange(week)}</Text>
                 <Group gap={6} mt={10}>
-                  <Badge variant="default" radius="sm" fw={500} style={{ textTransform: "none" }}>진행 사항 {toItems(done).length}건</Badge>
-                  <Badge variant="default" radius="sm" fw={500} style={{ textTransform: "none" }}>예정 사항 {toItems(plan).length}건</Badge>
-                  <Badge variant="default" radius="sm" fw={500} style={{ textTransform: "none" }}>
+                  <ToneBadge tone="gray">진행 사항 {toItems(done).length}건</ToneBadge>
+                  <ToneBadge tone="gray">예정 사항 {toItems(plan).length}건</ToneBadge>
+                  <ToneBadge tone="gray">
                     이슈·요청 {issue.trim() ? "있음" : "없음"}
-                  </Badge>
+                  </ToneBadge>
                 </Group>
               </Paper>
               <Group justify="flex-end" gap={8}>

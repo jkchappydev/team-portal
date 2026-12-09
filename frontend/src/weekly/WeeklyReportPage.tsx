@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ActionIcon, Alert, Badge, Box, Button, Checkbox, Group, Paper, Progress, Stack, Table, Text, Title, UnstyledButton,
 } from "@mantine/core";
+import { ToneBadge } from "../members/RankBadge";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { JOB_RANKS } from "../api/members";
@@ -306,6 +307,8 @@ export function WeeklyReportPage() {
                           <Text key={i} component="div" size="sm" lh={1.5}>
                             <Badge size="sm" radius="sm" mr={6} fw={500} style={{ textTransform: "none", verticalAlign: 1 }}
                               variant={selected !== null && columnOf(p.spaceId, projectIds) === selected ? "filled" : "default"}
+                              // 고른 프로젝트가 아니면 다른 라벨과 같은 회색 톤 배지
+                              className={selected !== null && columnOf(p.spaceId, projectIds) === selected ? undefined : "tone-badge"} data-tone="gray"
                               color={selected !== null && columnOf(p.spaceId, projectIds) === selected ? "dark" : undefined}>
                               {spaceName(p.spaceId)}
                             </Badge>
@@ -338,7 +341,7 @@ export function WeeklyReportPage() {
             {issues.map((m, i) => (
               <Group key={m.memberId} component="li" gap={8} wrap="nowrap" align="flex-start" py={8}
                 style={{ borderBottom: i < issues.length - 1 ? border : undefined }}>
-                <Badge variant="default" radius="sm" size="sm" fw={500} style={{ flexShrink: 0, textTransform: "none" }}>{m.name}</Badge>
+                <ToneBadge tone="gray" style={{ flexShrink: 0 }}>{m.name}</ToneBadge>
                 <Text size="sm" style={{ whiteSpace: "pre-wrap", wordBreak: "keep-all", overflowWrap: "anywhere" }}>{m.issue}</Text>
               </Group>
             ))}

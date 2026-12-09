@@ -1,4 +1,6 @@
-import { Anchor, Badge, Box, Button, Group, ScrollArea, Stack, Text } from "@mantine/core";
+import { Anchor, Box, Button, Group, ScrollArea, Stack, Text } from "@mantine/core";
+import { ToneBadge } from "../members/RankBadge";
+import type { BadgeTone } from "../members/RankBadge";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { listSpaces } from "../api/spaces";
@@ -29,8 +31,8 @@ export function WeeklyReportPanel() {
     }))
     .filter((g) => g.items.length > 0);
   // 내 상태: 미작성(빨강) · 작성 중(회색, 예전 임시 저장분) · 작성 완료(초록, 저장 시각)
-  const myBadge = !mine || mine.status === "NONE" ? { label: "미작성", color: "red" }
-    : mine.status === "DRAFT" ? { label: "작성 중", color: "gray" } : { label: "작성 완료", color: "green" };
+  const myBadge: { label: string; tone: BadgeTone } = !mine || mine.status === "NONE" ? { label: "미작성", tone: "red" }
+    : mine.status === "DRAFT" ? { label: "작성 중", tone: "gray" } : { label: "작성 완료", tone: "green" };
   const submitted = mine?.status === "SUBMITTED";
 
   return (
@@ -44,7 +46,7 @@ export function WeeklyReportPanel() {
       <Group gap={10} wrap="nowrap" py={8} pl={12} pr={8} style={{ borderRadius: 8 }} bg="var(--mantine-color-default-hover)">
         <Text size="sm" c="dimmed" style={{ flexShrink: 0 }}>내 주간 업무</Text>
         <Group gap={8} wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
-          <Badge variant="light" radius="sm" color={myBadge.color} style={tagStyle}>{myBadge.label}</Badge>
+          <ToneBadge tone={myBadge.tone} style={tagStyle}>{myBadge.label}</ToneBadge>
           {submitted && <Text size="sm" c="dimmed" truncate>{formatStamp(mine.submittedAt!)}</Text>}
         </Group>
         {/* 미작성은 앱 공통 주요 버튼(흑백). variant="filled"를 직접 주면 Mantine이 파란 바탕을 인라인으로 넣어 공통 색 규칙이 빠짐 */}
@@ -68,11 +70,11 @@ export function WeeklyReportPanel() {
                     const ongoing = hasProgress && item.progress! < 100;
                     return (
                       <Group key={i} gap={6} wrap="nowrap" align="flex-start">
-                        <Badge variant="default" radius="sm" size="sm" fw={500} style={tagStyle}>{who}</Badge>
+                        <ToneBadge tone="gray" style={tagStyle}>{who}</ToneBadge>
                         {hasProgress && (
-                          <Badge variant="light" radius="sm" size="sm" color={ongoing ? "green" : "blue"} style={tagStyle}>
+                          <ToneBadge tone={ongoing ? "green" : "blue"} style={tagStyle}>
                             {ongoing ? "진행" : "완료"}
-                          </Badge>
+                          </ToneBadge>
                         )}
                         <Text size="sm" lh="20px" style={{ wordBreak: "keep-all", overflowWrap: "anywhere" }}>
                           {item.content}

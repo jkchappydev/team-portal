@@ -3,9 +3,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { JOB_RANKS } from "../api/members";
 import type { JobRank } from "../api/members";
 
-export type BadgeTone = "pink" | "violet" | "blue" | "teal" | "yellow" | "lime" | "gray";
+export type BadgeTone = "pink" | "violet" | "blue" | "teal" | "yellow" | "lime" | "green" | "red" | "gray";
 
-// 직책·권한 등 사람 옆에 붙는 배지: 옅은 바탕·같은 계열 테두리·진한 글자 (색은 index.css의 .tone-badge[data-tone])
+// 직책·권한·상태 배지: 옅은 바탕·같은 계열 테두리·진한 글자 (색은 index.css의 .tone-badge[data-tone])
 export function ToneBadge({ tone, children, style }: { tone: BadgeTone; children: ReactNode; style?: CSSProperties }) {
   return (
     <Badge variant="default" size="sm" className="tone-badge" data-tone={tone} style={style}>

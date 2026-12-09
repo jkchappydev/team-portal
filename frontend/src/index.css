@@ -1908,7 +1908,7 @@ html.block-marquee-dragging .bn-side-menu {
   visibility: hidden;
 }
 
-/* 근무 상황표 달력: 마우스를 올린 날짜 칸과 칩 강조 (칸 배경은 인라인이라 덧씌우는 층과 안쪽 테두리로 표시) */
+/* 근무 상황표 달력: 마우스를 올린 날짜 칸과 칩 강조 (칸 배경은 인라인이라 덧씌우는 층과 안쪽 테두리로 표시, 테두리는 오늘 칸 노란 테두리와 같은 1px) */
 .ws-day {
   position: relative;
   transition: box-shadow 0.12s ease;
@@ -1923,7 +1923,7 @@ html.block-marquee-dragging .bn-side-menu {
   transition: opacity 0.12s ease;
 }
 .ws-day[data-in-month]:hover {
-  box-shadow: inset 0 0 0 2px var(--mantine-color-blue-4);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-blue-4);
 }
 .ws-day[data-in-month]:hover::after {
   opacity: 1;
@@ -1933,7 +1933,7 @@ html.block-marquee-dragging .bn-side-menu {
   background: rgba(77, 171, 247, 0.08);
 }
 [data-mantine-color-scheme="dark"] .ws-day[data-in-month]:hover {
-  box-shadow: inset 0 0 0 2px var(--mantine-color-blue-4);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-blue-4);
 }
 /* 칩 위에 있을 때는 칸 강조를 끄고 칩만 강조 */
 .ws-day[data-in-month]:has(.ws-chip[data-editable]:hover) {
@@ -1959,6 +1959,10 @@ html.block-marquee-dragging .bn-side-menu {
 }
 .ws-chip[data-editable]:hover {
   background: var(--mantine-color-default-hover);
+}
+/* 라이트 모드는 기본 hover 회색(gray-0)이 흰 칸에서 거의 보이지 않아 한 단계 진하게 */
+[data-mantine-color-scheme="light"] .ws-chip[data-editable]:hover {
+  background: rgb(0 0 0 / 0.06);
 }
 .ws-label {
   display: flex;
@@ -2391,13 +2395,16 @@ body.bn-column-resizing {
 .icon-text { display: inline-flex; align-items: center; gap: 6px; }
 .icon-text svg { flex-shrink: 0; }
 .metric-chart-icon { display: inline-flex; }
-/* 서버 상태 알약: 초록 Online, 빨강 Offline (아이콘과 글자를 함께 써 색만으로 구분하지 않음) */
+/* 서버 상태 배지: 초록 Online, 빨강 Offline (아이콘과 글자를 함께 써 색만으로 구분하지 않음), 모양은 직책 배지(.tone-badge)와 같은 옅은 바탕·테두리·진한 글자 */
 .server-status-badge {
-  display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px 1px 5px; border-radius: 999px;
-  font-size: 11px; font-weight: 600; line-height: 16px; white-space: nowrap; color: #fff; flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px 0 5px; border-radius: 6px;
+  border: 1px solid var(--tone-border); background: var(--tone-bg); color: var(--tone-text);
+  font-size: 11px; font-weight: 400; -webkit-text-stroke: 0.3px currentColor; line-height: 18px; white-space: nowrap; flex-shrink: 0;
 }
-.server-status-badge.is-online { background: var(--mantine-color-green-6); }
-.server-status-badge.is-offline { background: var(--mantine-color-red-6); }
+.server-status-badge.is-online { --tone-bg: var(--mantine-color-green-0); --tone-border: var(--mantine-color-green-3); --tone-text: var(--mantine-color-green-9); }
+.server-status-badge.is-offline { --tone-bg: var(--mantine-color-red-0); --tone-border: var(--mantine-color-red-3); --tone-text: var(--mantine-color-red-9); }
+[data-mantine-color-scheme="dark"] .server-status-badge.is-online { --tone-bg: rgba(64, 192, 87, 0.14); --tone-border: rgba(81, 207, 102, 0.42); --tone-text: var(--mantine-color-green-2); }
+[data-mantine-color-scheme="dark"] .server-status-badge.is-offline { --tone-bg: rgba(250, 82, 82, 0.15); --tone-border: rgba(255, 107, 107, 0.45); --tone-text: var(--mantine-color-red-2); }
 /* 서버 버튼 앞 상태 점 */
 .server-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
 .server-dot.is-online { background: var(--mantine-color-green-6); }
@@ -3003,6 +3010,8 @@ html[data-pointer-block-drag] .bn-side-menu {
 .tone-badge[data-tone="teal"] { --tone-bg: var(--mantine-color-teal-0); --tone-border: var(--mantine-color-teal-3); --tone-text: var(--mantine-color-teal-9); }
 .tone-badge[data-tone="yellow"] { --tone-bg: var(--mantine-color-yellow-0); --tone-border: var(--mantine-color-yellow-4); --tone-text: #7a4b00; }
 .tone-badge[data-tone="lime"] { --tone-bg: var(--mantine-color-lime-0); --tone-border: var(--mantine-color-lime-4); --tone-text: #3d5a00; }
+.tone-badge[data-tone="green"] { --tone-bg: var(--mantine-color-green-0); --tone-border: var(--mantine-color-green-3); --tone-text: var(--mantine-color-green-9); }
+.tone-badge[data-tone="red"] { --tone-bg: var(--mantine-color-red-0); --tone-border: var(--mantine-color-red-3); --tone-text: var(--mantine-color-red-9); }
 .tone-badge[data-tone="gray"] { --tone-bg: var(--mantine-color-gray-0); --tone-border: var(--mantine-color-gray-3); --tone-text: var(--mantine-color-gray-7); }
 [data-mantine-color-scheme="dark"] .tone-badge[data-tone="pink"] { --tone-bg: rgba(230, 73, 128, 0.15); --tone-border: rgba(240, 101, 149, 0.45); --tone-text: var(--mantine-color-pink-2); }
 [data-mantine-color-scheme="dark"] .tone-badge[data-tone="violet"] { --tone-bg: rgba(132, 94, 247, 0.16); --tone-border: rgba(151, 117, 250, 0.45); --tone-text: var(--mantine-color-violet-2); }
@@ -3010,6 +3019,8 @@ html[data-pointer-block-drag] .bn-side-menu {
 [data-mantine-color-scheme="dark"] .tone-badge[data-tone="teal"] { --tone-bg: rgba(18, 184, 134, 0.14); --tone-border: rgba(32, 201, 151, 0.42); --tone-text: var(--mantine-color-teal-2); }
 [data-mantine-color-scheme="dark"] .tone-badge[data-tone="yellow"] { --tone-bg: rgba(250, 176, 5, 0.13); --tone-border: rgba(252, 196, 25, 0.4); --tone-text: var(--mantine-color-yellow-2); }
 [data-mantine-color-scheme="dark"] .tone-badge[data-tone="lime"] { --tone-bg: rgba(130, 201, 30, 0.13); --tone-border: rgba(148, 216, 45, 0.4); --tone-text: var(--mantine-color-lime-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="green"] { --tone-bg: rgba(64, 192, 87, 0.14); --tone-border: rgba(81, 207, 102, 0.42); --tone-text: var(--mantine-color-green-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="red"] { --tone-bg: rgba(250, 82, 82, 0.15); --tone-border: rgba(255, 107, 107, 0.45); --tone-text: var(--mantine-color-red-2); }
 [data-mantine-color-scheme="dark"] .tone-badge[data-tone="gray"] { --tone-bg: rgba(255, 255, 255, 0.05); --tone-border: rgba(255, 255, 255, 0.14); --tone-text: var(--mantine-color-dark-1); }
 
 /* 연차 표 이번 주 열 노란 1px 사각형 (AnnualLeaveTable weekFrame): 칸 위 별도 층이라 줄 사이 회색 선보다 위에 그려짐 */

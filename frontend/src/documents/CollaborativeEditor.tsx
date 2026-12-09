@@ -4,7 +4,8 @@ import "@blocknote/mantine/blocknoteStyles.css";
 import { useEffect, useRef, useState } from "react";
 import type { DragEvent, MouseEvent } from "react";
 import { CalloutLineIcon, ColumnsLineIcon, ScheduleLineIcon } from "./DefaultIcons";
-import { Alert, Badge, Box, Button, Group, Loader, Text, useComputedColorScheme } from "@mantine/core";
+import { Alert, Box, Button, Group, Loader, Text, useComputedColorScheme } from "@mantine/core";
+import { ToneBadge } from "../members/RankBadge";
 import { ko } from "@blocknote/core/locales";
 import { withCollaboration } from "@blocknote/core/yjs";
 import { BlockNoteView } from "@blocknote/mantine";
@@ -176,9 +177,9 @@ export default function CollaborativeEditor({ documentId, user, spaceId, onViewe
       {(authFailed || !connected) && (
         <Group gap="xs" mb={6}>
           {authFailed ? (
-            <Badge color="red" variant="light" size="sm">접속할 수 없음</Badge>
+            <ToneBadge tone="red">접속할 수 없음</ToneBadge>
           ) : (
-            <Badge color="yellow" variant="dot" size="sm">다시 연결하는 중</Badge>
+            <ToneBadge tone="yellow">다시 연결하는 중</ToneBadge>
           )}
           {!authFailed && session && (
             <Text size="xs" c="dimmed">연결이 끊겨 읽기 전용입니다. 다시 연결되면 편집할 수 있습니다.</Text>
