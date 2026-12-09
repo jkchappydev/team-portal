@@ -2388,7 +2388,7 @@ body.bn-column-resizing {
   box-shadow: var(--mantine-shadow-xs);
 }
 .metric-chart-tooltip-time { color: var(--mantine-color-dimmed); }
-.metric-chart-tooltip-value { font-weight: 600; }
+.metric-chart-tooltip-value { font-weight: 500; }
 /* 네트워크 상태 칸: 다운로드·업로드 한 줄씩 옅은 배경 */
 .network-rate { background: var(--mantine-color-default-hover); border-radius: var(--mantine-radius-sm); padding: 10px 14px; }
 
@@ -3111,3 +3111,54 @@ html[data-pointer-block-drag] .bn-side-menu {
   text-underline-offset: 3px;
 }
 .wr-item-link:hover { text-decoration-color: currentColor; }
+
+/* 사이드바 목록 스크롤: 끝에 닿았거나 스크롤할 내용이 없어도 휠이 뒤 본문으로 넘어가지 않게 (사이드바 위에서는 본문이 움직이지 않음) */
+.mantine-AppShell-navbar .mantine-ScrollArea-viewport { overscroll-behavior: contain; }
+
+/* 근무 상황 등록 창 종류 고르기: 바탕 막대 없이 입력 칸과 같은 테두리 칸만 나란히, 고른 칸은 진한 테두리·굵은 글자
+   종류색은 근무 상황표 한 줄 앞과 같은 짧은 세로 막대 (칸 전체를 색으로 칠하지 않음) */
+.ws-type-picker {
+  display: flex;
+  gap: 6px;
+}
+/* 칸 폭은 글자 길이 + 같은 안쪽 여백, 남는 폭은 칸마다 똑같이 나눔 (반반차만 꽉 끼지 않게) */
+.ws-type-option {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 8px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  /* 테두리는 대상자·날짜 입력 칸과 같은 색 (light-dark()는 빌드 때 border 축약형에서 깨져 테마별 변수로) */
+  border: 1px solid var(--ws-type-bd);
+  border-radius: 8px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.ws-type-option:hover:not([data-active]) { background: var(--mantine-color-default-hover); color: var(--mantine-color-text); }
+/* 고른 칸: 테두리는 다른 칸과 같게 두고 앱의 다른 선택처럼 옅은 회색 면만, 글자는 본문색 */
+.ws-type-option[data-active] {
+  background-color: var(--ws-type-bg-active);
+  color: var(--mantine-color-text);
+  font-weight: 500;
+}
+.ws-type-text { display: inline-flex; flex-direction: column; align-items: center; }
+.ws-type-text::after { content: attr(data-text); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
+.ws-type-option:focus-visible { outline: 2px solid var(--mantine-primary-color-filled); outline-offset: 1px; }
+[data-mantine-color-scheme="light"] .ws-type-picker { --ws-type-bd: var(--mantine-color-gray-4); --ws-type-bg-active: var(--mantine-color-gray-1); }
+[data-mantine-color-scheme="dark"] .ws-type-picker { --ws-type-bd: var(--mantine-color-dark-4); --ws-type-bg-active: var(--mantine-color-dark-5); }
+/* 좁은 화면(등록 창 폭이 좁음): 7칸이 넘치지 않게 막대·글자 간격과 글자 크기를 줄임 */
+@media (max-width: 30em) {
+  .ws-type-picker { gap: 4px; }
+  .ws-type-option { gap: 4px; padding: 0 4px; font-size: 13px; }
+}
+
+/* 근무 상황 등록 창: 종류 칸(32px·제목 500)에 맞춰 대상자·날짜·오전/오후 등 다른 입력도 같은 높이·제목 굵기 */
+/* 제목과 칸 사이는 모든 입력이 같은 4px (Mantine 기본은 거의 붙어 있음) */
+.ws-form .mantine-InputWrapper-label { font-weight: 500; margin-bottom: 4px; }
+.ws-form .mantine-Input-wrapper { --input-height: 32px; }
+.ws-form .mantine-Input-input { min-height: 32px; height: 32px; }

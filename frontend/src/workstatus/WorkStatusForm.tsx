@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Alert, Button, Group, Modal, Select, Stack, Text, TextInput } from "@mantine/core";
+import { Alert, Button, Group, Input, Modal, Select, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listMembers } from "../api/members";
 import { createWorkStatus, deleteWorkStatus, listWorkStatuses, updateWorkStatus } from "../api/workStatuses";
 import type { HalfDayPeriod, WorkStatusDto, WorkStatusRequest, WorkStatusType } from "../api/workStatuses";
-import { TYPE_COLORS, TYPE_LABELS, TYPE_ORDER } from "./types";
+import { TYPE_COLORS, TYPE_LABELS, TYPE_ORDER, chipBarColor } from "./types";
 import { leaveChain } from "./leaveChain";
 import { DEFAULT_END_TIME, DEFAULT_START_TIME, buildTimeOptions } from "./timeOptions";
 
@@ -140,7 +140,7 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
   };
 
   return (
-    <Stack>
+    <Stack className="ws-form">
       <Select
         label="대상자"
         data={members.map((m) => ({ value: String(m.id), label: m.name }))}
@@ -152,22 +152,19 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
         description={canManageOthers ? undefined : "다른 팀원의 근무 상황은 관리자만 등록할 수 있습니다."}
       />
       <div>
-        <Text size="sm" fw={500} mb={4}>종류</Text>
-        {/* 종류 7개를 줄바꿈 없이 한 줄에 같은 폭으로 표시 */}
-        <Group gap={4} grow wrap="nowrap">
+        <Input.Label>종류</Input.Label>
+        {/* 종류 7개를 한 줄에 같은 폭으로: 보기 전환과 같은 가라앉은 막대 안에서 고른 칸만 떠 있고,
+            종류색은 근무 상황표 한 줄과 같은 짧은 세로 막대로만 표시 */}
+        <div className="ws-type-picker" role="group" aria-label="종류">
           {TYPE_ORDER.map((t) => (
-            <Button
-              key={t}
-              size="xs"
-              px={0}
-              color={TYPE_COLORS[t]}
-              variant={type === t ? "filled" : "light"}
-              onClick={() => changeType(t)}
-            >
-              {TYPE_LABELS[t]}
-            </Button>
+            <UnstyledButton key={t} className="ws-type-option" data-active={type === t || undefined}
+              aria-pressed={type === t} onClick={() => changeType(t)}>
+              <span aria-hidden className="ws-label-bar" style={{ background: chipBarColor(TYPE_COLORS[t]) }} />
+              {/* data-text: 고른 칸 굵은 글자 폭을 미리 잡아 고를 때 칸 폭이 흔들리지 않게 */}
+              <span className="ws-type-text" data-text={TYPE_LABELS[t]}>{TYPE_LABELS[t]}</span>
+            </UnstyledButton>
           ))}
-        </Group>
+        </div>
       </div>
       <Group grow>
         <TextInput
@@ -242,29 +239,26 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
           onChange={(e) => setContent(e.currentTarget.value)} />
       )}
       {errorMessage && <Alert color="red">{errorMessage}</Alert>}
-      {/* 삭제는 되돌릴 수 없으므로 한 번 더 확인 */}
-      {confirmDelete && (
-        <Alert color="red" title="이 근무 상황을 삭제하시겠습니까?">
-          <Text size="sm" mb="xs">삭제하면 되돌릴 수 없습니다.</Text>
-          {chain.length > 1 && (
-            <Text size="sm" mb="xs">
-              {chain[0].startDate} ~ {chain[chain.length - 1].endDate}에 이어진 연차가 {chain.length}건 있습니다.
-            </Text>
-          )}
-          <Group gap="xs">
+      {/* 삭제는 되돌릴 수 없으므로 한 번 더 확인 (연락처·양식 삭제 확인 창과 같은 모양, 등록 창 위에 겹쳐 열림) */}
+      <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title="근무 상황 삭제" centered>
+        <Stack>
+          <Text size="sm">
+            해당 근무 상황을 삭제하시겠습니까?
+            {chain.length > 1 && ` ${chain[0].startDate} ~ ${chain[chain.length - 1].endDate}에 이어진 연차 ${chain.length}건을 함께 삭제할 수 있습니다.`}
+          </Text>
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" onClick={() => setConfirmDelete(false)}>취소</Button>
             {chain.length > 1 && (
-              <Button size="xs" color="red" loading={remove.isPending} onClick={() => remove.mutate(chain.map((i) => i.id))}>
-                이어진 연차 {chain.length}건 모두 삭제
-              </Button>
+              <Button color="red" variant="outline" loading={remove.isPending} onClick={() => remove.mutate([editing!.id])}>이 연차만 삭제</Button>
             )}
-            <Button size="xs" color="red" variant={chain.length > 1 ? "outline" : "filled"} loading={remove.isPending}
-              onClick={() => remove.mutate([editing!.id])}>
-              {chain.length > 1 ? "이 연차만 삭제" : "삭제 확인"}
+            {/* 삭제 버튼은 수정 창의 삭제 버튼과 같은 빨간 테두리·글자 모양 */}
+            <Button color="red" variant="outline" loading={remove.isPending} data-autofocus
+              onClick={() => remove.mutate(chain.length > 1 ? chain.map((i) => i.id) : [editing!.id])}>
+              {chain.length > 1 ? `${chain.length}건 모두 삭제` : "삭제"}
             </Button>
-            <Button size="xs" variant="default" onClick={() => setConfirmDelete(false)}>아니오</Button>
           </Group>
-        </Alert>
-      )}
+        </Stack>
+      </Modal>
       {/* 삭제는 취소·저장처럼 테두리가 있는 버튼 (주 동작이 아니라 빨간 테두리·글자만) */}
       <Group justify="space-between">
         {editing ? (
