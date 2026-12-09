@@ -1,6 +1,6 @@
 import {
   ActionIcon, Alert, Box, Button, Checkbox, Group, Modal, Paper, SegmentedControl, Stack, Table, Text, TextInput, Title,
-  Tooltip,
+  Tooltip, UnstyledButton,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -140,22 +140,21 @@ function ItemIcon({ item }: { item: TrashItemDto }) {
   );
 }
 
-// 하위 페이지 펼침 버튼 (하위가 없으면 같은 폭의 빈 칸으로 이름 시작 위치를 맞춤)
+// 하위 페이지 펼침: 이름 뒤 "하위 N ›" 글자 버튼 (이름 앞에 화살표 칸을 두면 하위가 없는 줄도 그 폭만큼 밀려 이름이 머리글과 어긋남)
 function ExpandToggle({ item, expanded, onToggle }: { item: TrashItemDto; expanded: boolean; onToggle: () => void }) {
-  if (item.children.length === 0) return <Box w={22} style={{ flex: "none" }} />;
+  if (item.children.length === 0) return null;
   return (
-    <ActionIcon
-      variant="subtle"
-      color="gray"
-      size="sm"
+    <UnstyledButton
+      className="trash-children-toggle"
       aria-label={`${item.name} 하위 페이지 ${expanded ? "접기" : "펼치기"}`}
       aria-expanded={expanded}
       onClick={onToggle}
     >
+      하위 {item.children.length}
       <span style={{ display: "inline-flex", transition: "transform 150ms", transform: expanded ? "rotate(90deg)" : undefined }}>
-        <ChevronLineIcon direction="right" size={14} />
+        <ChevronLineIcon direction="right" size={12} />
       </span>
-    </ActionIcon>
+    </UnstyledButton>
   );
 }
 
@@ -245,7 +244,6 @@ interface TrashRowProps {
 // 하위만 복원하면 가장 가까운 살아 있는 상위 페이지 아래로 옮겨짐 (그 하위도 함께)
 function TrashRow({ item, checked, expanded, busy, pending, onToggleCheck, onToggleExpand, onRestore, onPurge }: TrashRowProps) {
   const isPending = (kind: RestoreTarget["kind"], id: number) => pending?.kind === kind && pending.id === id;
-  const hasChildren = item.children.length > 0;
   const group = groupOf(item);
   return (
     <>
@@ -255,12 +253,9 @@ function TrashRow({ item, checked, expanded, busy, pending, onToggleCheck, onTog
         </Table.Td>
         <Table.Td>
           <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
-            <ExpandToggle item={item} expanded={expanded} onToggle={onToggleExpand} />
             <ItemIcon item={item} />
             <Text size="sm" truncate>{item.name}</Text>
-            {hasChildren && (
-              <Text span size="xs" c="dimmed" style={{ flex: "none", fontVariantNumeric: "tabular-nums" }}>하위 {item.children.length}</Text>
-            )}
+            <ExpandToggle item={item} expanded={expanded} onToggle={onToggleExpand} />
           </Group>
         </Table.Td>
         <Table.Td><Text size="sm" c="dimmed">{FILTER_LABELS[group]}</Text></Table.Td>
@@ -274,7 +269,7 @@ function TrashRow({ item, checked, expanded, busy, pending, onToggleCheck, onTog
         <Table.Tr key={child.id} data-testid={`trash-child-${child.id}`} data-depth={child.depth} bg="var(--mantine-color-default-hover)">
           <Table.Td />
           <Table.Td colSpan={4}>
-            <Group gap={6} wrap="nowrap" pl={28 + (child.depth - 1) * INDENT} style={{ minWidth: 0 }}>
+            <Group gap={6} wrap="nowrap" pl={24 + (child.depth - 1) * INDENT} style={{ minWidth: 0 }}>
               <span className="trash-item-icon"><PageIcon icon={child.icon} /></span>
               <Text size="sm" c="dimmed" truncate>{child.title}</Text>
             </Group>
@@ -299,15 +294,12 @@ function TrashCompactRow({ item, checked, expanded, busy, pending, onToggleCheck
         <Checkbox size="xs" aria-label={`${item.name} 선택`} checked={checked} onChange={onToggleCheck} />
         <Box style={{ flex: 1, minWidth: 0 }}>
           <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
-            <ExpandToggle item={item} expanded={expanded} onToggle={onToggleExpand} />
             <ItemIcon item={item} />
             <Text size="sm" truncate>{item.name}</Text>
-            {item.children.length > 0 && (
-              <Text span size="xs" c="dimmed" style={{ flex: "none", fontVariantNumeric: "tabular-nums" }}>하위 {item.children.length}</Text>
-            )}
+            <ExpandToggle item={item} expanded={expanded} onToggle={onToggleExpand} />
           </Group>
-          {/* 아래 줄은 이름과 같은 선에서 시작 (펼침 칸 22 + 아이콘 칸 18 + 간격), 종류는 아이콘으로 보여 생략하고 잘리지 않게 일시를 앞에 */}
-          <Text size="xs" c="dimmed" truncate pl={52} style={{ fontVariantNumeric: "tabular-nums" }}>
+          {/* 아래 줄은 이름과 같은 선에서 시작 (아이콘 칸 18 + 간격 6), 종류는 아이콘으로 보여 생략하고 잘리지 않게 일시를 앞에 */}
+          <Text size="xs" c="dimmed" truncate pl={24} style={{ fontVariantNumeric: "tabular-nums" }}>
             {formatDateTime(item.deletedAt)} · {item.location}
           </Text>
         </Box>
@@ -317,7 +309,7 @@ function TrashCompactRow({ item, checked, expanded, busy, pending, onToggleCheck
         <Stack component="ul" gap={6} mt={8} p={0} style={{ listStyle: "none" }}>
           {item.children.map((child) => (
             <Group component="li" key={child.id} data-testid={`trash-child-${child.id}`} gap={6} wrap="nowrap"
-              pl={54 + (child.depth - 1) * INDENT}>
+              pl={48 + (child.depth - 1) * INDENT}>
               <span className="trash-item-icon"><PageIcon icon={child.icon} /></span>
               <Text size="sm" c="dimmed" truncate style={{ flex: 1, minWidth: 0 }}>{child.title}</Text>
               <ChildRestoreButton item={item} child={child} busy={busy} restoring={isPending("document", child.id)} onRestore={onRestore} />

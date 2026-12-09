@@ -2433,6 +2433,9 @@ body.bn-column-resizing {
 .trash-purge.trash-purge:not(:disabled):is(:hover, :focus-visible) { color: var(--mantine-color-red-filled); background-color: var(--mantine-color-red-light); }
 /* 항목 아이콘 칸: 페이지·파일 아이콘 크기가 달라도 이름이 같은 선에서 시작 */
 .trash-item-icon { display: inline-flex; flex: none; width: 18px; justify-content: center; }
+/* 하위 페이지 펼침: 이름 뒤 "하위 N ›" 옅은 글자 버튼 */
+.trash-children-toggle { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px; border-radius: 4px; font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); font-variant-numeric: tabular-nums; }
+.trash-children-toggle:hover { background-color: var(--mantine-color-default-hover); color: var(--mantine-color-text); }
 .trash-item-icon[data-file] { color: var(--mantine-color-dimmed); }
 /* 고른 줄: 앱의 다른 선택처럼 회색 면 (파란 바탕 대신) */
 [data-mantine-color-scheme="light"] :is(.trash-table tbody tr, .trash-compact-row)[data-checked] { background-color: var(--mantine-color-gray-1); }
