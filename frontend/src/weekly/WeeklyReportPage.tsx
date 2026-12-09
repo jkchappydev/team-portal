@@ -30,6 +30,8 @@ const PIN_BREAKPOINT = 860;
 
 // 머리글 아래 막대 자리 줄 높이 (index.css .wr-hbar-row 와 같은 값)
 const HBAR_HEIGHT = 6;
+// 막대 양 끝과 고정 열 경계선 사이 간격
+const HBAR_GAP = 4;
 
 // 표 가로 스크롤: 표 자체 막대는 숨기고 머리글 바로 아래 별도 막대와 서로 스크롤 위치를 맞춤 (시안처럼 프로젝트 열 아래에만 막대)
 function useProjectScroll(tableWidth: number) {
@@ -51,22 +53,16 @@ function useProjectScroll(tableWidth: number) {
     observer.observe(head);
     return () => observer.disconnect();
   }, []);
-  // 맞춰 준 쪽에서 곧 올 scroll 이벤트 하나를 건너뜀
-  const echo = useRef<"view" | "bar" | null>(null);
-  const sync = (from: HTMLDivElement | null, to: HTMLDivElement | null, target: "view" | "bar") => {
+  // 지금 사용자가 움직이는 쪽(휠·터치·끌기를 받은 쪽)만 다른 쪽을 맞춤. 따라 움직인 쪽의 scroll 이벤트는 무시
+  // (예전엔 되돌아오는 이벤트 하나만 건너뛰어, 연속 스크롤 중 늦게 온 이벤트가 표를 한 박자 앞 위치로 끌어당겨 끝으로 갈수록 더 굴려야 했음)
+  const driver = useRef<"view" | "bar">("view");
+  const follow = (from: HTMLDivElement | null, to: HTMLDivElement | null) => {
     if (!from || !to) return;
-    if (echo.current === (target === "bar" ? "view" : "bar")) {
-      echo.current = null;
-      return;
-    }
     const fromMax = from.scrollWidth - from.clientWidth;
     const toMax = to.scrollWidth - to.clientWidth;
+    // 두 막대의 움직일 수 있는 거리가 조금 달라도 비율로 맞춤
     const next = fromMax > 0 ? (from.scrollLeft / fromMax) * toMax : 0;
-    if (Math.abs(to.scrollLeft - next) < 0.5) return;
-    echo.current = target;
-    to.scrollLeft = next;
-    // 값이 안 바뀌어 이벤트가 안 오면 다음 프레임에 풂 (진짜 스크롤을 놓치지 않게)
-    requestAnimationFrame(() => { if (echo.current === target) echo.current = null; });
+    if (Math.abs(to.scrollLeft - next) >= 0.5) to.scrollLeft = next;
   };
   return {
     wrapRef, viewRef, barRef, headRef,
@@ -74,10 +70,11 @@ function useProjectScroll(tableWidth: number) {
     barTop: headHeight - HBAR_HEIGHT - 1,
     pinned: wrapWidth > PIN_BREAKPOINT,
     overflow: tableWidth > wrapWidth,
-    // 한쪽을 움직여 다른 쪽을 맞춘 뒤 돌아오는 scroll 이벤트는 무시 (되받아 맞추면 한 박자 늦은 값으로 끌어당겨
-    // 막대를 끌 때 점점 느려지고 끝에서 잘 안 가던 문제), 두 막대의 움직일 수 있는 거리가 조금 달라도 비율로 맞춤
-    onViewScroll: () => sync(viewRef.current, barRef.current, "bar"),
-    onBarScroll: () => sync(barRef.current, viewRef.current, "view"),
+    onViewScroll: () => { if (driver.current === "view") follow(viewRef.current, barRef.current); },
+    onBarScroll: () => { if (driver.current === "bar") follow(barRef.current, viewRef.current); },
+    // 입력을 받은 쪽을 기준으로 (표는 휠·터치·키보드, 막대는 끌기·휠)
+    onViewInput: () => { driver.current = "view"; },
+    onBarInput: () => { driver.current = "bar"; },
   };
 }
 // 숨긴 프로젝트 열 (이 브라우저에만 기억)
@@ -173,7 +170,7 @@ export function WeeklyReportPage() {
   const projectIds = new Set(allColumns.map((c) => c.id));
   const columns = allColumns.filter((c) => !hidden.includes(c.id));
   const tableWidth = PINNED_WIDTH + Math.max(columns.length, 1) * PROJECT_COL_WIDTH;
-  const { wrapRef, viewRef, barRef, headRef, barTop, pinned, overflow, onViewScroll, onBarScroll } = useProjectScroll(tableWidth);
+  const { wrapRef, viewRef, barRef, headRef, barTop, pinned, overflow, onViewScroll, onBarScroll, onViewInput, onBarInput } = useProjectScroll(tableWidth);
   // 가로 스크롤이 되면 머리글 아래에 막대 자리 줄이 하나 더 생김
   const headRows = overflow ? 3 : 2;
   const submitted = members.filter((m) => m.status === "SUBMITTED").length;
@@ -248,14 +245,16 @@ export function WeeklyReportPage() {
 
       <Paper ref={wrapRef} withBorder radius={10} className="wr-team-wrap" style={{ overflow: "hidden", position: "relative" }}>
         {/* 표 자체 스크롤 막대는 숨기고, 머리글 바로 아래 막대(프로젝트 열 아래에만)와 스크롤 위치를 맞춤 */}
-        <div ref={viewRef} className="wr-team-scroll" onScroll={onViewScroll}>
+        <div ref={viewRef} className="wr-team-scroll" onScroll={onViewScroll}
+          onWheel={onViewInput} onTouchStart={onViewInput} onPointerDown={onViewInput} onKeyDown={onViewInput} onFocus={onViewInput}>
           {/* 팀원 열은 왼쪽, 지난주·다음 주 계획 열은 오른쪽에 고정하고 프로젝트 열만 가로로 스크롤 */}
           <Table withColumnBorders verticalSpacing={10} horizontalSpacing={12} className="wr-team-table"
             style={{ minWidth: tableWidth }}>
             <Table.Thead ref={headRef}>
               <Table.Tr>
                 <Table.Th w={180} rowSpan={headRows} className="wr-pin-left" style={{ verticalAlign: "bottom" }}>팀원</Table.Th>
-                <Table.Th colSpan={Math.max(columns.length, 1)}>프로젝트 - 이번 주 진행 사항</Table.Th>
+                {/* 묶음 제목은 가로로 스크롤해도 팀원 열 바로 오른쪽에 붙어 있게 (index.css .wr-group-title) */}
+                <Table.Th colSpan={Math.max(columns.length, 1)}><span className="wr-group-title">프로젝트 - 이번 주 진행 사항</span></Table.Th>
                 <Table.Th w={136} rowSpan={headRows} ta="center" className="wr-pin-carry" style={{ verticalAlign: "bottom" }}>지난주 진행 사항</Table.Th>
                 <Table.Th w={320} rowSpan={headRows} className="wr-pin-plan" style={{ verticalAlign: "bottom" }}>다음 주 진행 예정 사항</Table.Th>
               </Table.Tr>
@@ -263,8 +262,10 @@ export function WeeklyReportPage() {
                 {columns.length === 0 ? <Table.Th fw={400} c="dimmed">{allColumns.length === 0 ? "등록된 프로젝트가 없습니다." : "선택된 프로젝트가 없습니다."}</Table.Th> : columns.map((c) => (
                   <Table.Th key={c.id} p={0} w={PROJECT_COL_WIDTH}>
                     {/* 누르면 그 프로젝트 칸과 계획 태그를 강조 */}
-                    <UnstyledButton w="100%" px={10} py={8} fz="xs" fw={selected === c.id ? 700 : 600} ta="center"
-                      aria-pressed={selected === c.id} onClick={() => setSelected(selected === c.id ? null : c.id)}
+                    {/* 마우스로 누를 때는 포커스를 주지 않아(Shift+클릭이면 브라우저가 키보드 조작으로 보고 테두리를 그림) 테두리 없음, Tab 이동 때만 칸 안쪽 테두리 (index.css .wr-col-head) */}
+                    <UnstyledButton className="wr-col-head" w="100%" px={10} py={8} fz="xs" fw={selected === c.id ? 700 : 600} ta="center"
+                      aria-pressed={selected === c.id} onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setSelected(selected === c.id ? null : c.id)}
                       bg={selected === c.id ? "var(--mantine-color-default-border)" : undefined}>{c.name}</UnstyledButton>
                   </Table.Th>
                 ))}
@@ -325,8 +326,9 @@ export function WeeklyReportPage() {
         </div>
         {overflow && (
           // 움직이는 열 범위에만: 왼쪽 팀원 열은 늘 고정, 오른쪽 두 열은 고정일 때만 뺌 (좁은 화면은 오른쪽 고정이 풀려 같이 움직임)
-          <div ref={barRef} className="wr-team-hbar" onScroll={onBarScroll} aria-hidden
-            style={{ top: barTop, left: PIN_LEFT_WIDTH, right: pinned ? PIN_RIGHT_WIDTH : 0 }}>
+          <div ref={barRef} className="wr-team-hbar" onScroll={onBarScroll} onPointerDown={onBarInput} onWheel={onBarInput} onTouchStart={onBarInput} aria-hidden
+            // 양 끝을 고정 열 경계선에서 조금 띄움 (붙어 있으면 끝까지 스크롤했을 때 손잡이가 경계선과 겹쳐 선이 두꺼워 보임)
+            style={{ top: barTop, left: PIN_LEFT_WIDTH + HBAR_GAP, right: (pinned ? PIN_RIGHT_WIDTH : 0) + HBAR_GAP }}>
             <div style={{ width: tableWidth - (pinned ? PINNED_WIDTH : PIN_LEFT_WIDTH), height: 1 }} />
           </div>
         )}

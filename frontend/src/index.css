@@ -2434,6 +2434,8 @@ body.bn-column-resizing {
   border-radius: 6px; font-size: 13px;
 }
 .server-table-row:not(.is-head):hover { background: var(--mantine-color-default-hover); }
+/* 주간 업무 표 프로젝트 머리글: 키보드 포커스 테두리를 칸 안쪽에 (바깥이면 고정 머리글·스크롤 막대에 잘림) */
+.wr-col-head:focus-visible { outline: 2px solid var(--mantine-primary-color-filled); outline-offset: -2px; }
 .server-table-row:focus-visible { outline: 2px solid var(--mantine-primary-color-filled); outline-offset: -2px; }
 .server-table-row.is-head { min-height: 24px; border-top: 0; font-size: 11px; color: var(--mantine-color-dimmed); }
 .server-table-head { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
@@ -2703,6 +2705,21 @@ html[data-pointer-block-drag] .bn-side-menu {
 .wr-team-table thead tr:nth-child(2) th:last-child,
 .wr-team-table .wr-hbar-row th { border-right-color: transparent; }
 .wr-team-table .wr-pin-carry { border-left-color: transparent; }
+/* 투명 테두리 1px 자리는 고정 칸 배경이 덮지 못해, 스크롤할 때 뒤로 지나가는 머리글 바탕·줄이 비쳐 경계가 겹줄·점선처럼 보임
+   고정 칸 경계의 테두리 폭을 0으로 (세로줄은 위 그림자 선만) */
+.wr-team-table .wr-pin-left { border-right-width: 0; }
+/* 첫 프로젝트 열의 왼쪽 표 테두리도 0 (스크롤 처음 위치에서만 팀원 열 경계선 옆에 붙어 선이 두 겹으로 두꺼워 보임) */
+.wr-team-table .wr-pin-left + th,
+.wr-team-table .wr-pin-left + td,
+.wr-team-table thead tr:not(:first-child) th:first-child { border-left-width: 0; }
+.wr-team-table .wr-pin-carry { border-left-width: 0; border-right-width: 0; }
+.wr-team-table .wr-pin-plan { border-left-width: 0; }
+.wr-team-table thead tr:nth-child(2) th:last-child,
+.wr-team-table .wr-hbar-row th { border-right-width: 0; }
+/* 프로젝트 묶음 제목: 가로 스크롤해도 팀원 열(180px) 오른쪽 처음 자리(칸 테두리 1px + 안쪽 여백 12px)에 붙어 있음 */
+.wr-group-title { position: sticky; left: 193px; display: inline-block; }
+.wr-team-table th:has(+ .wr-pin-carry),
+.wr-team-table td:has(+ .wr-pin-carry) { border-right-width: 0; }
 /* 표 영역이 고정 열(636px)과 프로젝트 열 하나(220px)를 다 담지 못하면 오른쪽 고정을 풀어 표 전체를 가로 스크롤 */
 .wr-team-wrap { container-type: inline-size; }
 /* 표 자체 가로 스크롤은 막대 없이 (아래 .wr-team-hbar 막대로 움직임, 트랙패드·휠 가로 스크롤은 그대로) */
