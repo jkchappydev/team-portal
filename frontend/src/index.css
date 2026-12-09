@@ -85,15 +85,37 @@ body {
   color: inherit;
   text-decoration: none;
   background: var(--mantine-color-body);
-  transition: transform 150ms ease-out;
+  transition: border-color 180ms ease-out;
 }
 
+/* 마우스를 올리면 카드는 제자리에서 테두리와 위 아이콘 칸만 한 단계 진해지고, 아이콘은 탄력 있게 커짐 */
 .project-card:hover {
-  transform: translateY(-2px);
+  border-color: var(--mantine-color-gray-5);
+}
+
+[data-mantine-color-scheme="dark"] .project-card:hover {
+  border-color: var(--mantine-color-dark-2);
+}
+
+.project-card-preview > * {
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.project-card:hover .project-card-preview > * {
+  transform: scale(1.15);
+}
+
+[data-mantine-color-scheme="light"] .project-card:hover .project-card-preview {
+  background: var(--mantine-color-gray-1);
+}
+
+[data-mantine-color-scheme="dark"] .project-card:hover .project-card-preview {
+  background: var(--mantine-color-dark-4);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .project-card:hover { transform: none; }
+  .project-card-preview > * { transition: none; }
+  .project-card:hover .project-card-preview > * { transform: none; }
 }
 
 /* 아이콘 칸: 이모지·이미지·기본 폴더 그림을 가운데에 */
@@ -103,6 +125,7 @@ body {
   justify-content: center;
   height: 64px;
   background: var(--mantine-color-default-hover);
+  transition: background-color 180ms ease-out;
 }
 
 .project-card-preview img {
@@ -169,6 +192,33 @@ body {
 
 .tree-slot-icon[data-hidden] {
   visibility: hidden;
+}
+
+/* 사이드바 줄에 마우스를 올리면 아이콘이 탄력 있게 살짝 커짐 (바탕색은 NavLink 기본 hover) */
+.mantine-AppShell-navbar .tree-slot > :is(.sidebar-menu-icon, .tree-slot-icon, span, img) {
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), color 120ms ease;
+}
+
+.mantine-AppShell-navbar .mantine-NavLink-root:hover .tree-slot > :is(.sidebar-menu-icon, .tree-slot-icon, span, img) {
+  transform: scale(1.15);
+}
+
+/* 사이드바 면이 가라앉은 회색이라 NavLink 기본 hover 바탕이 묻혀 보이지 않아, 선택되지 않은 줄은 한 단계 진한 바탕으로 */
+[data-mantine-color-scheme="light"] .mantine-AppShell-navbar .mantine-NavLink-root:not([data-active], [aria-current="page"]):hover {
+  background-color: rgb(0 0 0 / 0.05);
+}
+
+[data-mantine-color-scheme="dark"] .mantine-AppShell-navbar .mantine-NavLink-root:not([data-active], [aria-current="page"]):hover {
+  background-color: rgb(255 255 255 / 0.06);
+}
+
+.mantine-AppShell-navbar .mantine-NavLink-root:hover .sidebar-menu-icon {
+  color: var(--mantine-color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mantine-AppShell-navbar .tree-slot > * { transition: none; }
+  .mantine-AppShell-navbar .mantine-NavLink-root:hover .tree-slot > * { transform: none; }
 }
 
 /* 사이드바 고정 메뉴 선 아이콘: 평소엔 옅은 회색, 보고 있는 메뉴는 글자와 같은 강조색 */
@@ -1896,10 +1946,14 @@ html.block-marquee-dragging .bn-side-menu {
   opacity: 0;
 }
 /* 근무 상황 한 줄 (근무 상황표·메인 공용): 바탕 없이 종류색 짧은 세로 막대 + 이름 + 옅은 종류 글자 */
+/* 칩은 글자 폭만큼만 (줄 오른쪽 빈 곳을 누르면 수정이 아니라 그 날 등록) */
 .ws-chip {
   position: relative;
   z-index: 1;
   flex-shrink: 0;
+  width: fit-content;
+  max-width: 100%;
+  align-self: flex-start;
   padding: 2px 4px;
   border-radius: 4px;
   line-height: 1.35;
