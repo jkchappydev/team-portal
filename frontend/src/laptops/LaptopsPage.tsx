@@ -13,6 +13,8 @@ import { showToast } from "../toast/toastStore";
 import { LaptopListDialog } from "./LaptopListDialog";
 import { LoanDialog } from "./LoanDialog";
 import { formatDate, formatDay, formatPeriod, inUse, monthRange, returnLabel } from "./loanTime";
+import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
+import { ChevronLineIcon } from "../documents/DefaultIcons";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -74,14 +76,14 @@ export function LaptopsPage() {
   });
 
   return (
-    <Stack maw={1340} gap="xl">
-      <Group justify="space-between">
-        <Title order={3}>노트북 관리</Title>
+    <Stack maw={PAGE_MAX_WIDTH} gap="xl">
+      <PageHeader>
+        <PageTitle>노트북 관리</PageTitle>
         <Group gap="xs">
-          {admin && <Button variant="default" size="xs" onClick={() => setListOpen(true)}>노트북 목록</Button>}
-          <Button size="xs" onClick={() => setDialog({ loan: null, seq: Date.now() })} disabled={laptops.length === 0}>예약하기</Button>
+          {admin && <Button variant="default" onClick={() => setListOpen(true)}>노트북 목록</Button>}
+          <Button onClick={() => setDialog({ loan: null, seq: Date.now() })} disabled={laptops.length === 0}>예약하기</Button>
         </Group>
-      </Group>
+      </PageHeader>
 
       {/* 노트북별 지금 상태 */}
       <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
@@ -112,9 +114,10 @@ export function LaptopsPage() {
       <Stack gap="sm">
         <Group justify="space-between">
           <Group gap={4}>
-            <ActionIcon variant="subtle" color="gray" aria-label="이전 달" onClick={() => shift(-1)}>‹</ActionIcon>
+            {/* 근무 상황표·주간 업무와 같은 화살표 (선 아이콘, 큰 누름 영역) */}
+            <ActionIcon variant="subtle" color="gray" size="lg" aria-label="이전 달" onClick={() => shift(-1)}><ChevronLineIcon direction="left" size={18} /></ActionIcon>
             <Title order={5} w={110} ta="center">{month.year}년 {month.month + 1}월</Title>
-            <ActionIcon variant="subtle" color="gray" aria-label="다음 달" onClick={() => shift(1)}>›</ActionIcon>
+            <ActionIcon variant="subtle" color="gray" size="lg" aria-label="다음 달" onClick={() => shift(1)}><ChevronLineIcon direction="right" size={18} /></ActionIcon>
           </Group>
           <Text size="xs" c="dimmed">사용 후 반납하기 버튼을 눌러 주세요.</Text>
         </Group>
@@ -138,7 +141,7 @@ export function LaptopsPage() {
               </Table.Thead>
               <Table.Tbody>
                 {loans.length === 0 && (
-                  <Table.Tr><Table.Td colSpan={9}><Text size="sm" c="dimmed" ta="center" py="md">이 달의 대여 기록이 없습니다.</Text></Table.Td></Table.Tr>
+                  <Table.Tr><Table.Td colSpan={9}><Text size="sm" c="dimmed" ta="center" py="md">대여 기록이 없습니다.</Text></Table.Td></Table.Tr>
                 )}
                 {loans.map((loan) => (
                   <Table.Tr key={loan.id}>

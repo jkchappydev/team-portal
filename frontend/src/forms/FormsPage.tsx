@@ -15,6 +15,7 @@ import { showToast } from "../toast/toastStore";
 import { formatFileSize } from "./formFile";
 import { FileKindIcon } from "./FileKindIcon";
 import { TrashIcon } from "../layout/SidebarIcons";
+import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
 
 // 목록 줄을 끌 때 싣는 데이터 종류 (바깥에서 끌어온 파일과 구분)
 const DRAG_TYPE = "application/x-portal-form";
@@ -122,7 +123,7 @@ export function FormsPage() {
   };
 
   return (
-    <Stack maw={1300} gap="sm"
+    <Stack maw={PAGE_MAX_WIDTH} gap="sm"
       onDragOver={(e: DragEvent<HTMLDivElement>) => {
         if (!isFileDrag(e)) return;
         e.preventDefault();
@@ -139,9 +140,9 @@ export function FormsPage() {
         void upload(Array.from(e.dataTransfer.files));
       }}
     >
-      <Group justify="space-between">
+      <PageHeader>
         <Group gap="xs">
-          <Title order={3}>공유 보관함</Title>
+          <PageTitle>공유 보관함</PageTitle>
           <Text size="sm" c="dimmed">{forms.length}개</Text>
         </Group>
         <Button loading={uploading > 0} onClick={() => fileInputRef.current?.click()}>파일 올리기</Button>
@@ -152,7 +153,7 @@ export function FormsPage() {
             e.currentTarget.value = "";
             void upload(files);
           }} />
-      </Group>
+      </PageHeader>
       {error && <Alert color="red">공유 보관함 목록을 불러오지 못했습니다.</Alert>}
 
       <Box className="forms-layout" data-file-over={fileOver || undefined}>

@@ -42,9 +42,9 @@ describe("OrgTree 팀·소속 관리", () => {
     vi.mocked(createSubTeam).mockResolvedValue(teams);
     renderTree();
     await screen.findByText("가팀");
-    // 제목 옆, 맨 위 부서 줄, 가팀 줄에 부서원 수 (소속 줄에는 표시 안 함)
+    // 맨 위 부서 줄과 가팀 줄에 부서원 수 (제목·소속 줄에는 표시 안 함)
     expect(screen.getByText("문화콘텐츠사업부")).toBeTruthy();
-    expect(screen.getAllByText("1명")).toHaveLength(3);
+    expect(screen.getAllByText("1명")).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "부서 추가" }));
     fireEvent.change(await screen.findByLabelText(/^이름/, { selector: "input" }), { target: { value: " 신설팀 " } });

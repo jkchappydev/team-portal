@@ -28,7 +28,7 @@ class ExternalContactRepositoryTest {
       new ContactValues(name, "가나출판", null, "010-1234-5678", "02-123-4567", project, "오전 통화", "#2f9e44"), sortOrder, 1L, "개발팀"));
   }
 
-  // 표시 순서대로 조회하고 전화번호 2·연관 프로젝트·메모도 그대로 다시 읽힘
+  // 표시 순서대로 조회하고 전화번호 2·관련 프로젝트·메모도 그대로 다시 읽힘
   @Test
   void findAll_ordersBySortOrderAndKeepsValues() {
     assertThat(contactRepository.findNextSortOrder()).isZero();

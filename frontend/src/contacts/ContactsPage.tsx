@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
-  ActionIcon, Alert, Anchor, Avatar, Box, Button, Group, Menu, Modal, Paper, SegmentedControl, SimpleGrid, Stack, Table, Text, TextInput,
-  Title, UnstyledButton, VisuallyHidden,
+  ActionIcon, Alert, Anchor, Avatar, Box, Button, Group, Menu, Modal, Paper, SegmentedControl, SimpleGrid, Stack, Table, Text, TextInput, UnstyledButton, VisuallyHidden,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,8 +11,9 @@ import { ContactDetailDialog } from "./ContactDetailDialog";
 import { contactColor } from "./contactColor";
 import { formatDate } from "../documents/format";
 import { useLastValue } from "../layout/useLastValue";
+import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
 
-// 검색어가 이름·업체·이메일·전화번호 1·2·연관 프로젝트·메모·등록팀 중 하나에 들어 있으면 표시
+// 검색어가 이름·업체·이메일·전화번호 1·2·관련 프로젝트·메모·등록팀 중 하나에 들어 있으면 표시
 function matches(contact: ContactDto, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
@@ -23,7 +23,7 @@ function matches(contact: ContactDto, query: string): boolean {
     || (digits.length > 0 && [contact.phone, contact.phone2].some((phone) => (phone ?? "").replace(/\D/g, "").includes(digits)));
 }
 
-type SortKey = "name" | "company";
+type SortKey = "name" | "company" | "project";
 type SortState = { key: SortKey; direction: "asc" | "desc" };
 
 // 같은 버튼을 다시 누르면 오름차순·내림차순을 번갈아, 다른 버튼은 오름차순부터
@@ -162,7 +162,7 @@ function ContactCard({ contact, onEdit, onDelete }: {
         <Stack gap={6} mt="sm" pt="sm" className="contact-card-notes">
           {contact.project && (
             <div>
-              <Text size="xs" c="dimmed" fw={600}>연관 프로젝트</Text>
+              <Text size="xs" c="dimmed" fw={600}>관련 프로젝트</Text>
               <Text size="sm" style={{ whiteSpace: "pre-line", wordBreak: "break-word" }}>{contact.project}</Text>
             </div>
           )}
@@ -217,7 +217,7 @@ function ContactTable({ contacts, onOpen, onEdit, onDelete }: {
             <Table.Th w={200}>이메일</Table.Th>
             <Table.Th w={130}>전화번호 1</Table.Th>
             <Table.Th w={130}>전화번호 2</Table.Th>
-            <Table.Th>연관 프로젝트</Table.Th>
+            <Table.Th>관련 프로젝트</Table.Th>
             <Table.Th>메모</Table.Th>
             <Table.Th w={140}>등록팀</Table.Th>
             <Table.Th w={100}>최종 수정일</Table.Th>
@@ -254,7 +254,7 @@ function ContactTable({ contacts, onOpen, onEdit, onDelete }: {
 }
 
 // 좁은 화면의 한 줄 보기: 연락처마다 촘촘한 세 줄 (넓은 한 줄 표의 내용을 좁은 폭에 맞춰 줄바꿈)
-// 1) 이름 · 업체  2) 전화번호 1·2, 이메일 (눌러서 전화·메일)  3) 연관 프로젝트  4) 메모 (흐리게, 각각 한 줄)
+// 1) 이름 · 업체  2) 전화번호 1·2, 이메일 (눌러서 전화·메일)  3) 관련 프로젝트  4) 메모 (흐리게, 각각 한 줄)
 function ContactCompactList({ contacts, onEdit, onDelete }: {
   contacts: ContactDto[];
   onEdit: (contact: ContactDto) => void;
@@ -292,7 +292,7 @@ function ContactCompactList({ contacts, onEdit, onDelete }: {
                   )}
                 </Group>
               )}
-              {/* 연관 프로젝트와 메모는 각각 한 줄 (카드처럼 프로젝트는 보통 글자색, 메모는 흐리게) */}
+              {/* 관련 프로젝트와 메모는 각각 한 줄 (카드처럼 프로젝트는 보통 글자색, 메모는 흐리게) */}
               {project && <Text size="xs" truncate title={project}>{project}</Text>}
               {memo && <Text size="xs" c="dimmed" truncate title={memo}>{memo}</Text>}
               <Text size="xs" c="dimmed">등록팀 : {contact.registrationTeam || "-"}</Text>
@@ -361,14 +361,14 @@ export function ContactsPage() {
   });
 
   return (
-    <Stack maw={1300} gap="sm">
-      <Group justify="space-between">
+    <Stack maw={PAGE_MAX_WIDTH} gap="sm">
+      <PageHeader>
         <Group gap="xs">
-          <Title order={3}>외부 연락처</Title>
+          <PageTitle>외부 연락처</PageTitle>
           <Text size="sm" c="dimmed">{contacts.length}명</Text>
         </Group>
         <Button onClick={() => setDialog({ editing: null })}>연락처 추가</Button>
-      </Group>
+      </PageHeader>
       {/* 넓은 화면: 검색·정렬 | 보기 전환, 좁은 화면: 검색 아래 줄에 정렬 | 보기 전환 */}
       <Group gap="lg" justify="space-between">
         {mobile && (
@@ -383,6 +383,7 @@ export function ContactsPage() {
           <Group gap="md">
             {sortButton("name", "이름")}
             {sortButton("company", "업체")}
+            {sortButton("project", "관련 프로젝트")}
           </Group>
         </Group>
         {/* 명함 카드 또는 구글 주소록처럼 한 줄씩 */}

@@ -37,7 +37,7 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: {
           <Field label="이메일">{shown.email && <Anchor size="sm" href={`mailto:${shown.email}`}>{shown.email}</Anchor>}</Field>
           <Field label="전화번호 1">{shown.phone && <Anchor size="sm" href={`tel:${shown.phone}`}>{shown.phone}</Anchor>}</Field>
           <Field label="전화번호 2">{shown.phone2 && <Anchor size="sm" href={`tel:${shown.phone2}`}>{shown.phone2}</Anchor>}</Field>
-          <Field label="연관 프로젝트">{shown.project}</Field>
+          <Field label="관련 프로젝트">{shown.project}</Field>
           <Field label="메모">{shown.memo}</Field>
           <Field label="등록팀">{shown.registrationTeam}</Field>
           <Field label="최종 수정일">{formatDate(shown.updatedAt)}</Field>

@@ -14,6 +14,7 @@ import type { MyWeeklyReport, WeeklyReportItem } from "../api/weeklyReports";
 import { useOverflowTooltip } from "../layout/useOverflowTooltip";
 import { showToast } from "../toast/toastStore";
 import { currentWeek, formatStamp, weekFromParam, weekRange, weekTitle } from "./week";
+import { PageTitle } from "../layout/PageTitle";
 
 // 화면에서 고치는 한 줄 (key는 줄을 지우거나 더해도 입력 칸이 섞이지 않게)
 interface Row extends WeeklyReportItem {
@@ -204,7 +205,7 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
           <Text size="sm" c="dimmed">
             <Anchor component={Link} to={`/weekly-report?week=${week}`} size="sm" underline="never">주간 업무</Anchor> › {weekTitle(week, true)}
           </Text>
-          <Title order={1} fz={26} fw={700}>주간 업무 작성하기 · {weekRange(week)}</Title>
+          <PageTitle>주간 업무 작성하기 · {weekRange(week)}</PageTitle>
         </Stack>
         <Group gap={8}>
           <Text size="sm" c="dimmed">{status}</Text>

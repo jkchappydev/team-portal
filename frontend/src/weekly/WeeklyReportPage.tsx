@@ -19,6 +19,7 @@ import { SPACE_SECTIONS, sectionOf } from "../documents/spaceKind";
 import { WeekPicker } from "./WeekPicker";
 import { useActiveTeam } from "../useActiveTeam";
 import { addWeeks, currentWeek, weekDays, weekFromParam, weekRange, weekTitle } from "./week";
+import { PageTitle } from "../layout/PageTitle";
 
 // 표 열 폭: 고정 열(팀원 180 · 지난주 진행 사항 136 · 다음 주 진행 예정 사항 320)과 프로젝트 열 하나 (index.css .wr-pin-* 와 같은 값)
 const PIN_LEFT_WIDTH = 180;
@@ -185,8 +186,8 @@ export function WeeklyReportPage() {
   return (
     <Stack gap="md">
       <Group justify="space-between" wrap="wrap" gap="sm">
-        <Group gap="sm" wrap="wrap">
-          <Title order={1} fz={24} fw={700}>주간 업무</Title>
+        <Group gap="sm" wrap="wrap" className="page-header">
+          <PageTitle>주간 업무</PageTitle>
           {/* 근무 상황표 월 이동과 같은 모양: 테두리 없는 화살표와 큰 주 이름, 좁은 화면에서는 주 이름만 줄바꿈 */}
           <Group gap={4} wrap="nowrap">
             <ActionIcon variant="subtle" color="gray" size="lg" aria-label="지난주" onClick={() => goWeek(addWeeks(week, -1))}>

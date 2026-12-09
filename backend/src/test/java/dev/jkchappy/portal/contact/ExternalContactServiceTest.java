@@ -41,7 +41,7 @@ class ExternalContactServiceTest {
     verify(contactRepository, org.mockito.Mockito.never()).save(any(ExternalContact.class));
   }
 
-  // 앞뒤 공백 제거, 빈 값은 null, 전화번호 하이픈 정리, 연관 프로젝트는 글 그대로 저장, 맨 아래에 놓임
+  // 앞뒤 공백 제거, 빈 값은 null, 전화번호 하이픈 정리, 관련 프로젝트는 글 그대로 저장, 맨 아래에 놓임
   @Test
   void create_normalizesValuesAndGoesLast() {
     when(contactRepository.findNextSortOrder()).thenReturn(4);

@@ -11,7 +11,7 @@ export interface ContactDto {
   // 전화번호 1
   phone: string | null;
   phone2: string | null;
-  // 연관 프로젝트 (정해진 이름이 없어 자유 입력 글)
+  // 관련 프로젝트 (정해진 이름이 없어 자유 입력 글)
   project: string | null;
   memo: string | null;
   // 카드 이름 동그라미 색 (#RRGGBB, null이면 자동 색)

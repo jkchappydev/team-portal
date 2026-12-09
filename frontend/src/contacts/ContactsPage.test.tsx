@@ -40,7 +40,7 @@ describe("ContactsPage", () => {
     render(<MantineProvider><QueryClientProvider client={client}><ContactsPage /></QueryClientProvider></MantineProvider>);
   }
 
-  it("업체·이메일·전화번호·연관 프로젝트를 명함 카드로 보여주고 이메일·전화는 바로 걸 수 있다", async () => {
+  it("업체·이메일·전화번호·관련 프로젝트를 명함 카드로 보여주고 이메일·전화는 바로 걸 수 있다", async () => {
     renderPage();
     expect(await screen.findByText("홍길동")).toBeTruthy();
     expect(screen.getByText("가나출판")).toBeTruthy();
@@ -68,7 +68,7 @@ describe("ContactsPage", () => {
     const rows = Array.from(table.querySelectorAll("tbody tr"));
     // 이름 가나다순 그대로 (김철수, 홍길동)
     expect(rows.map((row) => row.querySelectorAll("td")[0].textContent)).toEqual(["김김철수", "홍홍길동"]);
-    // 카드 내용 전부를 입력 창 순서대로 한 줄에 (이름·업체·이메일·전화번호 1·2·연관 프로젝트·메모·최종 수정일)
+    // 카드 내용 전부를 입력 창 순서대로 한 줄에 (이름·업체·이메일·전화번호 1·2·관련 프로젝트·메모·최종 수정일)
     const cells = Array.from(rows[1].querySelectorAll("td")).map((cell) => cell.textContent);
     expect(cells.slice(1, 9)).toEqual(["가나출판", "hong@example.com", "010-1234-5678", "02-555-1234", "교과서 개발, 전자책", "오전에만 통화 가능", "개발팀", "2026-11-17"]);
     expect(screen.getByRole("columnheader", { name: "등록팀" })).toBeTruthy();
@@ -164,7 +164,7 @@ describe("ContactsPage", () => {
     }
   });
 
-  it("연락처를 추가하면 빈 항목은 null, 연관 프로젝트는 입력한 글 그대로, 고른 등록 팀과 함께 보낸다", async () => {
+  it("연락처를 추가하면 빈 항목은 null, 관련 프로젝트는 입력한 글 그대로, 고른 등록 팀과 함께 보낸다", async () => {
     vi.mocked(createContact).mockResolvedValue({ ...kim, id: 3, name: "이영희" });
     renderPage();
     await screen.findByText("홍길동");
@@ -173,7 +173,7 @@ describe("ContactsPage", () => {
     fireEvent.change(screen.getByLabelText("전화번호 1"), { target: { value: "0212345678" } });
     fireEvent.change(screen.getByLabelText("전화번호 2"), { target: { value: "0311234567" } });
     fireEvent.change(screen.getByLabelText("메모"), { target: { value: " 평일 오후 연락 " } });
-    fireEvent.change(screen.getByLabelText("연관 프로젝트"), { target: { value: " 전자책, 교과서 개발 " } });
+    fireEvent.change(screen.getByLabelText("관련 프로젝트"), { target: { value: " 전자책, 교과서 개발 " } });
     // 색을 고름 (다시 누르면 자동으로 돌아가므로 한 번만)
     fireEvent.click(screen.getByLabelText("색 #1971c2"));
     // 등록 팀은 처음에 "선택"이고, 고르기 전에는 추가할 수 없음
@@ -235,6 +235,11 @@ describe("ContactsPage", () => {
     expect(names()).toEqual(["홍길동", "김철수"]);
     fireEvent.click(screen.getByLabelText("업체 정렬"));
     expect(names()).toEqual(["김철수", "홍길동"]);
+    // 관련 프로젝트 정렬: 값이 없는 연락처는 방향과 관계없이 맨 뒤
+    fireEvent.click(screen.getByLabelText("관련 프로젝트 정렬"));
+    expect(names()).toEqual(["홍길동", "김철수"]);
+    fireEvent.click(screen.getByLabelText("관련 프로젝트 정렬"));
+    expect(names()).toEqual(["홍길동", "김철수"]);
   });
 
   it("삭제는 확인 창을 거친다", async () => {
@@ -274,7 +279,7 @@ describe("ContactsPage", () => {
       expect(screen.getByText("02-555-1234").closest("a")!.getAttribute("href")).toBe("tel:02-555-1234");
       expect(screen.getByText("hong@example.com").closest("a")!.getAttribute("href")).toBe("mailto:hong@example.com");
       expect(screen.getByText("· 가나출판", { exact: false })).toBeTruthy();
-      // 연관 프로젝트와 메모는 각각 한 줄
+      // 관련 프로젝트와 메모는 각각 한 줄
       expect(screen.getByText("교과서 개발, 전자책")).toBeTruthy();
       expect(screen.getByText("오전에만 통화 가능")).toBeTruthy();
       expect(localStorage.getItem("contacts-view")).toBe("list");

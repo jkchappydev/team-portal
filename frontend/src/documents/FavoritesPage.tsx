@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { Alert, Box, Group, Paper, Stack, Text, Title, UnstyledButton } from "@mantine/core";
+import { Alert, Box, Group, Paper, Stack, Text, UnstyledButton } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ApiError } from "../api/client";
@@ -11,6 +11,7 @@ import { dropSlotAt, moveIndexOf } from "./dropSlot";
 import { PageIcon } from "./PageIconView";
 import { listSpaces } from "../api/spaces";
 import { useReorderAnimation } from "../layout/reorderAnimation";
+import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
 
 
 
@@ -73,14 +74,14 @@ export function FavoritesPage() {
 
   return (
     // 공유 보관함과 같은 머리(제목 + 옅은 개수), 목록은 흰 면 위 줄
-    <Stack maw={960} gap="md">
-      <Group justify="space-between" gap="sm">
+    <Stack maw={PAGE_MAX_WIDTH} gap="md">
+      <PageHeader>
         <Group gap="xs">
-          <Title order={3}>즐겨찾기</Title>
+          <PageTitle>즐겨찾기</PageTitle>
           {favorites.length > 0 && <Text size="sm" c="dimmed">{favorites.length}개</Text>}
         </Group>
         {favorites.length > 1 && <Text size="xs" c="dimmed" visibleFrom="sm">드래그하여 순서를 변경할 수 있습니다.</Text>}
-      </Group>
+      </PageHeader>
       {error && <Alert color="red">즐겨찾기를 불러오지 못했습니다.</Alert>}
       {reorder.error && (
         <Alert color="red">{reorder.error instanceof ApiError ? reorder.error.message : "순서를 바꾸지 못했습니다."}</Alert>

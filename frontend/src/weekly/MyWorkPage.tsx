@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Box, Button, Group, Loader, Paper, Select, Stack, Text, Title, UnstyledButton } from "@mantine/core";
+import { Alert, Box, Button, Group, Loader, Paper, Select, Stack, Text, UnstyledButton } from "@mantine/core";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { listSpaces } from "../api/spaces";
@@ -8,6 +8,7 @@ import type { MyWeeklyReportEntry, WeeklyReportItem } from "../api/weeklyReports
 import { currentWeek, weekTitle } from "./week";
 import { ToneBadge } from "../members/RankBadge";
 import { Section } from "./MyWeeklyReportPage";
+import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
 
 const STATUS_LABELS: Record<MyWeeklyReportEntry["status"], string> = { NONE: "미작성", DRAFT: "임시 저장", SUBMITTED: "제출" };
 
@@ -93,13 +94,13 @@ export function MyWorkPage() {
   };
 
   return (
-    // 페이지 폭을 목록(320) + 간격 + 내용(860)에 맞춰 작성하기 버튼이 내용 오른쪽 끝과 같은 선에 오게
-    <Stack gap="md" maw={1196}>
-      <Group justify="space-between" wrap="wrap" gap="sm">
-        <Title order={1} fz={24} fw={700}>나의 업무</Title>
+    // 다른 메뉴 화면과 같은 최대 폭
+    <Stack gap="md" maw={PAGE_MAX_WIDTH}>
+      <PageHeader>
+        <PageTitle>나의 업무</PageTitle>
         {/* 화면의 주 동작이라 외부 연락처 "연락처 추가"와 같은 채운 버튼 */}
         <Button component={Link} to={`/weekly-report/write?week=${currentWeek()}`}>주간 업무 작성하기</Button>
-      </Group>
+      </PageHeader>
 
       {history.isError && <Alert color="red">주간 업무 목록을 불러오지 못했습니다.</Alert>}
       {history.isPending && <Group justify="center" py="xl"><Loader size="sm" /></Group>}

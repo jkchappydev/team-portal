@@ -310,10 +310,8 @@ export function OrgTree({ members, renderMemberActions, canDrag: canDragProp, on
   return (
     <Stack gap="sm">
       <Group justify="space-between">
-        <Group gap="xs">
-          <Text fw={700}>부서원</Text>
-          <Text size="sm" c="dimmed">{members.filter((m) => m.active).length}명</Text>
-        </Group>
+        {/* 인원 수는 바로 아래 부서 줄에 있으므로 제목에는 두지 않음 */}
+        <Text fw={700}>부서원</Text>
         {canDrag && <Text size="xs" c="dimmed">드래그하여 부서·팀 순서를 변경할 수 있습니다.</Text>}
       </Group>
       {error && <Alert color="red">부서 목록을 불러오지 못했습니다.</Alert>}

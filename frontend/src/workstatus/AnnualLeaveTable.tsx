@@ -268,7 +268,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
     <section>
       <Group justify="space-between" mt="xl" mb="xs">
         <Title order={4}>{year}년 연차 사용 현황</Title>
-        <Text c="dimmed" fz="xs">연차는 1일, 반차는 0.5일, 반반차는 0.25일로 셉니다. 공가와 기타는 0일로 표시하고 합계에서 뺍니다. 주는 일요일부터 시작하는 달력 기준입니다.</Text>
+        <Text c="dimmed" fz="xs">연차는 1일, 반차는 0.5일, 반반차는 0.25일로 계산하며, 공가와 기타는 0일로 표시하고 합계에서 제외합니다. 한 주는 일요일부터 시작하는 달력 기준입니다.</Text>
       </Group>
       {error && <Alert color="red" mb="sm">연차 정보를 불러오지 못했습니다.</Alert>}
       {reorder.error && <Alert color="red" mb="sm">팀원 순서를 저장하지 못했습니다.</Alert>}

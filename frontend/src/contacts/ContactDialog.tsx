@@ -104,9 +104,9 @@ function ContactForm({ editing, onClose }: { editing: ContactDto | null; onClose
         <TextInput label="전화번호 2" placeholder="02-123-4567" value={phone2} maxLength={20}
           onChange={(e) => setPhone2(formatPhone(e.currentTarget.value))} />
         {/* 정해진 이름이 없어 자유롭게 (여러 개면 쉼표로 이어서) */}
-        <TextInput label="연관 프로젝트" placeholder="예: 교과서 개발, 전자책 제작" value={project} maxLength={500}
+        <TextInput label="관련 프로젝트" placeholder="예: 교과서 개발, 전자책 제작" value={project} maxLength={500}
           onChange={(e) => setProject(e.currentTarget.value)} />
-        {/* 등록 팀은 추가할 때만 고름 (연관 프로젝트 다음) */}
+        {/* 등록 팀은 추가할 때만 고름 (관련 프로젝트 다음) */}
         {!editing && (
           <Select label="등록 팀" required placeholder="선택" data={teams} value={registrationTeam}
             onChange={setRegistrationTeam} allowDeselect={false} comboboxProps={{ withinPortal: true }} />

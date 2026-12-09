@@ -45,7 +45,7 @@ public class ExternalContact {
   @Column(length = 7)
   private String color;
 
-  // 연관 프로젝트 (정해진 이름이 없어 자유 입력 글)
+  // 관련 프로젝트 (정해진 이름이 없어 자유 입력 글)
   @Column(length = 500)
   private String project;
 

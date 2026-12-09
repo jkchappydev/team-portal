@@ -18,6 +18,7 @@ import type { BadgeTone } from "./RankBadge";
 import { canGrantDeveloper } from "../layout/teamMenus";
 import { SeatChart } from "./SeatChart";
 import { OrgTree } from "./OrgTree";
+import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
 
 
 // 권한 표시: 개발자(연두) > 관리자(파랑) > 팀원(회색), 직책 배지와 같은 모양
@@ -308,9 +309,11 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
   if (mode === "manage" && me && !user?.admin) return <Navigate to="/team" replace />;
 
   return (
-    // 가입 요청 상자도 같은 폭 (표 열 폭 합 + 상자 안쪽 여백), 부서원 목록은 오른쪽에 전화기 사용법을 나란히 두어 더 넓게
-    <Stack maw={mode === "manage" ? 980 + 32 + 400 : 940 + 32 + 320} gap="xl">
-      <Title order={3}>{mode === "manage" ? "부서 관리" : "부서원 목록"}</Title>
+    // 다른 메뉴 화면과 같은 최대 폭 (부서 관리는 트리와 가입 요청, 부서원 목록은 트리와 전화기 사용법을 나란히)
+    <Stack maw={PAGE_MAX_WIDTH} gap="xl">
+      <PageHeader>
+        <PageTitle>{mode === "manage" ? "부서 관리" : "부서원 목록"}</PageTitle>
+      </PageHeader>
 
       {/* 부서원 관리: 왼쪽에 부서 › 팀 › 부서원 트리, 오른쪽에 가입 요청 (칸이 좁아 줄이 나뉘면 wrap-reverse로 가입 요청이 트리 위로 올라감, 그래서 위쪽 맞춤은 flex-end) */}
       {mode === "manage" && (
@@ -340,7 +343,7 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
       {/* 부서원 목록: 표 옆에 전화기 사용법 (칸이 좁으면 아래로 내려감) */}
       {mode === "list" && (
       <Group align="flex-start" gap="xl" wrap="wrap">
-      <Stack gap="sm" style={{ flex: "1 1 520px", maxWidth: 880, minWidth: 0 }}>
+      <Stack gap="sm" style={{ flex: "1 1 520px", minWidth: 0 }}>
         {error && <Alert color="red">부서원 목록을 불러오지 못했습니다.</Alert>}
         {mobile ? (
           <Stack gap="xs">

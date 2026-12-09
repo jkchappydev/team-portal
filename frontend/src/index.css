@@ -1990,7 +1990,7 @@ html.block-marquee-dragging .bn-side-menu {
 .sort-header[data-active] .sort-icon path { opacity: 0.25; }
 .sort-header[data-active] .sort-icon path[data-on] { opacity: 1; }
 
-/* 외부 연락처 명함 카드: 연관 프로젝트·메모는 구분선 아래 */
+/* 외부 연락처 명함 카드: 관련 프로젝트·메모는 구분선 아래 */
 .contact-card { position: relative; }
 .contact-card-notes { border-top: 1px solid var(--mantine-color-default-border); }
 /* 외부 연락처 한 줄 보기: ⋯ 메뉴는 줄에 마우스를 올리거나 포커스·메뉴가 열렸을 때만 (터치 화면은 항상) */
@@ -3096,3 +3096,8 @@ html[data-pointer-block-drag] .bn-side-menu {
   .favorites-list .favorite-row-star { opacity: 0; transition: opacity 120ms ease; }
   .favorites-list .child-page-row:is(:hover, :focus-within) .favorite-row-star { opacity: 1; }
 }
+
+/* 메뉴 화면 제목·머리 줄 (layout/PageTitle.tsx): 화면마다 제목 크기와 세로 위치가 조금씩 달랐던 것을 통일 */
+.page-title.page-title { font-size: 24px; font-weight: 700; line-height: 32px; padding-block: 2px; }
+/* 제목 칸 자체를 버튼 높이(36px)로 두어, 좁은 화면에서 제목이 혼자 한 줄을 차지해도 같은 위치에 옴 */
+.page-header { min-height: 36px; }

@@ -1,5 +1,5 @@
 import {
-  ActionIcon, Alert, Box, Button, Checkbox, Group, Modal, Paper, SegmentedControl, Stack, Table, Text, TextInput, Title,
+  ActionIcon, Alert, Box, Button, Checkbox, Group, Modal, Paper, SegmentedControl, Stack, Table, Text, TextInput,
   Tooltip, UnstyledButton,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
@@ -17,6 +17,7 @@ import { ChevronLineIcon, SearchLineIcon } from "./DefaultIcons";
 import { formatDateTime } from "./format";
 import { PageIcon } from "./PageIconView";
 import { useLastValue } from "../layout/useLastValue";
+import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
 
 // 하위 페이지 한 단계당 들여쓰기 폭
 const INDENT = 20;
@@ -482,9 +483,10 @@ export function TrashPage() {
   };
 
   return (
-    <>
-      <Group justify="space-between" align="center" mb="md" gap="sm">
-        <Title order={3}>휴지통</Title>
+    // 넓은 화면에서 비우기 버튼·검색 칸이 표와 함께 화면 오른쪽 끝까지 밀려나지 않게 공유 보관함·외부 연락처와 같은 최대 폭
+    <Box maw={PAGE_MAX_WIDTH}>
+      <PageHeader mb="md">
+        <PageTitle>휴지통</PageTitle>
         {/* 비우기도 평소엔 회색 버튼, 빨강은 확인 창의 영구 삭제에만 */}
         <Button
           variant="default"
@@ -495,7 +497,7 @@ export function TrashPage() {
         >
           휴지통 비우기
         </Button>
-      </Group>
+      </PageHeader>
       {error && <Alert color="red" mb="sm">휴지통을 불러오지 못했습니다.</Alert>}
       {actionError && <Alert color="red" mb="sm">{errorMessage(actionError, "복원하지 못했습니다.")}</Alert>}
       <Group justify="space-between" mb="sm" gap="sm">
@@ -602,6 +604,6 @@ export function TrashPage() {
           setRestoreConfirm(null);
         }}
       />
-    </>
+    </Box>
   );
 }

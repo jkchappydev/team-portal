@@ -6,6 +6,7 @@ import { getGrafanaLinks, getServiceStatus } from "../api/monitor";
 import type { ServiceCheckDto } from "../api/monitor";
 import { ServerOverview, ServerPicker, splitServerName, useServerSelection } from "../home/ServerMonitor";
 import { ServerHistory } from "./ServerHistory";
+import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
 
 // 정상은 초록, 장애는 빨강 점과 글자
 function StatusMark({ up }: { up: boolean }) {
@@ -113,13 +114,13 @@ export function MonitoringPage() {
   const grafana = current ? grafanaLinks?.[splitServerName(current.serverName).title] ?? null : null;
 
   return (
-    <Stack maw={1000} gap="md">
-      <Group justify="space-between" align="baseline">
-        <Title order={3}>모니터링</Title>
+    <Stack maw={PAGE_MAX_WIDTH} gap="md">
+      <PageHeader>
+        <PageTitle>모니터링</PageTitle>
         {secondsLeft !== null && (
           <Text size="xs" c="dimmed" aria-live="off">{secondsLeft > 0 ? `${secondsLeft}초 후 새로고침` : "새로고침 중"}</Text>
         )}
-      </Group>
+      </PageHeader>
       {/* 서버 고르기는 기본 정보·사용 기록·애플리케이션 전체에 적용되므로 칸 바깥 위에 둠 */}
       <ServerPicker selection={selection} />
       <Section title="기본 정보" action={grafana && (

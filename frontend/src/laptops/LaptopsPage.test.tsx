@@ -113,7 +113,7 @@ describe("LaptopsPage", () => {
   it("관리자만 노트북 목록 버튼이 보인다", async () => {
     vi.mocked(listLoans).mockResolvedValue([]);
     renderPage();
-    expect(await screen.findByText("이 달의 대여 기록이 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("대여 기록이 없습니다.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "노트북 목록" })).toBeNull();
   });
 });
