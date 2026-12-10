@@ -291,14 +291,14 @@ export function WeeklyReportPage() {
         </ActionIcon>
         {/* 주 이름을 누르면 달력에서 특정 주를 고르거나 이번 주로 이동 */}
         <WeekPicker week={week} onSelect={goWeek}>
-          <Group gap={8} wrap="wrap" align="baseline" style={{ rowGap: 0, minWidth: 0 }}>
-            {/* 두 달에 걸친 주는 " · " 앞뒤에서만 줄바꿈 (한 주차 이름 안에서는 끊지 않음) */}
-            <Title order={mobile ? 4 : 3} style={{ fontVariantNumeric: "tabular-nums" }}>
-              {weekTitle(week, true).split(" · ").map((part, i) => (
+          <Group gap={8} wrap="wrap" align="baseline" justify={mobile ? "center" : undefined} style={{ rowGap: 0, minWidth: 0 }}>
+            {/* 두 달에 걸친 주는 " · " 앞뒤에서만 줄바꿈 (한 주차 이름 안에서는 끊지 않음), 좁은 화면은 뒤쪽 연도를 빼 한 줄에 맞춤 (기간 12.28 – 1.1로 해가 바뀜을 알 수 있음) */}
+            <Title order={3} fz={mobile ? 16 : undefined} ta={mobile ? "center" : undefined} style={{ fontVariantNumeric: "tabular-nums" }}>
+              {(mobile ? weekTitle(week, true).replace(/ · \d{4}년 /, " · ") : weekTitle(week, true)).split(" · ").map((part, i) => (
                 <span key={i}>{i > 0 && " · "}<span style={{ whiteSpace: "nowrap" }}>{part}</span></span>
               ))}
             </Title>
-            <Text size="sm" c="dimmed">{weekRange(week, false)}</Text>
+            <Text size={mobile ? "xs" : "sm"} c="dimmed">{weekRange(week, false)}</Text>
           </Group>
         </WeekPicker>
         <ActionIcon variant="subtle" color="gray" size="lg" aria-label="다음 주" onClick={() => goWeek(addWeeks(week, 1))}>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { useMediaQuery } from "@mantine/hooks";
 import type { CSSProperties } from "react";
-import { ActionIcon, Alert, Button, Group, Menu, Modal, Paper, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { ActionIcon, Alert, Box, Button, Group, Menu, Modal, Paper, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../api/client";
 import { deleteLoan, LAPTOPS_KEY, listLaptops, listLoans, LOANS_KEY, toggleReturned } from "../api/laptops";
@@ -74,6 +75,33 @@ export function LaptopsPage() {
     const date = new Date(year, m + delta, 1);
     return { year: date.getFullYear(), month: date.getMonth() };
   });
+  // 좁은 화면은 가로 스크롤 표 대신 기록마다 한 덩어리 목록
+  const mobile = useMediaQuery("(max-width: 47.99em)") ?? false;
+  // 반납 여부 칸: 반납했으면 반납 시점 글자, 아니면 반납하기 버튼
+  const returnCell = (loan: LoanDto) => loan.returnedOn ? (
+    <Text size="sm" c="dimmed" title={`반납일 ${formatDate(loan.returnedOn)}`}>{returnLabel(loan.returnedOn, loan.endsAt)}</Text>
+  ) : (
+    <Button className="laptop-return" size="compact-sm" variant="light" color="red" fw={500} onClick={() => { returned.reset(); setReturning(loan); }}>반납하기</Button>
+  );
+  const loanMenu = (loan: LoanDto) => (
+    <Menu position="bottom-end" withinPortal>
+      <Menu.Target>
+        <ActionIcon variant="subtle" color="gray" aria-label={`${loan.purpose} 메뉴`}>⋯</ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {loan.returnedOn && <Menu.Item onClick={() => returned.mutate(loan.id)}>반납 취소</Menu.Item>}
+        {canEdit(loan) && <Menu.Item onClick={() => setDialog({ loan, seq: Date.now() })}>예약 수정</Menu.Item>}
+        {/* 연락처·부서원 메뉴처럼 삭제는 구분선 아래 빨간 글자 */}
+        {canEdit(loan) && (
+          <>
+            <Menu.Divider />
+            <Menu.Item color="red" onClick={() => { remove.reset(); setDeleting(loan); }}>예약 삭제</Menu.Item>
+          </>
+        )}
+        {!loan.returnedOn && !canEdit(loan) && <Menu.Item disabled>등록한 사람·담당자만 고칠 수 있습니다</Menu.Item>}
+      </Menu.Dropdown>
+    </Menu>
+  );
 
   return (
     <Stack maw={PAGE_MAX_WIDTH} gap="xl">
@@ -123,6 +151,47 @@ export function LaptopsPage() {
         </Group>
         {error && <Alert color="red">대여 기록을 불러오지 못했습니다.</Alert>}
         {returned.error && returning === null && <Alert color="red">{returned.error instanceof ApiError ? returned.error.message : "반납 처리하지 못했습니다."}</Alert>}
+        {mobile ? (
+          // 좁은 화면: 노트북·반납 여부·메뉴 한 줄, 아래로 표 머리글과 같은 이름을 붙인 사용 일시·내용·주관부서 / 팀·담당자·신청일·비고
+          <Paper withBorder radius="md" component="ul" m={0} p={0} style={{ listStyle: "none", overflow: "hidden" }} aria-label="대여 기록">
+            {loans.length === 0 && <Text component="li" size="sm" c="dimmed" ta="center" py="lg">대여 기록이 없습니다.</Text>}
+            {loans.map((loan) => (
+              <Box component="li" key={loan.id} px={16} py={12} className="laptop-loan-item">
+                <Group justify="space-between" wrap="nowrap" gap={8}>
+                  <Text size="sm" fw={600} truncate>{loan.laptopName}</Text>
+                  <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
+                    {returnCell(loan)}
+                    {loanMenu(loan)}
+                  </Group>
+                </Group>
+                {/* 값만으로는 무엇인지 알기 어려워(내용 "456", 비고 "+" 등) 표 머리글과 같은 이름을 왼쪽에 붙임 */}
+                <Box mt={8} className="laptop-loan-fields">
+                  <Text size="xs" c="dimmed">사용 일시</Text>
+                  <Text size="sm" style={{ fontVariantNumeric: "tabular-nums" }}>{formatPeriod(loan.startsAt, loan.endsAt)}</Text>
+                  <Text size="xs" c="dimmed">내용</Text>
+                  <Text size="sm">{loan.purpose}</Text>
+                  <Text size="xs" c="dimmed">주관부서 / 팀</Text>
+                  <Text size="sm">{loan.organization ?? "-"}</Text>
+                  <Text size="xs" c="dimmed">담당자</Text>
+                  {loan.memberName ? (
+                    <Group gap={6} wrap="nowrap">
+                      <Text size="sm">{loan.memberName}</Text>
+                      {loan.memberJobRank && <RankBadge rank={loan.memberJobRank} />}
+                    </Group>
+                  ) : <Text size="sm">-</Text>}
+                  <Text size="xs" c="dimmed">신청일</Text>
+                  <Text size="sm">{formatDay(new Date(loan.createdAt))}</Text>
+                  {loan.note && (
+                    <>
+                      <Text size="xs" c="dimmed">비고</Text>
+                      <Text size="sm">{loan.note}</Text>
+                    </>
+                  )}
+                </Box>
+              </Box>
+            ))}
+          </Paper>
+        ) : (
         <Paper withBorder radius="md" px="md" py="xs">
           <Table.ScrollContainer minWidth={1150} type="native">
             <Table verticalSpacing="sm">
@@ -158,33 +227,16 @@ export function LaptopsPage() {
                         </Group>
                       ) : "-"}
                     </Table.Td>
-                    <Table.Td>
-                      {loan.returnedOn ? (
-                        <Text size="sm" c="dimmed" title={`반납일 ${formatDate(loan.returnedOn)}`}>{returnLabel(loan.returnedOn, loan.endsAt)}</Text>
-                      ) : (
-                        <Button className="laptop-return" size="compact-sm" variant="light" color="red" fw={500} onClick={() => { returned.reset(); setReturning(loan); }}>반납하기</Button>
-                      )}
-                    </Table.Td>
+                    <Table.Td>{returnCell(loan)}</Table.Td>
                     <Table.Td><Text size="sm" lineClamp={2} title={loan.note ?? undefined}>{loan.note ?? ""}</Text></Table.Td>
-                    <Table.Td>
-                      <Menu position="bottom-end" withinPortal>
-                        <Menu.Target>
-                          <ActionIcon variant="subtle" color="gray" aria-label={`${loan.purpose} 메뉴`}>⋯</ActionIcon>
-                        </Menu.Target>
-                        <Menu.Dropdown>
-                          {loan.returnedOn && <Menu.Item onClick={() => returned.mutate(loan.id)}>반납 취소</Menu.Item>}
-                          {canEdit(loan) && <Menu.Item onClick={() => setDialog({ loan, seq: Date.now() })}>수정</Menu.Item>}
-                          {canEdit(loan) && <Menu.Item color="red" onClick={() => { remove.reset(); setDeleting(loan); }}>삭제</Menu.Item>}
-                          {!loan.returnedOn && !canEdit(loan) && <Menu.Item disabled>등록한 사람·담당자만 고칠 수 있습니다</Menu.Item>}
-                        </Menu.Dropdown>
-                      </Menu>
-                    </Table.Td>
+                    <Table.Td>{loanMenu(loan)}</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>
             </Table>
           </Table.ScrollContainer>
         </Paper>
+        )}
       </Stack>
 
       <LoanDialog dialog={dialog} laptops={laptops} onClose={() => setDialog(null)} onSaved={() => { refresh(); setDialog(null); showToast("저장되었습니다"); }} />

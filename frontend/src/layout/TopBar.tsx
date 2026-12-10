@@ -36,7 +36,7 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
   const portalName = useDepartmentName(!!user);
   const departmentName = user?.department || portalName;
   const teamDisplayName = user?.team ? `${activeTeam || user.team} (${departmentName})` : departmentName;
-  // 좁은 화면은 괄호 속 상위 부서를 빼고 팀 이름만 (전체 이름은 길게 눌러 보는 제목으로)
+  // 팀 이름만 (상위 부서는 옆에 작은 회색 글씨로 따로 표시)
   const shortName = user?.team ? activeTeam || user.team : departmentName;
   // 팀 바꾸기는 사이드바 관리 칸(SidebarTeamSwitch), 여기서는 지금 보는 팀만 표시
   useEffect(() => {
@@ -73,10 +73,21 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
       )}
       {/* 포털 이름(.env.local의 NEXT_PUBLIC_PORTAL_NAME으로 그 컴퓨터에서만 바꿀 수 있음)을 누르면 메인으로 (넓은 화면은 접기 버튼과 합쳐 사이드바 폭에 맞춰 검색창이 본문 위에서 시작) */}
       <Box style={{ flex: mobile ? 1 : "none", minWidth: 0 }}>
-        <Text fw={700} size={mobile ? "sm" : "lg"} truncate component={RouterLink} to="/" title={teamDisplayName}
-          style={{ display: "block", color: "inherit", textDecoration: "none" }}>
-          {mobile ? shortName : teamDisplayName}
-        </Text>
+        {user?.team ? (
+          // 팀 이름 옆에 한 단계 작은 회색 글씨로 상위 부서 (괄호 없이)
+          // 상위 부서가 다 안 들어가면 "문화…"처럼 잘리지 않고 통째로 다음 줄로 넘어가 감춰짐 (높이를 한 줄로 고정)
+          <RouterLink to="/" title={teamDisplayName} aria-label={teamDisplayName}
+            style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: mobile ? 6 : 8, height: mobile ? 22 : 28, overflow: "hidden",
+              minWidth: 0, color: "inherit", textDecoration: "none" }}>
+            <Text fw={700} size={mobile ? "sm" : "lg"} lh={mobile ? "22px" : "28px"} truncate style={{ maxWidth: "100%" }}>{shortName}</Text>
+            <Text size={mobile ? "xs" : "sm"} c="dimmed" lh={mobile ? "22px" : "28px"} style={{ whiteSpace: "nowrap" }}>{departmentName}</Text>
+          </RouterLink>
+        ) : (
+          <Text fw={700} size={mobile ? "sm" : "lg"} truncate component={RouterLink} to="/" title={teamDisplayName}
+            style={{ display: "block", color: "inherit", textDecoration: "none" }}>
+            {teamDisplayName}
+          </Text>
+        )}
       </Box>
       {!mobile && (
         <Group justify="center" style={{ flex: 1, minWidth: 0 }}>

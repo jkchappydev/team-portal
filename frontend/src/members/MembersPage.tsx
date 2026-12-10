@@ -1,7 +1,7 @@
 ﻿import { useState } from "react";
 import type { ReactNode } from "react";
 import {
-  ActionIcon, Alert, Anchor, Badge, Box, Button, Group, Menu, Modal, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Title,
+  ActionIcon, Alert, Badge, Box, Button, Group, Menu, Modal, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Title,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +13,7 @@ import { deleteMember, listMembers, updateMember } from "../api/members";
 import type { MemberDto } from "../api/members";
 import { useCurrentUser } from "../user/currentUser";
 import { MemberInfoForm } from "./MemberInfoForm";
-import { RankBadge, ToneBadge } from "./RankBadge";
+import { ToneBadge } from "./RankBadge";
 import type { BadgeTone } from "./RankBadge";
 import { canGrantDeveloper } from "../layout/teamMenus";
 import { SeatChart } from "./SeatChart";
@@ -54,6 +54,13 @@ function ConfirmModal({ opened, title, message, confirmLabel, pending, onClose, 
 
 type ApproveMode = "rejoin" | "new" | "link";
 
+// 가입 요청 일시 "2026.12.10 10:20"
+function formatRequestedAt(iso: string): string {
+  const d = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
 // 가입 요청 한 건: 새 팀원으로 만들거나 기존 팀원 기록과 연결해 승인
 // 부서·직책 등은 승인된 본인이 처음 들어올 때 직접 입력
 // 삭제했던 팀원의 재가입이면 기본으로 이전 기록에 다시 연결
@@ -83,22 +90,21 @@ function RequestCard({ request, members, refresh }: { request: SignupRequestDto;
 
   return (
     <Paper withBorder radius="md" p="md">
-      <Group justify="space-between" wrap="nowrap" mb={pending ? "sm" : 0}>
+      {/* 이름·배지 / 이메일 / 요청 일시를 왼쪽에 쌓고 오른쪽은 거절 취소만 (좁은 화면에서 일시가 두 줄로 꺾이지 않게) */}
+      <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm" mb={pending ? "sm" : 0}>
         <div style={{ minWidth: 0 }}>
           <Group gap="xs">
             <Text fw={600}>{request.googleName}</Text>
             {rejoin && <ToneBadge tone="teal">재가입</ToneBadge>}
             {!pending && <ToneBadge tone="gray">거절됨</ToneBadge>}
           </Group>
-          <Text size="sm" c="dimmed" truncate>{request.email}</Text>
+          <Text size="sm" c="dimmed" style={{ overflowWrap: "anywhere" }}>{request.email}</Text>
+          <Text size="xs" c="dimmed" mt={2} style={{ fontVariantNumeric: "tabular-nums" }}>요청 {formatRequestedAt(request.requestedAt)}</Text>
         </div>
-        <Group gap="sm" wrap="nowrap">
-          <Text size="xs" c="dimmed">{new Date(request.requestedAt).toLocaleString("ko-KR")}</Text>
-          {!pending && (
-            <Button size="xs" variant="default" loading={action.isPending}
-              onClick={() => action.mutate(() => reopenSignup(request.id))}>거절 취소</Button>
-          )}
-        </Group>
+        {!pending && (
+          <Button size="xs" variant="default" loading={action.isPending} style={{ flexShrink: 0 }}
+            onClick={() => action.mutate(() => reopenSignup(request.id))}>거절 취소</Button>
+        )}
       </Group>
 
       {pending && (
@@ -237,39 +243,7 @@ function MemberMenu({ member, me, admin, developer, refresh, actions }: MemberIt
   );
 }
 
-// 좁은 화면용 팀원 한 칸: 이름·직책, 이메일, 내선·전화(눌러서 바로 전화)
-// 부서는 모두 같아 빼고, 순서 변경은 넓은 화면에서만
-function MemberCard(props: MemberItemProps) {
-  const { member, showRole } = props;
-  const actions = useMemberActions(props.refresh);
-  return (
-    <Paper withBorder radius="md" px="md" py="sm" style={member.active ? undefined : { opacity: 0.55 }}>
-      <Group justify="space-between" wrap="nowrap" align="flex-start">
-        <Stack gap={2} style={{ minWidth: 0 }}>
-          <Group gap={6}>
-            <Text fw={600}>{member.name}</Text>
-            {member.jobRank && <RankBadge rank={member.jobRank} />}
-            {showRole && <ToneBadge tone={roleBadge(member).tone}>{roleBadge(member).label}</ToneBadge>}
-            {!member.active && <ToneBadge tone="gray">비활성</ToneBadge>}
-          </Group>
-          <Text size="xs" c="dimmed" style={{ wordBreak: "break-all" }}>{member.email ?? "구글 계정 연결 안 됨"}</Text>
-        </Stack>
-        <MemberMenu {...props} actions={actions} />
-      </Group>
-      {/* 이름표(내선번호·전화번호)를 앞에 붙여 줄마다 무슨 번호인지 바로 보이게 */}
-      <Stack gap={2} mt={6}>
-        <Text size="sm"><Text span size="sm" c="dimmed" mr={8}>내선번호</Text>{member.extension || "-"}</Text>
-        <Text size="sm">
-          <Text span size="sm" c="dimmed" mr={8}>전화번호</Text>
-          {member.phone ? <Anchor size="sm" href={`tel:${member.phone}`}>{member.phone}</Anchor> : "-"}
-        </Text>
-      </Stack>
-      {actions.action.error && <Text size="xs" c="red" mt={4}>{errorMessage(actions.action.error, "바꾸지 못했습니다.")}</Text>}
-    </Paper>
-  );
-}
-
-// 부서원 관리 묶음(OrgTree)의 부서원 줄 오른쪽: 권한 배지와 ⋯ 메뉴 (메뉴로 한 변경이 실패하면 이유)
+// 부서원 관리 묶음(OrgTree)의 부서원 줄 오른쪽: ⋯ 메뉴 (권한 배지는 직책 옆 renderMemberBadges) (메뉴로 한 변경이 실패하면 이유)
 function OrgMemberActions(props: MemberItemProps) {
   const actions = useMemberActions(props.refresh);
   const { member } = props;
@@ -277,11 +251,6 @@ function OrgMemberActions(props: MemberItemProps) {
     <Group gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
       {actions.action.error && <Text size="xs" c="red">{errorMessage(actions.action.error, "바꾸지 못했습니다.")}</Text>}
       {!member.active && <ToneBadge tone="gray">비활성</ToneBadge>}
-      {props.showRole && (
-        <Box w={64} style={{ display: "flex", justifyContent: "flex-start" }}>
-          <ToneBadge tone={roleBadge(member).tone}>{roleBadge(member).label}</ToneBadge>
-        </Box>
-      )}
       {/* 메뉴가 없는 줄(부서원 목록의 다른 사람)도 같은 폭을 비워 열을 맞춤 */}
       <Box w={28} h={28}><MemberMenu {...props} actions={actions} /></Box>
     </Group>
@@ -324,9 +293,14 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
               renderMemberActions={(member) => (
                 <OrgMemberActions member={member} me={member.id === user?.id} admin={admin}
                   developer={admin && !!user?.developer} showRole refresh={refresh} />
+              )}
+              // 권한은 직책 옆에, 관리자·개발자만 (팀원은 표시 안 함)
+              renderMemberBadges={(member) => (member.admin || member.developer) && (
+                <ToneBadge tone={roleBadge(member).tone}>{roleBadge(member).label}</ToneBadge>
               )} />
           </Stack>
-          {admin && <Stack gap="sm" style={{ flex: "1 1 320px", maxWidth: 400, minWidth: 0 }}>
+          {/* 가입 요청: 최대 폭 없이 남은 폭을 끝까지 씀 (좁은 화면에서 트리 위로 올라가도 전체 폭) */}
+          {admin && <Stack gap="sm" style={{ flex: "1 1 320px", minWidth: 0 }}>
             <Group gap="xs">
               <Title order={5}>가입 요청</Title>
               {pendingCount > 0 && <Badge size="sm" variant="filled">{pendingCount}</Badge>}
@@ -345,29 +319,16 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
       <Group align="flex-start" gap="xl" wrap="wrap">
       <Stack gap="sm" style={{ flex: "1 1 520px", minWidth: 0 }}>
         {error && <Alert color="red">부서원 목록을 불러오지 못했습니다.</Alert>}
-        {mobile ? (
-          <Stack gap="xs">
-            <Group gap="xs">
-              <Title order={5}>부서원</Title>
-              <Text size="sm" c="dimmed">{members.filter((m) => m.active).length}명</Text>
-            </Group>
-            {members.map((member) => (
-              <MemberCard key={member.id} member={member} me={member.id === user?.id} admin={admin}
-                developer={admin && !!user?.developer} showRole={false} refresh={refresh} />
-            ))}
-          </Stack>
-        ) : (
-          // 부서원 관리와 같은 트리 모양, 보기 전용 (끌기·부서 관리 없음, 본인 줄에만 정보 수정 메뉴)
-          <OrgTree members={members} canDrag={false} editable={false} onMembersChanged={refresh}
-            renderMemberActions={(member) => (
-              <OrgMemberActions member={member} me={member.id === user?.id} admin={false} developer={false} showRole={false} refresh={refresh} />
-            )} />
-        )}
+        {/* 부서원 관리와 같은 트리 모양 (좁은 화면도 같음), 보기 전용 (끌기·부서 관리 없음, 본인 줄에만 정보 수정 메뉴) */}
+        <OrgTree members={members} canDrag={false} editable={false} onMembersChanged={refresh}
+          renderMemberActions={(member) => (
+            <OrgMemberActions member={member} me={member.id === user?.id} admin={false} developer={false} showRole={false} refresh={refresh} />
+          )} />
       </Stack>
 
-      {/* 사무실 전화기 사용법 */}
+      {/* 사무실 전화기 사용법 (좁은 화면은 트리 아래에서 전체 폭) */}
       {(
-        <Stack gap="sm" style={{ flex: "1 1 260px", maxWidth: 320 }}>
+        <Stack gap="sm" style={{ flex: "1 1 260px", maxWidth: mobile ? undefined : 320 }}>
           <Title order={5}>전화기 사용법</Title>
           <Paper withBorder radius="md" px="md" py="xs">
             <Table verticalSpacing="sm">

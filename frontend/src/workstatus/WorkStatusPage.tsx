@@ -197,7 +197,7 @@ export function WorkStatusPage() {
             }}
           >
             {/* 한 자리·두 자리 달에 따라 좌우 화살표가 움직이지 않도록 제목 폭 고정 */}
-            <Title order={3} ta="center" style={{ width: "6.5em", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+            <Title order={3} fz={mobile ? 18 : undefined} ta="center" style={{ width: "6.5em", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
               {year}년 {month}월
             </Title>
           </MonthPicker>

@@ -91,15 +91,22 @@ function useListDrag(group: string, ids: number[], enabled: boolean, onMove: (id
 }
 
 // 맨 위 부서 줄은 삭제 없이 이름 수정만
-function RowMenu({ label, onRename, onDelete }: { label: string; onRename: () => void; onDelete?: () => void }) {
+// 부서·팀 줄 ⋯ 메뉴: 이름 수정, 아래 단계 추가(하위 부서·하위 팀 추가), 구분선 아래 삭제 (다른 화면 메뉴와 같은 모양)
+function RowMenu({ label, add, renameLabel, onRename, onDelete }: { label: string; add?: { label: string; onClick: () => void }; renameLabel: string; onRename: () => void; onDelete?: () => void }) {
   return (
     <Menu position="bottom-end" withinPortal>
       <Menu.Target>
         <ActionIcon variant="subtle" color="gray" aria-label={`${label} 메뉴`}>⋯</ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Item onClick={onRename}>이름 수정</Menu.Item>
-        {onDelete && <Menu.Item color="red" onClick={onDelete}>삭제</Menu.Item>}
+        <Menu.Item onClick={onRename}>{renameLabel}</Menu.Item>
+        {add && <Menu.Item onClick={add.onClick}>{add.label}</Menu.Item>}
+        {onDelete && (
+          <>
+            <Menu.Divider />
+            <Menu.Item color="red" onClick={onDelete}>삭제</Menu.Item>
+          </>
+        )}
       </Menu.Dropdown>
     </Menu>
   );
@@ -124,6 +131,8 @@ interface TreeProps {
   members: MemberDto[];
   // 부서원 줄 오른쪽 (권한 배지·⋯ 메뉴), 부서원 관리 화면에서 넘겨 줌
   renderMemberActions: (member: MemberDto) => ReactNode;
+  // 직책 배지 옆에 붙일 배지 (부서 관리의 관리자·개발자 권한)
+  renderMemberBadges?: (member: MemberDto) => ReactNode;
   // 끌어서 순서·소속 바꾸기 (넓은 화면에서만)
   canDrag: boolean;
   onMembersChanged: () => void;
@@ -133,7 +142,7 @@ interface TreeProps {
 
 // 부서원 관리: 팀 › 소속 순서로 묶고 그 아래에 부서원 (팀·소속 추가·이름 수정·삭제·순서 변경, 부서원은 끌어 놓아 팀·소속·순서 변경)
 // 팀·소속 이름을 바꾸면 부서원·프로젝트·링크·연락처에 저장된 이름도 함께 바뀌고, 쓰는 곳이 있으면 지울 수 없음
-export function OrgTree({ members, renderMemberActions, canDrag: canDragProp, onMembersChanged, editable = true }: TreeProps) {
+export function OrgTree({ members, renderMemberActions, renderMemberBadges, canDrag: canDragProp, onMembersChanged, editable = true }: TreeProps) {
   const queryClient = useQueryClient();
   const canDrag = editable && canDragProp;
   const adminTeams = useQuery({ queryKey: ADMIN_TEAMS_KEY, queryFn: listAdminTeams, enabled: editable });
@@ -261,14 +270,14 @@ export function OrgTree({ members, renderMemberActions, canDrag: canDragProp, on
         {header}
         {/* 빈 묶음: 평소엔 "부서원 없음", 끌어서 올리면 글이 서서히 사라짐 (높이는 그대로라 들썩이지 않음) */}
         {group.members.length === 0 && showEmpty && group.team !== null && (
-          <Text className="org-empty-text" data-hidden={active || undefined} size="xs" c="dimmed" pl={indent} py={6}>{group.subTeam !== null ? "팀원 없음" : "부서원 없음"}</Text>
+          <Text className="org-empty-text" data-indent={indent} data-hidden={active || undefined} size="xs" c="dimmed" pl={indent} py={6}>{group.subTeam !== null ? "팀원 없음" : "부서원 없음"}</Text>
         )}
         {/* 글이 없는 빈 묶음(부서 직속 등): 끄는 동안만 두고, 올리면 놓을 자리가 부드럽게 열림 */}
         {group.members.length === 0 && !(showEmpty && group.team !== null) && draggingMember !== null && (
           <Box className="org-drop-slot" data-open={active || undefined} />
         )}
         {group.members.map((member, index) => (
-          <Group key={member.id} data-member-row className="org-member-row" pl={indent} pr={12} py={6} justify="space-between" wrap="nowrap"
+          <Group key={member.id} data-member-row data-indent={indent} className="org-member-row" pl={indent} pr={12} py={6} justify="space-between" wrap="nowrap"
             data-drop-position={slot === index ? "before"
               : slot === group.members.length && index === group.members.length - 1 ? "after" : undefined}
             style={member.active ? undefined : { opacity: 0.55 }}
@@ -286,11 +295,23 @@ export function OrgTree({ members, renderMemberActions, canDrag: canDragProp, on
                 setMemberDrop(null);
               },
             } : {})}>
-            <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
-              <Text size="sm" fw={500} style={{ flexShrink: 0 }}>{member.name}</Text>
-              {member.jobRank && <RankBadge rank={member.jobRank} />}
-              {member.email && <Text size="xs" c="dimmed" truncate visibleFrom="sm">{member.email}</Text>}
-            </Group>
+            <Box style={{ minWidth: 0 }}>
+              <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
+                <Text size="sm" fw={500} style={{ flexShrink: 0 }}>{member.name}</Text>
+                {member.jobRank && <RankBadge rank={member.jobRank} />}
+                {renderMemberBadges?.(member)}
+                {member.email && <Text size="xs" c="dimmed" truncate visibleFrom="sm">{member.email}</Text>}
+              </Group>
+              {/* 좁은 화면: 오른쪽 열 대신 이름 아래에 이메일 한 줄, 내선·전화 한 줄 (넓은 화면과 같은 정보) */}
+              <Box hiddenFrom="sm" mt={2}>
+                {member.email && <Text size="xs" c="dimmed" truncate>{member.email}</Text>}
+                {(member.extension || member.phone) && (
+                  <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                    {[member.extension ? `내선 ${member.extension}` : null, member.phone].filter(Boolean).join(" · ")}
+                  </Text>
+                )}
+              </Box>
+            </Box>
             {/* 내선·전화는 오른쪽 고정 폭 열로 두어 들여쓰기와 상관없이 줄마다 세로로 맞춤 */}
             <Group gap="md" wrap="nowrap" style={{ flexShrink: 0 }}>
               <Text size="xs" c="dimmed" w={64} visibleFrom="sm">{member.extension ? `내선 ${member.extension}` : "-"}</Text>
@@ -303,8 +324,9 @@ export function OrgTree({ members, renderMemberActions, canDrag: canDragProp, on
     );
   };
 
-  const dialogTitle = nameDialog?.kind === "team" ? "부서 추가"
-    : nameDialog?.kind === "subTeam" ? `${nameDialog.teamName}에 팀 추가` : nameDialog ? `${"name" in nameDialog ? nameDialog.name : departmentName} 이름 수정` : "";
+  // 창 제목은 ⋯ 메뉴 문구(부서명 수정·팀명 수정)와 같게
+  const dialogTitle = nameDialog?.kind === "team" ? `${departmentName} 하위 부서 추가`
+    : nameDialog?.kind === "subTeam" ? `${nameDialog.teamName} 하위 팀 추가` : nameDialog ? `${"name" in nameDialog ? nameDialog.name : departmentName} ${nameDialog.kind === "renameSubTeam" ? "팀명" : "부서명"} 수정` : "";
   const unassigned = groupOf(null, null);
 
   return (
@@ -325,10 +347,10 @@ export function OrgTree({ members, renderMemberActions, canDrag: canDragProp, on
               <Text fw={700} truncate>{departmentName}</Text>
               <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>{members.filter((m) => m.active).length}명</Text>
             </Group>
-            {/* 팀 줄의 소속 추가처럼 부서 줄에서 그 아래 팀 추가 */}
+            {/* 부서 추가·부서명 수정은 ⋯ 메뉴 안 */}
             <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
-              {editable && <Button size="compact-xs" variant="subtle" color="gray" onClick={() => openName({ kind: "team" })}>부서 추가</Button>}
-              {editable && <RowMenu label={departmentName} onRename={() => openName({ kind: "renameDepartment" }, departmentName)} />}
+              {editable && <RowMenu label={departmentName} add={{ label: "하위 부서 추가", onClick: () => openName({ kind: "team" }) }} renameLabel="부서명 수정"
+                onRename={() => openName({ kind: "renameDepartment" }, departmentName)} />}
             </Group>
           </Group>
         ))}
@@ -403,15 +425,14 @@ function TeamBlock({ team, index, teamDrag, canDrag, editable, direct, subGroups
     <Box className="org-team-block" {...teamDrag.rowProps(index)}>
       {/* 팀 줄과 소속 없이 팀에 바로 속한 부서원을 한 묶음으로 (팀 줄 위에 놓아도 그 팀으로 옮겨짐) */}
       {renderGroup(direct, 56, (
-      <Group className="org-head-row" data-draggable={canDrag || undefined} pl={36} pr={12} py={8} justify="space-between" wrap="nowrap"
+      <Group className="org-head-row" data-indent={36} data-draggable={canDrag || undefined} pl={36} pr={12} py={8} justify="space-between" wrap="nowrap"
         {...teamDrag.handleProps(team.id)}>
         <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
           <Text size="sm" fw={700} truncate>{team.name}</Text>
           <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>{team.memberCount}명</Text>
         </Group>
         <Group gap={4} wrap="nowrap">
-          {editable && <Button size="compact-xs" variant="subtle" color="gray" onClick={onAddSubTeam}>팀 추가</Button>}
-          {editable && <RowMenu label={team.name} onRename={onRenameTeam} onDelete={onDeleteTeam} />}
+          {editable && <RowMenu label={team.name} add={{ label: "하위 팀 추가", onClick: onAddSubTeam }} renameLabel="부서명 수정" onRename={onRenameTeam} onDelete={onDeleteTeam} />}
         </Group>
       </Group>
       ), team.subTeams.length === 0)}
@@ -420,12 +441,12 @@ function TeamBlock({ team, index, teamDrag, canDrag, editable, direct, subGroups
           <Box key={sub.id} {...subDrag.rowProps(subIndex)}>
             {/* 소속 줄과 그 부서원을 한 묶음으로 (소속 줄 위에 놓아도 그 소속으로 옮겨짐) */}
             {renderGroup(subGroups[subIndex], 76, (
-            <Group className="org-head-row" data-draggable={canDrag || undefined} pl={56} pr={12} py={8} justify="space-between" wrap="nowrap"
+            <Group className="org-head-row" data-indent={56} data-draggable={canDrag || undefined} pl={56} pr={12} py={8} justify="space-between" wrap="nowrap"
               {...subDrag.handleProps(sub.id)}>
               <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
                 <Text size="sm" fw={600} truncate>{sub.name}</Text>
               </Group>
-              {editable && <RowMenu label={sub.name} onRename={() => onRenameSubTeam(sub.id, sub.name)} onDelete={() => onDeleteSubTeam(sub.id, sub.name)} />}
+              {editable && <RowMenu label={sub.name} renameLabel="팀명 수정" onRename={() => onRenameSubTeam(sub.id, sub.name)} onDelete={() => onDeleteSubTeam(sub.id, sub.name)} />}
             </Group>
             ))}
           </Box>

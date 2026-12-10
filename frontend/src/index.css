@@ -17,8 +17,14 @@ body {
 }
 
 /* 페이지 제목은 본문(BlockNote)과 같은 글꼴: 글꼴이 다르면 같은 36px라도 본문 제목1보다 작아 보임 */
-.page-title input {
+.page-title input, .page-title textarea {
   font-family: Inter, "Inter fallback", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Open Sans", "Segoe UI", Roboto, sans-serif;
+}
+
+/* 페이지 제목 글자 크기: 넓은 화면 36px, 좁은 화면은 노션처럼 한 단계 작게 (긴 제목은 여러 줄) */
+.page-title-input textarea { font-size: 36px; word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 47.99em) {
+  .page-title-input textarea { font-size: 28px; }
 }
 
 /* 제목 위 "아이콘 추가": 제목 영역에 마우스를 올리거나 포커스·선택 창이 열렸을 때만 표시 */
@@ -2215,6 +2221,11 @@ body.bn-column-resizing {
   opacity: 1;
 }
 
+/* 좁은 화면·터치 화면은 끌어서 순서를 바꿀 수 없어 손잡이를 숨김 (누르면 hover로 잡혀 손잡이가 보이던 것, 부서 관리 트리도 좁은 화면은 끌기 없음) */
+@media (max-width: 47.99em), (hover: none) {
+  .page-property-handle { display: none; }
+}
+
 .page-property-label {
   flex: 0 0 160px;
   min-width: 0;
@@ -2422,6 +2433,12 @@ body.bn-column-resizing {
 /* 서버 고르기: 보기 전환·탭과 같은 가라앉은 막대 안에 같은 폭(150px) 칸을 나란히, 막대는 칸 길이만큼만 (넘치면 다음 줄로), 고른 칸만 떠 있는 면 */
 .server-picker { display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%; padding: 3px; border-radius: 10px; background: var(--sunken-bg); border: 1px solid var(--mantine-color-default-border); }
 .server-picker > .server-pick { flex: 0 0 150px; }
+/* 좁은 화면: 줄바꿈하면 바구니가 한 줄 폭으로 잡혀 오른쪽이 비므로, 넓은 화면과 같은 150px 칸을 폭에 맞는 개수(2~4)만큼 놓고 바구니를 그 폭에 맞춤 */
+@media (max-width: 47.99em) {
+  .server-picker { display: grid; grid-template-columns: repeat(2, 150px); width: fit-content; }
+}
+@media (min-width: 31em) and (max-width: 47.99em) { .server-picker { grid-template-columns: repeat(3, 150px); } }
+@media (min-width: 40.5em) and (max-width: 47.99em) { .server-picker { grid-template-columns: repeat(4, 150px); } }
 .server-pick {
   display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px;
   border: 1px solid transparent; border-radius: 7px;
@@ -2487,8 +2504,8 @@ body.bn-column-resizing {
 }
 /* 아주 좁은 칸(휴대폰): 지표 칸은 MEMORY가 들어가는 폭까지만, 머리 아이콘은 글자 위, 긴 서버 이름은 두 줄 */
 @container (max-width: 420px) {
-  /* 지표 칸은 MEMORY 글자가 들어가는 폭까지만 줄이고 나머지는 서버 이름 칸에 */
-  .server-table-row { grid-template-columns: minmax(72px, 1fr) repeat(3, minmax(48px, 56px)); column-gap: 12px; padding: 6px 4px; }
+  /* 서버 이름 칸은 80~120px(긴 이름은 두 줄), 남은 폭은 CPU·MEMORY·DISK 세 칸에 똑같이 나눔 (지표가 오른쪽에 몰려 오른쪽이 비던 것) */
+  .server-table-row { grid-template-columns: minmax(80px, 120px) repeat(3, minmax(48px, 1fr)); column-gap: 12px; padding: 6px 4px; }
   /* 머리 아이콘은 글자 위에 (옆에 두면 MEMORY가 잘림) */
   .server-table-head { flex-direction: column; align-items: flex-start; gap: 2px; }
   /* 긴 서버 이름은 말줄임 대신 단어 단위로 두 줄 */
@@ -2925,8 +2942,11 @@ html[data-pointer-block-drag] .bn-side-menu {
 }
 
 /* 노트북 반납하기: 늘 보이는 옅은 빨강 바탕 버튼, 마우스를 올리면 한 단계 진하게 */
-.laptop-return {
-  padding-inline: 8px;
+/* 옆 메뉴(⋯) 버튼과 같은 28px 높이, 글자는 13px로 줄이고 좌우 여백을 넓혀 답답하지 않게 */
+.laptop-return.laptop-return {
+  height: 28px;
+  font-size: 13px;
+  padding-inline: 10px;
   border-radius: 6px;
   transition: background-color 150ms ease;
 }
@@ -3111,6 +3131,10 @@ html[data-pointer-block-drag] .bn-side-menu {
 
 /* 메뉴 화면 제목·머리 줄 (layout/PageTitle.tsx): 화면마다 제목 크기와 세로 위치가 조금씩 달랐던 것을 통일 */
 .page-title.page-title { font-size: 24px; font-weight: 700; line-height: 32px; padding-block: 2px; }
+/* 좁은 화면은 메뉴 화면 제목을 한 단계 작게 (본문 글자와 균형) */
+@media (max-width: 47.99em) {
+  .page-title.page-title { font-size: 20px; line-height: 28px; padding-block: 4px; }
+}
 /* 제목 칸 자체를 버튼 높이(36px)로 두어, 좁은 화면에서 제목이 혼자 한 줄을 차지해도 같은 위치에 옴 */
 .page-header { min-height: 36px; }
 
@@ -3194,4 +3218,33 @@ html[data-pointer-block-drag] .bn-side-menu {
 }
 .wr-mobile-member + .wr-mobile-member {
   border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* 좁은 화면 버튼: 모든 화면에서 기본(sm)·md 버튼을 한 단계 작게 (제목 20px와 균형), xs·compact는 그대로 */
+@media (max-width: 47.99em) {
+  .mantine-Button-root.mantine-Button-root {
+    --button-height-sm: 32px;
+    --button-padding-x-sm: 12px;
+    --button-height-md: 36px;
+    --button-padding-x-md: 16px;
+  }
+  .mantine-Button-root.mantine-Button-root:not([data-size="xs"]):not([data-size^="compact"]) {
+    font-size: 13px;
+  }
+}
+
+/* 노트북 대여 기록 좁은 화면 목록: 기록 사이 가는 선 */
+.laptop-loan-item + .laptop-loan-item { border-top: 1px solid var(--mantine-color-default-border); }
+/* 대여 기록 항목 이름(왼쪽, 고정 폭)·값(오른쪽) 두 칸, 이름은 값 첫 줄 높이에 맞춤 */
+.laptop-loan-fields { display: grid; grid-template-columns: 76px 1fr; column-gap: 12px; row-gap: 4px; align-items: baseline; }
+.laptop-loan-fields > * { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 부서 관리 트리 좁은 화면: 단계마다 20px 들여쓰기를 12px로 줄여 이름 아래 이메일·번호 줄이 쓸 폭을 늘림 (넓은 화면 16·36·56·76 → 16·28·40·52) */
+@media (max-width: 47.99em) {
+  [data-indent="36"] { padding-left: 28px !important; }
+  [data-indent="56"] { padding-left: 40px !important; }
+  [data-indent="76"] { padding-left: 52px !important; }
+  /* 이름 아래 두 줄이 붙어 줄이 세 줄이 되므로: 권한 배지·⋯를 줄 가운데가 아니라 이름 줄 높이에 맞추고, 팀원 사이를 조금 띄움 */
+  .org-member-row { align-items: flex-start !important; padding-block: 8px !important; }
+  .org-member-row > :last-child { margin-top: -4px; }
 }

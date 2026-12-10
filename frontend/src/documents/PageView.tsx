@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ActionIcon, Alert, Box, Button, Group, Loader, Menu, Text, TextInput, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Alert, Box, Button, Group, Loader, Menu, Text, Textarea, UnstyledButton } from "@mantine/core";
 import type { DocumentDetailDto } from "../api/documents";
 import type { MemberDto } from "../api/members";
 import { FavoriteButton } from "./FavoriteButton";
@@ -62,12 +62,33 @@ function ImageIcon() {
 export function PageView({ doc, user, breadcrumb, menuItems, onRename, renameError, onChangeIcon, onChangeCover }: Props) {
   // 편집 중인 제목 (null이면 서버 제목 표시)
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
   // 지금 이 페이지를 보고 있는 사람, 나 포함 (편집기 접속 상태에서 받아옴)
   const [viewers, setViewers] = useState<Viewer[]>([]);
   const location = useLocation();
   const navigate = useNavigate();
   const focusTitle = shouldFocusTitle(location.state, doc.id);
+  const titleValue = titleDraft ?? doc.title;
+
+  // 제목 칸 높이를 글자 줄 수에 맞춤 (긴 제목은 옆으로 넘치지 않고 여러 줄, 화면 폭이 바뀌어도 다시 맞춤)
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    // 처음 잰 뒤에 칸 폭이 정해지거나 글꼴을 불러오면 줄 수가 달라지므로 다시 맞춤
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    observer?.observe(el.parentElement ?? el);
+    void document.fonts?.ready.then(fit);
+    window.addEventListener("resize", fit);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [titleValue]);
 
   // 방금 만든 페이지면 제목 칸에 포커스를 주고 "제목 없음"을 선택해 바로 덮어쓰게 함.
   // 새로고침·뒤로 가기 때 다시 포커스되지 않도록 화면 상태는 비움
@@ -170,21 +191,24 @@ export function PageView({ doc, user, breadcrumb, menuItems, onRename, renameErr
                 onClick={toggle}
                 aria-label="아이콘 변경"
                 className="page-row"
-                // 노션처럼 큰 아이콘과 제목 사이를 띄움
-                style={{ fontSize: 56, lineHeight: 1.2, borderRadius: 8, padding: "0 4px", marginBottom: 20 }}
+                // 아이콘·제목·마지막 수정·속성 사이 보이는 간격을 모두 24px로 맞춤 (글자 위아래 여백 포함해 계산)
+                style={{ fontSize: 56, lineHeight: 1.2, borderRadius: 8, padding: "0 4px", marginBottom: 11 }}
               >
                 <PageIcon icon={doc.icon} />
               </UnstyledButton>
             )}
           />
         )}
-        <TextInput
+        {/* 노션처럼 긴 제목은 옆으로 넘치지 않고 여러 줄로 (Enter는 줄바꿈 대신 저장, 붙여 넣은 줄바꿈은 공백으로) */}
+        <Textarea
           ref={titleRef}
           variant="unstyled"
+          rows={1}
+          className="page-title-input"
           maxLength={doc.home ? 100 : 200}
-          value={titleDraft ?? doc.title}
+          value={titleValue}
           placeholder="제목 없음"
-          onChange={(e) => setTitleDraft(e.currentTarget.value)}
+          onChange={(e) => setTitleDraft(e.currentTarget.value.replace(/[\r\n]+/g, " "))}
           onBlur={saveTitle}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -193,10 +217,10 @@ export function PageView({ doc, user, breadcrumb, menuItems, onRename, renameErr
             }
           }}
           aria-label={doc.home ? "페이지 이름" : "페이지 제목"}
-          styles={{ input: { fontSize: 36, fontWeight: 700, height: "auto", lineHeight: 1.25, paddingBlock: 4 } }}
+          styles={{ input: { fontWeight: 700, lineHeight: 1.25, paddingBlock: 4, resize: "none", overflow: "hidden" } }}
         />
       </Box>
-      <Text className="print-hide" size="xs" c="dimmed" mb="md">
+      <Text className="print-hide" size="xs" c="dimmed" mt={10} mb={12}>
         마지막 수정 {doc.updatedByName ?? "-"} · {formatDateTime(doc.updatedAt)}
       </Text>
       {renameError && <Alert color="red" mb="sm">{renameError}</Alert>}

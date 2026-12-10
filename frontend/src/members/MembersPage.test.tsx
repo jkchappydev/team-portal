@@ -253,12 +253,12 @@ describe("팀원 관리", () => {
     ]);
     renderPage("list");
     expect(await screen.findByText("운영팀")).toBeTruthy();
-    expect(screen.getByText("member@example.com")).toBeTruthy();
+    expect(screen.getAllByText("member@example.com").length).toBeGreaterThan(0);
     // 운영팀 줄 아래에 그 부서원, 부서가 없는 사람은 맨 위 사업부 줄 바로 아래
     const order = Array.from(document.querySelectorAll(".org-dept-row, .org-head-row, [data-member-row]")).map((el) => el.textContent ?? "");
     expect(order.findIndex((t) => t.startsWith("팀 없는 팀원"))).toBeLessThan(order.findIndex((t) => t.startsWith("개발팀")));
     expect(order.findIndex((t) => t.startsWith("기존 팀원"))).toBeGreaterThan(order.findIndex((t) => t.startsWith("운영팀")));
-    // 부서 추가·이름 수정 메뉴와 끌기는 없음
+    // 부서 추가·부서명 수정 메뉴와 끌기는 없음
     expect(screen.queryByRole("button", { name: "부서 추가" })).toBeNull();
     expect(screen.queryByRole("button", { name: "운영팀 메뉴" })).toBeNull();
     expect(document.querySelector("[data-member-row][draggable=\"true\"]")).toBeNull();
@@ -340,7 +340,7 @@ describe("팀원 관리", () => {
   it("내선번호를 목록에 보여주고 정보 수정 창에서 고친다", async () => {
     vi.mocked(listMembers).mockResolvedValue([{ id: 1, name: "기존 팀원", active: true, email: null, department: "개발팀", team: "개발팀", jobRank: "SENIOR", phone: "010-1111-2222", extension: "1234" }]);
     renderPage("list");
-    expect(await screen.findByText("내선 1234")).toBeTruthy();
+    expect((await screen.findAllByText("내선 1234")).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByLabelText("기존 팀원 메뉴"));
     fireEvent.click(await screen.findByText("정보 수정"));
     const dialog = await screen.findByRole("dialog");
@@ -359,18 +359,17 @@ describe("팀원 관리", () => {
     return () => { window.matchMedia = original; };
   }
 
-  it("좁은 화면은 표 대신 팀원마다 한 칸씩 보이고 전화번호를 눌러 바로 전화한다", async () => {
+  it("좁은 화면도 부서원 관리와 같은 트리로 보이고 이름 아래에 이메일·내선·전화가 나온다", async () => {
     const restore = useMobileWidth();
     vi.mocked(listMembers).mockResolvedValue([
       { id: 1, name: "가상 팀원", active: true, email: "member@example.com", department: "개발팀", jobRank: "SENIOR", extension: "331", phone: "010-0000-1111" },
     ]);
     try {
       renderPage("list");
-      expect(await screen.findByText("010-0000-1111")).toBeTruthy();
-      expect(screen.getByText("010-0000-1111").closest("a")!.getAttribute("href")).toBe("tel:010-0000-1111");
-      expect(screen.getByText("331")).toBeTruthy();
-      // 팀원 표 머리글이 없음 (아래 전화기 사용법 표는 그대로)
-      expect(screen.queryByRole("columnheader", { name: "전화번호" })).toBeNull();
+      // 이름 아래 줄 "내선 331 · 010-0000-1111" (전화 걸기 링크는 두지 않음)
+      expect(await screen.findByText("내선 331 · 010-0000-1111")).toBeTruthy();
+      expect(screen.getByText("내선 331 · 010-0000-1111").closest("a")).toBeNull();
+      expect(screen.getAllByText("member@example.com").length).toBeGreaterThan(0);
       // 순서 변경 손잡이는 넓은 화면에서만
       expect(screen.queryByLabelText("가상 팀원 순서 변경")).toBeNull();
     } finally {

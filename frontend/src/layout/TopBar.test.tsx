@@ -61,13 +61,13 @@ describe("TopBar", () => {
     localStorage.removeItem("portal.activeTeam");
   });
 
-  it("좁은 화면은 괄호 속 상위 부서 없이 팀 이름만 보이고 전체 이름은 제목으로 둔다", async () => {
+  it("팀 이름 옆에 상위 부서를 따로 보인다 (좁은·넓은 화면 같음)", async () => {
     renderTopBar(true, { ...user, team: "개발팀", department: "사업부" });
-    const link = screen.getByRole("link", { name: "개발팀" });
-    expect(link.getAttribute("title")).toBe("개발팀 (사업부)");
+    const link = screen.getByRole("link", { name: "개발팀 (사업부)" });
+    expect([...link.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["개발팀", "사업부"]);
     cleanup();
     renderTopBar(false, { ...user, team: "개발팀", department: "사업부" });
-    expect(screen.getByRole("link", { name: "개발팀 (사업부)" })).toBeTruthy();
+    expect([...screen.getByRole("link", { name: "개발팀 (사업부)" }).querySelectorAll("p")].map((p) => p.textContent)).toEqual(["개발팀", "사업부"]);
   });
 
 });

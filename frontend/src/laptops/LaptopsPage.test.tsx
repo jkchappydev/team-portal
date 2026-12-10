@@ -64,7 +64,7 @@ describe("LaptopsPage", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "회의1 메뉴" }));
     expect(await screen.findByText("등록한 사람·담당자만 고칠 수 있습니다")).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: "수정" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "예약 수정" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "예약하기" }));
     const dialog = await screen.findByRole("dialog", { name: "노트북 예약" });

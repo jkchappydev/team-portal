@@ -46,12 +46,15 @@ describe("OrgTree 팀·소속 관리", () => {
     expect(screen.getByText("문화콘텐츠사업부")).toBeTruthy();
     expect(screen.getAllByText("1명")).toHaveLength(2);
 
-    fireEvent.click(screen.getByRole("button", { name: "부서 추가" }));
+    // 부서 추가·팀 추가는 부서·팀 줄 ⋯ 메뉴 안
+    fireEvent.click(screen.getByRole("button", { name: "문화콘텐츠사업부 메뉴" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "하위 부서 추가" }));
     fireEvent.change(await screen.findByLabelText(/^이름/, { selector: "input" }), { target: { value: " 신설팀 " } });
     fireEvent.click(screen.getByRole("button", { name: "추가" }));
     await waitFor(() => expect(createTeam).toHaveBeenCalledWith("신설팀"));
 
-    fireEvent.click(screen.getAllByRole("button", { name: "팀 추가" })[1]);
+    fireEvent.click(screen.getByRole("button", { name: "나팀 메뉴" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "하위 팀 추가" }));
     fireEvent.change(await screen.findByLabelText(/^이름/, { selector: "input" }), { target: { value: "나1소속" } });
     fireEvent.click(screen.getByRole("button", { name: "추가" }));
     await waitFor(() => expect(createSubTeam).toHaveBeenCalledWith(2, "나1소속"));
