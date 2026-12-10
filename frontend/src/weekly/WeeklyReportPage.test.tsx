@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { listSpaces } from "../api/spaces";
@@ -115,5 +115,54 @@ describe("WeeklyReportPage", () => {
     expect(heads()).toEqual(["선택된 프로젝트가 없습니다."]);
     fireEvent.click(screen.getByRole("checkbox", { name: "전체" }));
     expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A", "기타"]);
+    // 묶음 체크: 내부 프로젝트를 누르면 내부 프로젝트만 모두 숨기고, 하나만 다시 보이면 반쯤 체크
+    fireEvent.click(screen.getByRole("checkbox", { name: "내부 프로젝트" }));
+    expect(heads()).toEqual(["고객사 A", "기타"]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "팀 포털" }));
+    expect(heads()).toEqual(["팀 포털", "고객사 A", "기타"]);
+    expect(screen.getByRole("checkbox", { name: "내부 프로젝트" }).getAttribute("data-indeterminate")).toBe("true");
+    // 일부만 보일 때 누르면 묶음 전체를 다시 보임
+    fireEvent.click(screen.getByRole("checkbox", { name: "내부 프로젝트" }));
+    expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A", "기타"]);
+  });
+
+  it("좁은 화면은 표 대신 팀원별로 이번 주·다음 주 항목을 프로젝트 태그와 함께 보여준다", async () => {
+    // 좁은 화면 미디어 쿼리만 맞음
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("max-width: 47.99em"), media: query, onchange: null, addListener: () => {}, removeListener: () => {},
+      addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const item = (content: string, spaceId: number | null, progress: number | null = null) => ({ content, spaceId, progress,
+        documentId: null, documentTitle: null, followTitle: false } as unknown as MemberWeeklyReport["done"][number]);
+      vi.mocked(listSpaces).mockResolvedValue([{ id: 1, name: "팀 포털", description: null, documentCount: 0, homeDocumentId: null,
+        kind: "PROJECT" as const, section: "INTERNAL" as const, icon: null, cover: null }]);
+      vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: WEEK, members: [
+        member(5, "임채원", { status: "SUBMITTED", done: [item("로그인 화면 수정", 1, 60)], plan: [item("배포 준비", null)],
+          previousPlanCount: 4, previousPlanDone: 1 }),
+        member(2, "오태윤"),
+      ] });
+      renderPage(true);
+      expect(await screen.findByText("로그인 화면 수정")).toBeTruthy();
+      expect(document.querySelector(".wr-team-table")).toBeNull();
+      expect(screen.getByText("이번 주 진행 사항")).toBeTruthy();
+      expect(screen.getByText("다음 주 진행 예정 사항")).toBeTruthy();
+      const list = within(screen.getByRole("list", { name: "팀원별 주간 업무" }));
+      expect(list.getByText("팀 포털")).toBeTruthy();
+      expect(list.getByText("기타")).toBeTruthy();
+      expect(screen.getByText("60%")).toBeTruthy();
+      expect(screen.getByLabelText("지난주 진행 사항 1 / 4")).toBeTruthy();
+      // 쓴 내용이 없는 팀원은 이름만, 작성 상태 문구는 없음
+      expect(screen.getByText("오태윤")).toBeTruthy();
+      expect(screen.queryByText("미작성")).toBeNull();
+      // 프로젝트 고르기는 접혀 있다가 버튼으로 펼치고, 체크를 풀면 그 프로젝트의 이번 주 항목을 숨김
+      fireEvent.click(screen.getByRole("button", { name: "프로젝트 고르기 (2 / 2 표시)" }));
+      fireEvent.click(screen.getByLabelText("팀 포털"));
+      expect(screen.queryByText("로그인 화면 수정")).toBeNull();
+      fireEvent.click(screen.getByLabelText("팀 포털"));
+    } finally {
+      window.matchMedia = original;
+    }
   });
 });

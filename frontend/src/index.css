@@ -3173,3 +3173,25 @@ html[data-pointer-block-drag] .bn-side-menu {
 .ws-form .mantine-InputWrapper-label { font-weight: 500; margin-bottom: 4px; }
 .ws-form .mantine-Input-wrapper { --input-height: 32px; }
 .ws-form .mantine-Input-input { min-height: 32px; height: 32px; }
+
+/* 주간 업무 좁은 화면: 제출 줄 오른쪽 프로젝트 고르기 버튼, 팀원 덩어리 사이 구분선 */
+.wr-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin: -4px -8px -4px 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background-color 0.12s ease;
+}
+.wr-filter-toggle:hover {
+  background: var(--mantine-color-default-hover);
+}
+.wr-filter-toggle:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+.wr-mobile-member + .wr-mobile-member {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
