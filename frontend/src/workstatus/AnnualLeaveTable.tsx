@@ -12,6 +12,8 @@ import { useMemberReorder } from "../members/useMemberReorder";
 import { useActiveTeam } from "../useActiveTeam";
 import { useReorderAnimation } from "../layout/reorderAnimation";
 import { ChevronLineIcon } from "../documents/DefaultIcons";
+import { copyText } from "../documents/clipboard";
+import { showToast } from "../toast/toastStore";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const WEEKS = [1, 2, 3, 4, 5];
@@ -55,7 +57,32 @@ function memoLine({ date, label }: LeaveUsageDayDto): string {
   return `${m}/${d} (${weekday}) ${label}`;
 }
 
-// 사용 일수 칸. 마우스를 올리면 구글 시트 메모처럼 그 주에 연차를 쓴 날짜를 칸 오른쪽에 보여줌
+// 메모 한 건이 차감하는 일수 (공가·기타 0, 반반차 0.25, 반차 0.5, 그 외 1). 표기 앞 오전/오후는 무시
+function memoDays(label: string): number {
+  const type = label.replace(/^(오전|오후) /, "");
+  if (type.startsWith("공가") || type.startsWith("기타")) return 0;
+  if (type.startsWith("반반차")) return 0.25;
+  if (type.startsWith("반차")) return 0.5;
+  return 1;
+}
+
+// 날짜마다 한 줄씩 "7/22 (1)" 형식으로 (같은 날 두 건이면 일수를 더해 한 줄)
+function usageCopyText(dates: LeaveUsageDayDto[]): string {
+  const byDate = new Map<string, number>();
+  dates.forEach(({ date, label }) => byDate.set(date, (byDate.get(date) ?? 0) + memoDays(label)));
+  return [...byDate].map(([date, days]) => {
+    const [, m, d] = date.split("-").map(Number);
+    return `${m}/${d} (${formatDays(days)})`;
+  }).join("\n");
+}
+
+function copyUsage(dates: LeaveUsageDayDto[]) {
+  copyText(usageCopyText(dates))
+    .then(() => showToast("복사했습니다"))
+    .catch(() => showToast("복사하지 못했습니다"));
+}
+
+// 사용 일수 칸. 마우스를 올리면 구글 시트 메모처럼 그 주에 연차를 쓴 날짜를 칸 오른쪽에 보여주고, 누르면 그 날짜들을 복사
 function UsageCell({ testId, days, dates, style, frame }: {
   testId: string;
   frame?: string;
@@ -63,12 +90,19 @@ function UsageCell({ testId, days, dates, style, frame }: {
   dates: LeaveUsageDayDto[];
   style: CSSProperties;
 }) {
-  const td = <td data-testid={testId} data-week-frame={frame} style={style}>{days !== undefined ? formatDays(days) : ""}</td>;
-  if (days === undefined || dates.length === 0) return td;
+  const copyable = days !== undefined && dates.length > 0;
+  const td = (
+    <td data-testid={testId} data-week-frame={frame} className={copyable ? "leave-usage-copy" : undefined}
+      style={style} onClick={copyable ? () => copyUsage(dates) : undefined}>
+      {days !== undefined ? formatDays(days) : ""}
+    </td>
+  );
+  if (!copyable) return td;
   return (
-    <HoverCard position="right-start" offset={2} openDelay={100} closeDelay={50} shadow="md" radius={0}>
+    <HoverCard position="right-start" offset={2} openDelay={100} closeDelay={0} transitionProps={{ duration: 0 }} shadow="md" radius={0}>
       <HoverCard.Target>{td}</HoverCard.Target>
-      <HoverCard.Dropdown p="6px 10px" style={{ minWidth: 140 }}>
+      {/* 메모는 보기 전용: 마우스가 통과해 메모에 가려진 옆 칸도 바로 누를 수 있게 */}
+      <HoverCard.Dropdown p="6px 10px" style={{ minWidth: 140, pointerEvents: "none" }}>
         {dates.map((day) => (
           <Text key={`${day.date}-${day.label}`} fz="sm" lh={1.5} style={{ whiteSpace: "nowrap" }}>{memoLine(day)}</Text>
         ))}
@@ -237,7 +271,9 @@ function AnnualLeaveSummaryRow({ item, year }: { item: AnnualLeaveSummaryDto; ye
                 <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
                   {dates.map((day) => <Text key={`${day.date}-${day.label}`} fz="sm">{memoLine(day)}</Text>)}
                 </Stack>
-                <Text fz="sm" c="dimmed" style={{ flexShrink: 0 }}>{formatDays(days)}일</Text>
+                {/* 일수를 누르면 그 달 날짜를 PC 칸과 같은 형식으로 복사 */}
+                <UnstyledButton fz="sm" c="dimmed" className="leave-usage-copy" style={{ flexShrink: 0 }}
+                  onClick={() => copyUsage(dates)} aria-label={`${month}월 날짜 복사`}>{formatDays(days)}일</UnstyledButton>
               </Group>
             ))}
           </td>
@@ -266,10 +302,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
 
   return (
     <section>
-      <Group justify="space-between" mt="xl" mb="xs">
-        <Title order={4}>{year}년 연차 사용 현황</Title>
-        <Text c="dimmed" fz="xs">연차는 1일, 반차는 0.5일, 반반차는 0.25일로 계산하며, 공가와 기타는 0일로 표시하고 합계에서 제외합니다. 한 주는 일요일부터 시작하는 달력 기준입니다.</Text>
-      </Group>
+      <Title order={4} mt="xl" mb="xs">{year}년 연차 사용 현황</Title>
       {error && <Alert color="red" mb="sm">연차 정보를 불러오지 못했습니다.</Alert>}
       {reorder.error && <Alert color="red" mb="sm">팀원 순서를 저장하지 못했습니다.</Alert>}
       {mobile ? (

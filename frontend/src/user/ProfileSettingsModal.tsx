@@ -137,7 +137,7 @@ function SettingsContent({ user, onSaved }: { user: MemberDto; onSaved: () => vo
       setImageDraft(undefined);
       setThemeDraft(undefined);
       setNotificationDraft({});
-      showToast("저장했습니다.");
+      showToast("저장했습니다");
       onSaved();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : "저장하지 못했습니다."),

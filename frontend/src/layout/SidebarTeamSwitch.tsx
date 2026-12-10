@@ -29,7 +29,7 @@ export function SidebarTeamSwitch() {
     writeActiveTeam(team);
     setOpened(false);
     // 다른 팀을 골랐을 때만 알림 (지금 팀을 다시 누르면 그냥 닫기)
-    if (team !== shownCurrent) showToast("이동했습니다.");
+    if (team !== shownCurrent) showToast("이동했습니다");
   };
 
   return (

@@ -29,4 +29,12 @@ describe("Toaster", () => {
     act(() => vi.advanceTimersByTime(1000));
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  it("알림 문구 끝의 마침표는 지우고 보여준다", () => {
+    vi.useFakeTimers();
+    render(<MantineProvider><Toaster /></MantineProvider>);
+    act(() => showToast("요청을 처리하지 못했습니다."));
+    act(() => vi.advanceTimersByTime(300));
+    expect(screen.getByRole("status").textContent).toBe("요청을 처리하지 못했습니다");
+  });
 });

@@ -112,7 +112,7 @@ describe("ProfileSettingsModal", () => {
     await waitFor(() => expect(members.updateMember).toHaveBeenCalledWith(3, {
       department: "문화콘텐츠사업부", team: "운영팀", subTeam: "", jobRank: "SENIOR", phone: "010-9999-8888", extension: "12",
     }));
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith("저장했습니다."));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("저장했습니다"));
     expect(close).toHaveBeenCalled();
     expect(saveButton().disabled).toBe(true);
   });
@@ -135,7 +135,7 @@ describe("ProfileSettingsModal", () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(client.getQueryData(["auth", "me"])).toMatchObject({ profileColor: "#1971c2" }));
     expect(api.changeProfileColor).toHaveBeenCalledWith("#1971c2");
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith("저장했습니다."));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("저장했습니다"));
     expect(close).toHaveBeenCalled();
   });
 
@@ -243,7 +243,7 @@ describe("ProfileSettingsModal", () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(notifications.changeNotificationSetting).toHaveBeenCalledWith(1, "OFF"));
     expect(notifications.changeNotificationSetting).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith("저장했습니다."));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("저장했습니다"));
     expect(close).toHaveBeenCalled();
   });
 

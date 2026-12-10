@@ -84,7 +84,7 @@ describe("MyWeeklyReportPage", () => {
     }));
     // 저장되면 알림을 띄우고 모아보기로 이동
     expect(await screen.findByText("모아보기 화면")).toBeTruthy();
-    expect(showToast).toHaveBeenCalledWith("저장되었습니다.");
+    expect(showToast).toHaveBeenCalledWith("저장되었습니다");
     // 파일의 첫 테스트라 화면 첫 렌더가 무거워 Jenkins처럼 여러 테스트를 함께 돌리면 기본 5초를 넘음
   }, 15000);
 
@@ -149,7 +149,7 @@ describe("MyWeeklyReportPage", () => {
     expect(within(dialog).getByText("미작성으로 변경됩니다.")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
     await waitFor(() => expect(saveMyWeeklyReport).toHaveBeenCalledWith("2026-11-30", { done: [], plan: [], issue: null, submit: true }));
-    expect(showToast).toHaveBeenCalledWith("저장되었습니다.");
+    expect(showToast).toHaveBeenCalledWith("저장되었습니다");
   });
 
   it("확인 창에서 취소하면 저장하지 않고 그대로 머문다", async () => {

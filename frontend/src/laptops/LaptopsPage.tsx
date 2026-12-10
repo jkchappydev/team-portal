@@ -187,7 +187,7 @@ export function LaptopsPage() {
         </Paper>
       </Stack>
 
-      <LoanDialog dialog={dialog} laptops={laptops} onClose={() => setDialog(null)} onSaved={() => { refresh(); setDialog(null); showToast("저장되었습니다."); }} />
+      <LoanDialog dialog={dialog} laptops={laptops} onClose={() => setDialog(null)} onSaved={() => { refresh(); setDialog(null); showToast("저장되었습니다"); }} />
       <LaptopListDialog opened={listOpen} laptops={laptops} onClose={() => setListOpen(false)} />
       <Modal opened={returning !== null} onClose={() => setReturning(null)} title="지금 반납하시겠습니까?" centered>
         {returned.error && <Alert color="red" mb="sm">{returned.error instanceof ApiError ? returned.error.message : "반납 처리하지 못했습니다."}</Alert>}

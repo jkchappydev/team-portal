@@ -30,7 +30,7 @@ export function FavoriteButton({ documentId }: { documentId: number }) {
     mutationFn: (add: boolean) => (add ? addFavorite(documentId) : removeFavorite(documentId)),
     onSuccess: (list) => queryClient.setQueryData(FAVORITES_KEY, list),
     // 다른 팀 페이지처럼 서버가 거절하면 이유를 알림으로 보여 줌
-    onError: (error) => showToast(error instanceof ApiError && error.message ? error.message : "즐겨찾기를 바꾸지 못했습니다."),
+    onError: (error) => showToast(error instanceof ApiError && error.message ? error.message : "즐겨찾기를 바꾸지 못했습니다"),
   });
   // 서버 응답을 기다리지 않고 누르자마자 별 모양을 바꿈 (실패하면 원래 모양으로)
   const favorite = toggle.isPending ? toggle.variables : saved;

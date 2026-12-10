@@ -6,6 +6,8 @@ import { AnnualLeaveTable } from "./AnnualLeaveTable";
 import { listAnnualLeaves, updateAnnualLeave } from "../api/annualLeaves";
 import { moveMember } from "../api/members";
 import { useCurrentUser } from "../user/currentUser";
+import { copyText } from "../documents/clipboard";
+import { showToast } from "../toast/toastStore";
 
 vi.mock("../api/annualLeaves", () => ({
   listAnnualLeaves: vi.fn(() => Promise.resolve([{
@@ -26,6 +28,8 @@ vi.mock("../api/annualLeaves", () => ({
   }])),
   updateAnnualLeave: vi.fn(() => Promise.resolve({})),
 }));
+vi.mock("../documents/clipboard", () => ({ copyText: vi.fn(() => Promise.resolve()) }));
+vi.mock("../toast/toastStore", () => ({ showToast: vi.fn() }));
 vi.mock("../api/members", () => ({ moveMember: vi.fn(() => Promise.resolve()) }));
 vi.mock("../user/currentUser", () => ({ useCurrentUser: vi.fn(() => ({ user: null, me: null })) }));
 
@@ -79,7 +83,6 @@ describe("AnnualLeaveTable", () => {
     expect(screen.getByTestId("usage-1-3-2").textContent).toBe("");
     expect(screen.getByText("12월")).toBeTruthy();
     expect(screen.getByText("13.25")).toBeTruthy();
-    expect(screen.getByText("연차는 1일, 반차는 0.5일, 반반차는 0.25일로 계산하며, 공가와 기타는 0일로 표시하고 합계에서 제외합니다. 한 주는 일요일부터 시작하는 달력 기준입니다.")).toBeTruthy();
     // 공가만 쓴 주는 0으로 표시 (팀자율 열은 없음)
     expect(screen.getByTestId("usage-1-9-2").textContent).toBe("0");
     expect(screen.queryByText("팀자율")).toBeNull();
@@ -113,6 +116,18 @@ describe("AnnualLeaveTable", () => {
     expect(await screen.findByText("11/9 (월) 연차")).toBeTruthy();
     expect(screen.getByText("11/10 (화) 오후 반차")).toBeTruthy();
     expect(screen.getByText("11/11 (수) 오전 반반차")).toBeTruthy();
+  });
+
+  it("사용 일수 칸을 누르면 그 주 날짜를 한 번에 복사하고 알림을 띄운다", async () => {
+    renderTable();
+    expect(await screen.findByText("홍길동")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("usage-1-11-2"));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith("11/9 (1)\n11/10 (0.5)\n11/11 (0.25)"));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("복사했습니다"));
+    // 날짜 정보가 없는 칸은 복사하지 않음
+    vi.mocked(copyText).mockClear();
+    fireEvent.click(screen.getByTestId("usage-1-3-1"));
+    expect(copyText).not.toHaveBeenCalled();
   });
 
   it("1 미만 사용 일수도 0.25처럼 앞자리 0을 붙여 표시한다", async () => {
