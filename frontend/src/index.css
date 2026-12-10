@@ -2433,12 +2433,12 @@ body.bn-column-resizing {
 /* 서버 고르기: 보기 전환·탭과 같은 가라앉은 막대 안에 같은 폭(150px) 칸을 나란히, 막대는 칸 길이만큼만 (넘치면 다음 줄로), 고른 칸만 떠 있는 면 */
 .server-picker { display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%; padding: 3px; border-radius: 10px; background: var(--sunken-bg); border: 1px solid var(--mantine-color-default-border); }
 .server-picker > .server-pick { flex: 0 0 150px; }
-/* 좁은 화면: 줄바꿈하면 바구니가 한 줄 폭으로 잡혀 오른쪽이 비므로, 넓은 화면과 같은 150px 칸을 폭에 맞는 개수(2~4)만큼 놓고 바구니를 그 폭에 맞춤 */
+/* 좁은 화면: 줄바꿈하면 바구니가 한 줄 폭으로 잡혀 오른쪽이 비므로, 넓은 화면과 같은 150px 칸을 폭에 맞는 개수(2~4)만큼 놓고 바구니를 그 폭에 맞춤. 칸은 자리가 모자라면 150px보다 줄어듦 (PC 창을 좁히면 스크롤바 폭만큼 자리가 모자라 마지막 칸이 밖으로 나가던 것) */
 @media (max-width: 47.99em) {
-  .server-picker { display: grid; grid-template-columns: repeat(2, 150px); width: fit-content; }
+  .server-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 150px)); width: fit-content; }
 }
-@media (min-width: 31em) and (max-width: 47.99em) { .server-picker { grid-template-columns: repeat(3, 150px); } }
-@media (min-width: 40.5em) and (max-width: 47.99em) { .server-picker { grid-template-columns: repeat(4, 150px); } }
+@media (min-width: 31em) and (max-width: 47.99em) { .server-picker { grid-template-columns: repeat(3, minmax(0, 150px)); } }
+@media (min-width: 40.5em) and (max-width: 47.99em) { .server-picker { grid-template-columns: repeat(4, minmax(0, 150px)); } }
 .server-pick {
   display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px;
   border: 1px solid transparent; border-radius: 7px;
