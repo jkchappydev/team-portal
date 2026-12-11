@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
 import { ActionIcon, Alert, Box, Button, Group, Modal, Paper, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useMediaQuery } from "@mantine/hooks";
 import { ApiError } from "../api/client";
 import { deleteForm, FORMS_KEY, listForms, moveForm, uploadForm } from "../api/forms";
 import type { FormDto } from "../api/forms";
@@ -30,6 +31,26 @@ function DownloadIcon() {
   );
 }
 
+// 목록으로 돌아가기 아이콘 (왼쪽 꺾쇠)
+function BackIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d="M10 3.5 5.5 8l4.5 4.5" />
+    </svg>
+  );
+}
+
+// 미리보기로 넘어가기 아이콘 (오른쪽 꺾쇠)
+function OpenIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 3.5 10.5 8 6 12.5" />
+    </svg>
+  );
+}
+
 // 바깥에서 파일을 끌어오는 중인지 (목록 줄 끌기는 제외)
 function isFileDrag(e: DragEvent): boolean {
   const types = Array.from(e.dataTransfer?.types ?? []);
@@ -43,8 +64,24 @@ export function FormsPage() {
   const [params, setParams] = useSearchParams();
   // 주소의 ?id= 로 고른 양식 (없거나 지워졌으면 맨 위 양식)
   const selectedId = Number(params.get("id"));
-  const selected = forms.find((form) => form.id === selectedId) ?? forms[0] ?? null;
-  const select = (form: FormDto) => setParams({ id: String(form.id) }, { replace: true });
+  const picked = forms.find((form) => form.id === selectedId) ?? null;
+  // 목록과 미리보기가 위아래로 쌓이는 폭(62em 미만)은 두 단계: 목록만 보이고, 파일을 누르면 미리보기만 화면 가득
+  // (파일이 많아도 미리보기가 목록 아래로 한없이 밀리지 않게)
+  const stacked = useMediaQuery("(max-width: 61.99em)") ?? false;
+  const selected = stacked ? picked : picked ?? forms[0] ?? null;
+  const previewOnly = stacked && picked !== null;
+  const navigate = useNavigate();
+  const location = useLocation();
+  // 넓은 화면은 고를 때마다 주소만 바꾸고, 두 단계 화면은 기록을 남겨 휴대폰 뒤로 가기로 목록에 돌아오게 함
+  const select = (form: FormDto) => {
+    if (stacked) setParams({ id: String(form.id) }, { state: { fromFormList: true } });
+    else setParams({ id: String(form.id) }, { replace: true });
+  };
+  // 미리보기의 "목록": 목록에서 들어왔으면 뒤로 가기와 같게, 주소로 바로 들어왔으면 목록 주소로 바꿈
+  const backToList = () => {
+    if ((location.state as { fromFormList?: boolean } | null)?.fromFormList) navigate(-1);
+    else setParams({}, { replace: true });
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
@@ -140,7 +177,7 @@ export function FormsPage() {
         void upload(Array.from(e.dataTransfer.files));
       }}
     >
-      <PageHeader>
+      {!previewOnly && <PageHeader>
         <Group gap="xs">
           <PageTitle>공유 보관함</PageTitle>
           <Text size="sm" c="dimmed">{forms.length}개</Text>
@@ -153,12 +190,12 @@ export function FormsPage() {
             e.currentTarget.value = "";
             void upload(files);
           }} />
-      </PageHeader>
+      </PageHeader>}
       {error && <Alert color="red">공유 보관함 목록을 불러오지 못했습니다.</Alert>}
 
       <Box className="forms-layout" data-file-over={fileOver || undefined}>
-        {/* 왼쪽: 파일 목록 */}
-        <Paper withBorder radius="md" p={6} className="forms-list">
+        {/* 왼쪽: 파일 목록 (두 단계 화면에서 미리보기 중이면 숨김) */}
+        {!previewOnly && <Paper withBorder radius="md" p={6} className="forms-list">
           {!isLoading && forms.length === 0 ? (
             <Text size="sm" c="dimmed" ta="center" py="xl">업로드한 파일이 없습니다.</Text>
           ) : (
@@ -192,21 +229,36 @@ export function FormsPage() {
               </Box>
             </Box>
           )}
-        </Paper>
+        </Paper>}
 
-        {/* 오른쪽: 고른 파일 미리보기 */}
-        <Paper withBorder radius="md" p="md" className="forms-preview">
+        {/* 오른쪽: 고른 파일 미리보기 (두 단계 화면은 파일을 골랐을 때만) */}
+        {(!stacked || previewOnly) && <Paper withBorder radius="md" p="md" className="forms-preview">
           {selected ? (
             <Stack gap="md">
+              {previewOnly && (
+                <Button variant="subtle" color="gray" size="compact-sm" leftSection={<BackIcon />} onClick={backToList}
+                  style={{ alignSelf: "flex-start" }} ml={-8}>
+                  목록
+                </Button>
+              )}
               {/* 제목 줄 오른쪽 끝에 다운로드 (한글 파일명 그대로 내려받음), 크기·날짜는 왼쪽 목록에만 */}
               <Group justify="space-between" align="center" wrap="nowrap" gap="sm">
                 <Title order={4} style={{ minWidth: 0, wordBreak: "break-all" }}>
                   {selected.name}
                 </Title>
-                <ActionIcon component="a" href={selected.url} download={selected.name} variant="subtle" color="gray" size="lg"
-                  aria-label={`${selected.name} 다운로드`} title="다운로드" style={{ flexShrink: 0 }}>
-                  <DownloadIcon />
-                </ActionIcon>
+                <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
+                  <ActionIcon component="a" href={selected.url} download={selected.name} variant="subtle" color="gray" size="lg"
+                    aria-label={`${selected.name} 다운로드`} title="다운로드">
+                    <DownloadIcon />
+                  </ActionIcon>
+                  {/* 두 단계 화면은 목록 줄에 휴지통을 두지 않고 미리보기 제목 줄에서 삭제 */}
+                  {previewOnly && (
+                    <ActionIcon className="trash-purge" variant="subtle" color="gray" size="lg"
+                      aria-label={`${selected.name} 삭제`} title="삭제" onClick={() => setDeleting(selected)}>
+                      <TrashIcon />
+                    </ActionIcon>
+                  )}
+                </Group>
               </Group>
               <FilePreview url={selected.url} fileName={selected.name} />
             </Stack>
@@ -215,7 +267,7 @@ export function FormsPage() {
               {isLoading ? "불러오는 중…" : "미리보기"}
             </Text>
           )}
-        </Paper>
+        </Paper>}
       </Box>
 
       {/* 삭제 확인 (연락처·링크 삭제 확인 창과 같은 모양) */}
@@ -262,6 +314,8 @@ function FormRow({ form, selected, dropLine, onSelect, onDelete, onDragStart, on
           {/* 파일 이름과 크기·날짜 줄 사이 2px */}
           <Text size="xs" c="dimmed" truncate mt={2}>{formatFileSize(form.size)} · {formatDate(form.createdAt)}</Text>
         </Box>
+        {/* 두 단계 화면(목록·미리보기가 쌓이는 폭)에서는 누르면 미리보기로 넘어간다는 표시 */}
+        <span className="form-row-open" aria-hidden><OpenIcon /></span>
       </UnstyledButton>
       {/* 삭제는 휴지통 버튼(확인 창), 다운로드는 오른쪽 미리보기 제목 줄 */}
       <Box className="form-row-menu">

@@ -63,6 +63,52 @@ describe("FormsPage", () => {
     expect(screen.getByRole("button", { name: "지출 결의서.pdf" }).getAttribute("aria-current")).toBe("true");
   });
 
+  // 목록과 미리보기가 위아래로 쌓이는 폭(62em 미만)으로 보이게 matchMedia를 바꿈
+  function useStackedWidth() {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query.includes("max-width"), media: query, onchange: null,
+      addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    return () => { window.matchMedia = original; };
+  }
+
+  it("좁은 화면은 목록만 보이고, 파일을 누르면 미리보기만 보이며 목록 버튼으로 돌아간다", async () => {
+    const restore = useStackedWidth();
+    try {
+      renderPage();
+      // 처음에는 목록만 (미리보기 없음)
+      expect(await screen.findByRole("button", { name: "지출 결의서.pdf" })).toBeTruthy();
+      expect(screen.queryByTestId("preview")).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "지출 결의서.pdf" }));
+      // 미리보기만 보이고 목록·파일 올리기는 숨김
+      expect(screen.getByTestId("preview").textContent).toBe("지출 결의서.pdf");
+      expect(screen.queryByRole("button", { name: "휴가 신청서.hwp" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "파일 올리기" })).toBeNull();
+      // 삭제는 미리보기 제목 줄에서
+      expect(screen.getByRole("button", { name: "지출 결의서.pdf 삭제" })).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "목록" }));
+      expect(await screen.findByRole("button", { name: "휴가 신청서.hwp" })).toBeTruthy();
+      expect(screen.queryByTestId("preview")).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  it("좁은 화면에서 주소로 바로 연 파일은 미리보기로 열고 목록 버튼은 목록 주소로 바꾼다", async () => {
+    const restore = useStackedWidth();
+    try {
+      renderPage("/forms?id=2");
+      await waitFor(() => expect(screen.getByTestId("preview").textContent).toBe("지출 결의서.pdf"));
+      fireEvent.click(screen.getByRole("button", { name: "목록" }));
+      expect(await screen.findByRole("button", { name: "지출 결의서.pdf" })).toBeTruthy();
+      expect(screen.queryByTestId("preview")).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
   it("주소에 고른 양식이 있으면 그 양식을 미리본다", async () => {
     renderPage("/forms?id=2");
     await waitFor(() => expect(screen.getByTestId("preview").textContent).toBe("지출 결의서.pdf"));

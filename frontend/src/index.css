@@ -2027,6 +2027,16 @@ html.block-marquee-dragging .bn-side-menu {
 /* 바깥 파일을 끌어 화면 위에 올렸을 때 놓을 수 있음을 표시 */
 .forms-layout[data-file-over] { outline: 2px dashed var(--mantine-primary-color-filled); outline-offset: 4px; }
 .forms-preview { min-width: 0; }
+/* 넘어가기 꺾쇠는 두 단계 화면에서만 */
+.form-row-open { display: none; flex-shrink: 0; color: var(--mantine-color-dimmed); }
+/* 두 단계 화면 목록: 누르면 미리보기로 넘어가는 목록답게 줄 사이 가는 선, 이름은 한 단계 진하게, 오른쪽 꺾쇠 */
+@media (max-width: 61.99em) {
+  .form-row-open { display: inline-flex; }
+  /* 삭제는 미리보기 제목 줄에서 (꺾쇠 옆 휴지통이 붙어 보이지 않게) */
+  .forms-list .form-row-menu { display: none; }
+  .forms-list .form-row + .form-row { margin-top: 0; border-top-color: var(--mantine-color-default-border); border-radius: 0; }
+  .forms-list .form-row-select .mantine-Text-root:first-child { font-weight: 500; }
+}
 /* 공유 보관함 줄: 사이드바 줄과 같은 둥근 줄 (마우스 올림·고른 줄 표시는 아래) */
 .form-row { position: relative; display: flex; align-items: center; gap: 4px; border: 1px solid transparent; border-radius: 8px; padding-right: 4px; transition: background-color 120ms ease, border-color 120ms ease; }
 /* 사이드바처럼 목록 바탕은 가라앉은 면, 마우스를 올리면 옅은 회색, 고른 파일만 떠 있는 면 */
