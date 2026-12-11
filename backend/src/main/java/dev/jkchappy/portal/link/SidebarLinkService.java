@@ -77,11 +77,17 @@ public class SidebarLinkService {
   // 링크 하나의 계정 정보 (팝업·수정 창을 열 때만 조회, 보고 있는 팀의 링크가 아니면 없는 것으로 처리)
   @Transactional(readOnly = true)
   public LinkAccountResponse findAccountInfo(Long id, Long userId, String requestedTeam) {
+    SidebarLink link = getTeamLink(id, userId, requestedTeam);
+    return new LinkAccountResponse(accountInfoCipher.decrypt(link.getAccountInfo()));
+  }
+
+  // 보고 있는 팀의 링크만 다룸 (다른 팀 링크는 없는 것으로 처리해 조회·수정·이동·삭제를 막음)
+  private SidebarLink getTeamLink(Long id, Long userId, String requestedTeam) {
     SidebarLink link = getLink(id);
     if (memberRepository != null && !Objects.equals(link.getTeam(), visibleTeam(userId, requestedTeam))) {
       throw new BusinessException(ErrorCode.NOT_FOUND);
     }
-    return new LinkAccountResponse(accountInfoCipher.decrypt(link.getAccountInfo()));
+    return link;
   }
 
   // 암호화 전에 평문으로 저장된 계정 정보를 암호화 (바꾼 건수)
@@ -104,19 +110,19 @@ public class SidebarLinkService {
 
   // 제목·주소·아이콘·계정 정보를 한 번에 수정 (주소·아이콘 검사는 추가할 때와 같음)
   @Transactional
-  public LinkResponse update(Long id, LinkRequest request) {
-    SidebarLink link = getLink(id);
+  public LinkResponse update(Long id, LinkRequest request, Long userId, String requestedTeam) {
+    SidebarLink link = getTeamLink(id, userId, requestedTeam);
     URI uri = normalize(request.url());
     link.change(request.title().trim(), uri.toString(), normalizeIcon(request.icon()),
       encryptAccountInfo(request.accountInfo()));
     return LinkResponse.from(link);
   }
 
-  // 끌어 옮긴 링크를 index 위치에 끼워 넣고 0부터 다시 번호를 매김
+  // 끌어 옮긴 링크를 같은 팀 목록의 index 위치에 끼워 넣고 0부터 다시 번호를 매김
   @Transactional
-  public void move(Long id, int index) {
-    SidebarLink target = getLink(id);
-    List<SidebarLink> links = new ArrayList<>(linkRepository.findAllByOrderBySortOrderAscIdAsc()
+  public void move(Long id, int index, Long userId, String requestedTeam) {
+    SidebarLink target = getTeamLink(id, userId, requestedTeam);
+    List<SidebarLink> links = new ArrayList<>(linkRepository.findVisible(target.getTeam())
       .stream().filter(l -> !l.getId().equals(id)).toList());
     links.add(Math.clamp(index, 0, links.size()), target);
     for (int i = 0; i < links.size(); i++) {
@@ -125,8 +131,8 @@ public class SidebarLinkService {
   }
 
   @Transactional
-  public void delete(Long id) {
-    linkRepository.delete(getLink(id));
+  public void delete(Long id, Long userId, String requestedTeam) {
+    linkRepository.delete(getTeamLink(id, userId, requestedTeam));
   }
 
   // http·https 주소만 허용 (앞에 http가 빠져 있으면 https로)

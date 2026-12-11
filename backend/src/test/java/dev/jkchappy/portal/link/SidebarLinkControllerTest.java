@@ -39,6 +39,9 @@ class SidebarLinkControllerTest {
   @MockitoBean
   private MemberService memberService;
 
+  @MockitoBean
+  private LinkAccountAccessLimiter accountAccessLimiter;
+
   @Autowired
   private MockMvc mockMvc;
 
@@ -120,5 +123,17 @@ class SidebarLinkControllerTest {
   @Test
   void account_withoutUser_returns401() throws Exception {
     mockMvc.perform(get("/api/links/3/account")).andExpect(status().isUnauthorized());
+  }
+
+  // 조회 한도를 넘으면 429이고 계정 정보는 꺼내지 않음
+  @Test
+  void account_overLimit_returns429() throws Exception {
+    org.mockito.Mockito.doThrow(new dev.jkchappy.portal.common.BusinessException(dev.jkchappy.portal.common.ErrorCode.TOO_MANY_REQUESTS))
+      .when(accountAccessLimiter).acquire(1L);
+
+    mockMvc.perform(get("/api/links/3/account").with(loginAs(1L)))
+      .andExpect(status().isTooManyRequests())
+      .andExpect(jsonPath("$.error.code").value("TOO_MANY_REQUESTS"));
+    org.mockito.Mockito.verifyNoInteractions(linkService);
   }
 }

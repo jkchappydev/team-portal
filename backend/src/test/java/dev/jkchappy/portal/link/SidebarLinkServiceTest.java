@@ -103,7 +103,7 @@ class SidebarLinkServiceTest {
     SidebarLink target = link(1L, 0);
     when(linkRepository.findById(1L)).thenReturn(Optional.of(target));
 
-    LinkResponse updated = service().update(1L, new LinkRequest(" wiki.example.com/home ", "  사내 위키 ", "📘"));
+    LinkResponse updated = service().update(1L, new LinkRequest(" wiki.example.com/home ", "  사내 위키 ", "📘"), 1L, null);
 
     assertThat(updated.title()).isEqualTo("사내 위키");
     assertThat(updated.url()).isEqualTo("https://wiki.example.com/home");
@@ -134,9 +134,9 @@ class SidebarLinkServiceTest {
     SidebarLink target = SidebarLink.create("젠킨스", "https://ci.example.com", null, CIPHER.encrypt("아이디 admin"), 0, 1L);
     when(linkRepository.findById(1L)).thenReturn(Optional.of(target));
 
-    assertThat(service().update(1L, new LinkRequest("https://ci.example.com", "젠킨스", null, "아이디 deploy")).hasAccountInfo()).isTrue();
+    assertThat(service().update(1L, new LinkRequest("https://ci.example.com", "젠킨스", null, "아이디 deploy"), 1L, null).hasAccountInfo()).isTrue();
     assertThat(CIPHER.decrypt(target.getAccountInfo())).isEqualTo("아이디 deploy");
-    assertThat(service().update(1L, new LinkRequest("https://ci.example.com", "젠킨스", null, "")).hasAccountInfo()).isFalse();
+    assertThat(service().update(1L, new LinkRequest("https://ci.example.com", "젠킨스", null, ""), 1L, null).hasAccountInfo()).isFalse();
     assertThat(target.getAccountInfo()).isNull();
   }
 
@@ -171,6 +171,55 @@ class SidebarLinkServiceTest {
       .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
   }
 
+  // 다른 팀 링크는 수정·이동·삭제할 수 없고 내용도 그대로
+  @Test
+  void updateMoveDelete_otherTeamLink_throwsNotFound() {
+    MemberRepository memberRepository = org.mockito.Mockito.mock(MemberRepository.class);
+    TeamService teamService = org.mockito.Mockito.mock(TeamService.class);
+    Member member = Member.create("요청자");
+    when(memberRepository.findById(5L)).thenReturn(Optional.of(member));
+    when(teamService.resolve(member, null)).thenReturn("운영팀");
+    SidebarLink other = SidebarLink.create("기획 보드", "https://plan.example.com", null, null, 3, 1L, "기획팀");
+    when(linkRepository.findById(1L)).thenReturn(Optional.of(other));
+    SidebarLinkService scoped = new SidebarLinkService(linkRepository, memberRepository, teamService, CIPHER);
+
+    assertThatThrownBy(() -> scoped.update(1L, new LinkRequest("https://evil.example.com", "기획 보드", null), 5L, null))
+      .isInstanceOf(BusinessException.class)
+      .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+    assertThatThrownBy(() -> scoped.move(1L, 0, 5L, null))
+      .isInstanceOf(BusinessException.class)
+      .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+    assertThatThrownBy(() -> scoped.delete(1L, 5L, null))
+      .isInstanceOf(BusinessException.class)
+      .extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+    assertThat(other.getUrl()).isEqualTo("https://plan.example.com");
+    assertThat(other.getSortOrder()).isEqualTo(3);
+    org.mockito.Mockito.verify(linkRepository, org.mockito.Mockito.never()).delete(any(SidebarLink.class));
+  }
+
+  // 같은 팀 링크는 수정·삭제 가능, 순서는 그 팀 목록 안에서만 다시 매김
+  @Test
+  void updateMoveDelete_sameTeamLink_allowed() {
+    MemberRepository memberRepository = org.mockito.Mockito.mock(MemberRepository.class);
+    TeamService teamService = org.mockito.Mockito.mock(TeamService.class);
+    Member member = Member.create("요청자");
+    when(memberRepository.findById(5L)).thenReturn(Optional.of(member));
+    when(teamService.resolve(member, null)).thenReturn("운영팀");
+    SidebarLink first = SidebarLink.create("위키", "https://wiki.example.com", null, null, 0, 1L, "운영팀");
+    SidebarLink second = SidebarLink.create("젠킨스", "https://ci.example.com", null, null, 1, 1L, "운영팀");
+    ReflectionTestUtils.setField(first, "id", 1L);
+    ReflectionTestUtils.setField(second, "id", 2L);
+    when(linkRepository.findById(2L)).thenReturn(Optional.of(second));
+    when(linkRepository.findVisible("운영팀")).thenReturn(List.of(first, second));
+    SidebarLinkService scoped = new SidebarLinkService(linkRepository, memberRepository, teamService, CIPHER);
+
+    assertThat(scoped.update(2L, new LinkRequest("https://ci.example.com", "CI", null), 5L, null).title()).isEqualTo("CI");
+    scoped.move(2L, 0, 5L, null);
+    assertThat(List.of(second.getSortOrder(), first.getSortOrder())).containsExactly(0, 1);
+    scoped.delete(2L, 5L, null);
+    verify(linkRepository).delete(second);
+  }
+
   // 평문으로 남은 계정 정보만 암호화하고 건수를 돌려줌
   @Test
   void encryptPlainAccountInfo_encryptsLegacyRows() {
@@ -188,8 +237,8 @@ class SidebarLinkServiceTest {
     SidebarLink target = SidebarLink.create("위키", "https://wiki.example.com", "📘", "아이디 admin", 0, 1L);
     when(linkRepository.findById(1L)).thenReturn(Optional.of(target));
 
-    assertThat(service().update(1L, new LinkRequest("https://wiki.example.com", "위키", null)).icon()).isNull();
-    assertThatThrownBy(() -> service().update(1L, new LinkRequest("ftp://files.example.com", "위키", null)))
+    assertThat(service().update(1L, new LinkRequest("https://wiki.example.com", "위키", null), 1L, null).icon()).isNull();
+    assertThatThrownBy(() -> service().update(1L, new LinkRequest("ftp://files.example.com", "위키", null), 1L, null))
       .isInstanceOfSatisfying(BusinessException.class,
         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
   }
@@ -200,9 +249,9 @@ class SidebarLinkServiceTest {
     SidebarLink b = link(2L, 1);
     SidebarLink c = link(3L, 2);
     when(linkRepository.findById(3L)).thenReturn(Optional.of(c));
-    when(linkRepository.findAllByOrderBySortOrderAscIdAsc()).thenReturn(List.of(a, b, c));
+    when(linkRepository.findVisible(null)).thenReturn(List.of(a, b, c));
 
-    service().move(3L, 0);
+    service().move(3L, 0, 1L, null);
 
     assertThat(List.of(c.getSortOrder(), a.getSortOrder(), b.getSortOrder())).containsExactly(0, 1, 2);
   }
@@ -211,7 +260,7 @@ class SidebarLinkServiceTest {
   void delete_unknownId_throwsNotFound() {
     when(linkRepository.findById(99L)).thenReturn(Optional.empty());
 
-    assertThatThrownBy(() -> service().delete(99L))
+    assertThatThrownBy(() -> service().delete(99L, 1L, null))
       .isInstanceOfSatisfying(BusinessException.class,
         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
   }
