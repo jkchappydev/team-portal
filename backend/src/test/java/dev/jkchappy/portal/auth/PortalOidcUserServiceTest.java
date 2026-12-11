@@ -2,6 +2,8 @@ package dev.jkchappy.portal.auth;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 import dev.jkchappy.portal.account.AccountService;
@@ -16,8 +18,9 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 class PortalOidcUserServiceTest {
   private final AccountService accounts = mock(AccountService.class);
+  private final dev.jkchappy.portal.audit.AccessLogService accessLogs = mock(dev.jkchappy.portal.audit.AccessLogService.class);
   private final PortalOidcUserService service = new PortalOidcUserService(accounts,
-    new AuthProperties(List.of("example.com", "example.org"), List.of("example.org", "example.com"), List.of("dev@gmail.com")));
+    new AuthProperties(List.of("example.com", "example.org"), List.of("example.org", "example.com"), List.of("dev@gmail.com")), accessLogs);
 
   private OidcUser user(String email, boolean verified, String hd) {
     var builder = OidcIdToken.withTokenValue("token").subject("subject")
@@ -40,6 +43,28 @@ class PortalOidcUserServiceTest {
     assertThatThrownBy(() -> service.verifyAndRegister(user("a@notexample.org", true, "example.org")))
       .isInstanceOf(OAuth2AuthenticationException.class);
     verifyNoInteractions(accounts);
+  }
+
+  // 막은 로그인과 성공한 로그인 모두 접근 기록에 남김
+  @Test
+  void recordsDeniedAndSuccessfulLogins() {
+    when(accounts.findMemberId("subject")).thenReturn(7L);
+
+    assertThatThrownBy(() -> service.verifyAndRegister(user("a@gmail.com", true, null)))
+      .isInstanceOf(OAuth2AuthenticationException.class);
+    service.verifyAndRegister(user("a@example.com", true, "example.org"));
+
+    verify(accessLogs).record(eq(dev.jkchappy.portal.audit.AccessEvent.LOGIN_DENIED), isNull(), eq("a@gmail.com"), isNull(), any());
+    verify(accessLogs).record(dev.jkchappy.portal.audit.AccessEvent.LOGIN_SUCCESS, 7L, "a@example.com", null, null);
+  }
+
+  // 개별 허용 목록으로 들어온 개인 계정 로그인은 상세에 따로 표시
+  @Test
+  void recordsPersonalExceptionLogin() {
+    service.verifyAndRegister(user("dev@gmail.com", true, null));
+
+    verify(accessLogs).record(eq(dev.jkchappy.portal.audit.AccessEvent.LOGIN_SUCCESS), any(), eq("dev@gmail.com"), isNull(),
+      eq(PortalOidcUserService.PERSONAL_EXCEPTION));
   }
 
   @Test
@@ -73,7 +98,7 @@ class PortalOidcUserServiceTest {
   @Test
   void rejectsPersonalAccountsWhenAllowedEmailsIsEmpty() {
     var strict = new PortalOidcUserService(accounts,
-      new AuthProperties(List.of("example.com"), List.of("example.com"), null));
+      new AuthProperties(List.of("example.com"), List.of("example.com"), null), accessLogs);
     assertThatThrownBy(() -> strict.verifyAndRegister(user("dev@gmail.com", true, null)))
       .isInstanceOf(OAuth2AuthenticationException.class);
     verifyNoInteractions(accounts);

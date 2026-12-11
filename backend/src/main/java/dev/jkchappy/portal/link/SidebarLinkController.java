@@ -1,5 +1,7 @@
 package dev.jkchappy.portal.link;
 
+import dev.jkchappy.portal.audit.AccessEvent;
+import dev.jkchappy.portal.audit.AccessLogService;
 import dev.jkchappy.portal.common.ApiResponse;
 import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.link.dto.LinkAccountResponse;
@@ -7,11 +9,9 @@ import dev.jkchappy.portal.link.dto.LinkPositionRequest;
 import dev.jkchappy.portal.link.dto.LinkRequest;
 import dev.jkchappy.portal.link.dto.LinkResponse;
 import dev.jkchappy.portal.member.CurrentUser;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -25,7 +25,6 @@ import dev.jkchappy.portal.common.TeamHeader;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 // 사이드바 링크 (팀원 모두가 같은 목록을 보고 추가·수정)
-@Slf4j
 @RestController
 @RequestMapping("/api/links")
 @RequiredArgsConstructor
@@ -33,6 +32,7 @@ public class SidebarLinkController {
 
   private final SidebarLinkService linkService;
   private final LinkAccountAccessLimiter accountAccessLimiter;
+  private final AccessLogService accessLogs;
 
   @GetMapping
   public ApiResponse<List<LinkResponse>> list(@CurrentUser Long userId, @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
@@ -64,15 +64,23 @@ public class SidebarLinkController {
   @GetMapping("/{id}/account")
   // 누가 어느 링크의 계정 정보를 열었는지 남기고, 짧은 시간에 몰아서 여는 것은 막음
   public ApiResponse<LinkAccountResponse> account(@PathVariable Long id, @CurrentUser Long userId,
-    @RequestHeader(value = TeamHeader.NAME, required = false) String team, HttpServletRequest request) {
+    @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    String target = "link:" + id;
     try {
       accountAccessLimiter.acquire(userId);
     } catch (BusinessException e) {
-      log.warn("링크 계정 정보 조회 한도 초과: memberId={}, linkId={}, ip={}", userId, id, request.getRemoteAddr());
+      accessLogs.record(AccessEvent.LINK_ACCOUNT_LIMITED, userId, null, target, null);
       throw e;
     }
-    log.info("링크 계정 정보 조회: memberId={}, linkId={}, ip={}", userId, id, request.getRemoteAddr());
-    return ApiResponse.ok(linkService.findAccountInfo(id, userId, TeamHeader.decode(team)));
+    try {
+      LinkAccountResponse account = linkService.findAccountInfo(id, userId, TeamHeader.decode(team));
+      accessLogs.record(AccessEvent.LINK_ACCOUNT_VIEW, userId, null, target, null);
+      return ApiResponse.ok(account);
+    } catch (BusinessException e) {
+      // 다른 팀·없는 링크를 열려 한 것도 남김
+      accessLogs.record(AccessEvent.LINK_ACCOUNT_VIEW, userId, null, target, "거부: " + e.getErrorCode());
+      throw e;
+    }
   }
 
   @DeleteMapping("/{id}")

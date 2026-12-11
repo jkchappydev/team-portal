@@ -42,6 +42,9 @@ class SidebarLinkControllerTest {
   @MockitoBean
   private LinkAccountAccessLimiter accountAccessLimiter;
 
+  @MockitoBean
+  private dev.jkchappy.portal.audit.AccessLogService accessLogs;
+
   @Autowired
   private MockMvc mockMvc;
 
@@ -118,6 +121,7 @@ class SidebarLinkControllerTest {
         .header("X-Portal-Team", java.net.URLEncoder.encode("운영팀", java.nio.charset.StandardCharsets.UTF_8)))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data.accountInfo").value("아이디 admin"));
+    org.mockito.Mockito.verify(accessLogs).record(dev.jkchappy.portal.audit.AccessEvent.LINK_ACCOUNT_VIEW, 1L, null, "link:3", null);
   }
 
   @Test
@@ -135,5 +139,6 @@ class SidebarLinkControllerTest {
       .andExpect(status().isTooManyRequests())
       .andExpect(jsonPath("$.error.code").value("TOO_MANY_REQUESTS"));
     org.mockito.Mockito.verifyNoInteractions(linkService);
+    org.mockito.Mockito.verify(accessLogs).record(dev.jkchappy.portal.audit.AccessEvent.LINK_ACCOUNT_LIMITED, 1L, null, "link:3", null);
   }
 }

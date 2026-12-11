@@ -40,13 +40,18 @@ server:
   forward-headers-strategy: framework
   servlet:
     session:
-      timeout: 14d
+      # 쓰지 않고 이 시간이 지나면 로그아웃 (쿠키를 빼앗겼을 때 쓸 수 있는 기간을 줄이려고 14일 → 1일)
+      timeout: ${SESSION_TIMEOUT:1d}
       cookie:
         secure: ${SESSION_COOKIE_SECURE:false}
         same-site: lax
+        # 화면 스크립트에서 세션 쿠키를 읽지 못하게
+        http-only: true
 
 app:
   auth:
+    # 로그인 후 계속 쓰고 있어도 이 기간이 지나면 다시 로그인
+    session-max-age: ${SESSION_MAX_AGE:7d}
     allowed-email-domains: ${ALLOWED_EMAIL_DOMAINS:example.com,example.org,keci.kr,shingu.or.kr}
     allowed-hosted-domains: ${ALLOWED_HOSTED_DOMAINS:example.org,example.com,keci.kr,shingu.or.kr}
     allowed-emails: ${ALLOWED_EMAILS:}

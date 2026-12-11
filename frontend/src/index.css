@@ -3245,6 +3245,7 @@ html[data-pointer-block-drag] .bn-side-menu {
 
 /* 노트북 대여 기록 좁은 화면 목록: 기록 사이 가는 선 */
 .laptop-loan-item + .laptop-loan-item { border-top: 1px solid var(--mantine-color-default-border); }
+.access-log-item + .access-log-item { border-top: 1px solid var(--mantine-color-default-border); }
 /* 대여 기록 항목 이름(왼쪽, 고정 폭)·값(오른쪽) 두 칸, 이름은 값 첫 줄 높이에 맞춤 */
 .laptop-loan-fields { display: grid; grid-template-columns: 76px 1fr; column-gap: 12px; row-gap: 4px; align-items: baseline; }
 .laptop-loan-fields > * { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }

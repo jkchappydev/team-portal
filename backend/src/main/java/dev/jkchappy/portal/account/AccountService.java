@@ -59,6 +59,15 @@ public class AccountService {
     return member.getId();
   }
 
+  // 구글 계정에 연결된 팀원 번호 (승인 전이거나 계정이 없으면 null, 접근 기록용)
+  @Transactional(readOnly = true)
+  public Long findMemberId(String subject) {
+    return accounts.findByGoogleSubject(subject)
+      .map(Account::getMember)
+      .map(Member::getId)
+      .orElse(null);
+  }
+
   @Transactional(readOnly = true)
   public void requireAdmin(Long memberId) {
     if (!isAdmin(memberId)) throw new BusinessException(ErrorCode.ADMIN_REQUIRED);

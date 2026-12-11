@@ -2,6 +2,8 @@ package dev.jkchappy.portal.auth;
 
 import dev.jkchappy.portal.account.AccountService;
 import dev.jkchappy.portal.account.dto.GoogleProfile;
+import dev.jkchappy.portal.audit.AccessEvent;
+import dev.jkchappy.portal.audit.AccessLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 public class PortalOidcUserService implements OAuth2UserService<OidcUserRequest, OidcUser> {
   private final AccountService accounts;
   private final AuthProperties properties;
+  private final AccessLogService accessLogs;
   private final OidcUserService delegate = new OidcUserService();
 
   @Override
@@ -23,14 +26,20 @@ public class PortalOidcUserService implements OAuth2UserService<OidcUserRequest,
     return verifyAndRegister(delegate.loadUser(request));
   }
 
+  static final String PERSONAL_EXCEPTION = "개인 계정 예외 허용";
+
   OidcUser verifyAndRegister(OidcUser user) {
     String email = user.getEmail();
     String hd = user.getIdToken().getClaimAsString("hd");
     if (!Boolean.TRUE.equals(user.getEmailVerified()) || !(isExplicitlyAllowed(email) || isCompanyAccount(email, hd))) {
+      accessLogs.record(AccessEvent.LOGIN_DENIED, null, email, null, hd == null ? "회사 계정 아님" : "회사 계정 아님(hd=" + hd + ")");
       throw new OAuth2AuthenticationException(new OAuth2Error("domain_not_allowed"));
     }
     String name = user.getFullName();
     accounts.registerLogin(new GoogleProfile(user.getSubject(), email, name == null || name.isBlank() ? email : name));
+    // 회사 계정이 아닌데 개별 허용 목록으로 들어온 로그인은 따로 표시 (운영에서는 목록을 비워 둠)
+    String detail = isCompanyAccount(email, hd) ? null : PERSONAL_EXCEPTION;
+    accessLogs.record(AccessEvent.LOGIN_SUCCESS, accounts.findMemberId(user.getSubject()), email, null, detail);
     return user;
   }
 
