@@ -123,7 +123,7 @@ describe("AnnualLeaveTable", () => {
     expect(await screen.findByText("홍길동")).toBeTruthy();
     fireEvent.click(screen.getByTestId("usage-1-11-2"));
     await waitFor(() => expect(copyText).toHaveBeenCalledWith("11/9 (1)\n11/10 (0.5)\n11/11 (0.25)"));
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith("복사했습니다"));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("11/9 (1), 11/10 (0.5), 11/11 (0.25) 복사했습니다"));
     // 날짜 정보가 없는 칸은 복사하지 않음
     vi.mocked(copyText).mockClear();
     fireEvent.click(screen.getByTestId("usage-1-3-1"));

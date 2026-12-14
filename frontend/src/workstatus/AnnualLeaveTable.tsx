@@ -76,9 +76,11 @@ function usageCopyText(dates: LeaveUsageDayDto[]): string {
   }).join("\n");
 }
 
+// 알림에 복사한 내용을 한 줄로 함께 보여줌 (예: "11/9 (1), 11/10 (0.5) 복사했습니다")
 function copyUsage(dates: LeaveUsageDayDto[]) {
-  copyText(usageCopyText(dates))
-    .then(() => showToast("복사했습니다"))
+  const text = usageCopyText(dates);
+  copyText(text)
+    .then(() => showToast(`${text.replace(/\n/g, ", ")} 복사했습니다`))
     .catch(() => showToast("복사하지 못했습니다"));
 }
 
