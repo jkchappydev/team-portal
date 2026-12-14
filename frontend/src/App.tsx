@@ -36,7 +36,9 @@ export default function App() {
   return (
     <MantineProvider theme={appTheme} defaultColorScheme="auto" colorSchemeManager={colorSchemeManager}>
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
+        {/* 화면 이동은 누른 그 자리에서 바로 그림 (기본값인 낮은 우선순위 전환은 새 화면을 늦게 커밋해서
+            사이드바 선택 표시·탭 선택과 본문 등장이 따로 움직였음, 화면 전환 모션은 AppLayout·motion 공통에서 같은 커밋에 시작) */}
+        <BrowserRouter useTransitions={false}>
           <Routes>
             <Route path="/login" element={<LoginRoute />} />
             {/* 개발자용 최초 가입 정보 입력 화면 미리보기 (포털 틀 없이 실제 화면 그대로) */}

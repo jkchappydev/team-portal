@@ -1,4 +1,4 @@
-import { Anchor, Box, Grid, Group, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Anchor, Box, Grid, Group, SimpleGrid, Skeleton, Stack, Text, UnstyledButton } from "@mantine/core";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { listNewCs } from "../api/cs";
@@ -19,6 +19,7 @@ import { statusesByDay, monthsOf, thisWeekDays, weekDayLabel } from "./thisWeek"
 import { CURRENT_HIGHLIGHT_BACKGROUND, CURRENT_HIGHLIGHT_BORDER_COLOR, CURRENT_HIGHLIGHT_RING } from "../workstatus/highlight";
 import { DayLabel } from "../workstatus/DayLabel";
 import { useMediaQuery } from "@mantine/hooks";
+import { PageGate } from "../layout/PageGate";
 
 const MOBILE_QUERY = "(max-width: 47.99em)";
 // 최근 수정된 게시글·신규 CS는 최근 것부터 이 개수만
@@ -39,12 +40,9 @@ function todayString(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-// 이번 주 월~금 누가 연차·반차·출장·외근 등인지 (근무 상황표와 같은 칩 색)
-function WeekStatuses() {
-  const days = thisWeekDays();
-  const months = monthsOf(days);
-  const today = todayString();
-  // 근무 상황표와 같은 조회 키를 써서 화면을 오가도 다시 받지 않음
+// 이번 주 근무·공휴일 조회 (근무 상황표와 같은 조회 키를 써서 화면을 오가도 다시 받지 않음, 화면 진입 필수 데이터로도 씀)
+function useWeekStatusQueries() {
+  const months = monthsOf(thisWeekDays());
   const statusQueries = useQueries({
     queries: months.map(({ year, month }) => ({
       queryKey: ["workStatuses", year, month],
@@ -57,9 +55,19 @@ function WeekStatuses() {
       queryFn: () => listHolidays(year, month),
     })),
   });
+  return { statusQueries, holidayQueries };
+}
+
+// 이번 주 월~금 누가 연차·반차·출장·외근 등인지 (근무 상황표와 같은 칩 색)
+function WeekStatuses() {
+  const days = thisWeekDays();
+  const today = todayString();
+  const { statusQueries, holidayQueries } = useWeekStatusQueries();
   const byDay = statusesByDay(days, statusQueries.flatMap((q) => q.data ?? []));
   const holidays = new Map(holidayQueries.flatMap((q) => q.data ?? []).map((h) => [h.date, h.name]));
   const failed = statusQueries.some((q) => q.isError);
+  // 근무·공휴일을 모두 받을 때까지는 자리 표시만 (받기 전 "없음"이나 일부만 먼저 보였다가 칸이 두 번 바뀌지 않게)
+  const loading = [...statusQueries, ...holidayQueries].some((q) => q.isPending);
   const mobile = useMediaQuery(MOBILE_QUERY) ?? false;
 
   return (
@@ -83,8 +91,9 @@ function WeekStatuses() {
                 }}>
                 <DayLabel date={day.date} holiday={!!holiday} today={isToday} />
                 <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
-                  {holiday && <Text size="xs" c="red" fw={600} lh={1.2}>{holiday}</Text>}
-                  {items.map((item) => (
+                  {loading && <Skeleton h={10} w="40%" radius="sm" animate={false} />}
+                  {!loading && holiday && <Text size="xs" c="red" fw={600} lh={1.2}>{holiday}</Text>}
+                  {!loading && items.map((item) => (
                     <Text key={item.id} size="xs" title={item.label} className="ws-chip"><StatusLabel item={item} /></Text>
                   ))}
                 </Stack>
@@ -99,7 +108,7 @@ function WeekStatuses() {
           const holiday = holidays.get(day.date);
           const isToday = day.date === today;
           return (
-            <Box key={day.date} p="xs" data-today={isToday || undefined} aria-label={weekDayLabel(day)}
+            <Box key={day.date} p="xs" className="home-day" data-today={isToday || undefined} aria-label={weekDayLabel(day)}
               // 오늘은 근무 상황표 달력처럼 옅은 노란 바탕과 노란 테두리로 강조
               style={{
                 borderRadius: 8,
@@ -110,12 +119,13 @@ function WeekStatuses() {
               <Group gap={6} mb={6} wrap="nowrap">
                 <Text size="sm" fw={600} c={holiday ? "red" : undefined}>{weekDayLabel(day)}</Text>
               </Group>
-              {holiday && <Text size="xs" c="red" mb={4}>{holiday}</Text>}
+              {!loading && holiday && <Text size="xs" c="red" mb={4}>{holiday}</Text>}
               <Stack gap={4}>
-                {items.map((item) => (
+                {!loading && items.map((item) => (
                   <Text key={item.id} size="xs" title={item.label} className="ws-chip"><StatusLabel item={item} /></Text>
                 ))}
-                {items.length === 0 && !holiday && <Text size="xs" c="dimmed">없음</Text>}
+                {loading && <Skeleton h={10} w="55%" radius="sm" mt={4} animate={false} />}
+                {!loading && !failed && items.length === 0 && !holiday && <Text size="xs" c="dimmed">없음</Text>}
               </Stack>
             </Box>
           );
@@ -123,6 +133,20 @@ function WeekStatuses() {
       </SimpleGrid>
       )}
     </Panel>
+  );
+}
+
+// 목록 패널 자리 표시: 받기 전에도 목록 줄 높이(49px)만큼 LIST_LIMIT줄을 잡아 두어 패널 높이가 바뀌지 않게
+function ListPlaceholder() {
+  return (
+    <Stack gap={0} aria-busy>
+      {Array.from({ length: LIST_LIMIT }, (_, index) => (
+        <Stack key={index} gap={8} justify="center" h={49} px="xs">
+          <Skeleton h={12} w="65%" radius="sm" animate={false} />
+          <Skeleton h={10} w="40%" radius="sm" animate={false} />
+        </Stack>
+      ))}
+    </Stack>
   );
 }
 
@@ -135,6 +159,7 @@ function RecentPosts() {
   return (
     <Panel title="최근 수정된 게시글">
       {isError && <Text size="sm" c="red">최근 수정된 게시글을 불러오지 못했습니다.</Text>}
+      {isLoading && <ListPlaceholder />}
       {!isLoading && !isError && posts.length === 0 && <Text size="sm" c="dimmed">수정된 게시글이 없습니다.</Text>}
       <Stack gap={0}>
         {posts.slice(0, LIST_LIMIT).map((post) => (
@@ -161,6 +186,7 @@ function NewCsList() {
   return (
     <Panel title="신규 CS">
       {isError && <Text size="sm" c="red">신규 CS를 불러오지 못했습니다.</Text>}
+      {isLoading && <ListPlaceholder />}
       {data && !data.configured && <Upcoming message="CS 시스템 연동 설정이 없습니다." />}
       {!isLoading && data?.configured && items.length === 0 && <Text size="sm" c="dimmed">신규 CS가 없습니다.</Text>}
       <Stack gap={0}>
@@ -198,8 +224,13 @@ const GRID_BREAKPOINTS = { xs: "400px", sm: "600px", md: "760px", lg: "900px", x
 export function MainPage() {
   // 서버 모니터링은 개발팀 전용 (다른 팀은 주간 업무만 한 줄 전체로)
   const monitoring = showsMonitoring(useViewedTeam());
+  // 화면 진입 필수 데이터: 이번 주 근무 현황(맨 위 칸)과 프로젝트 목록(칸 높이를 정함)
+  // 최근 게시글·신규 CS·주간 업무·서버는 칸 하나씩만 쓰는 부가 데이터라 기다리지 않고 칸 안 자리 표시로
+  const { statusQueries, holidayQueries } = useWeekStatusQueries();
+  const spaces = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
   return (
-    <Stack gap="md">
+    <PageGate queries={[...statusQueries, ...holidayQueries, spaces]} errorMessage="메인 화면 정보를 불러오지 못했습니다.">
+    <Stack gap="md" className="home-page">
       <WeekStatuses />
       <ProjectGallery />
       <Grid gap="md" type="container" breakpoints={GRID_BREAKPOINTS}>
@@ -211,5 +242,6 @@ export function MainPage() {
         {monitoring && <Grid.Col span={{ base: 12, lg: 6 }}><ServerMonitor /></Grid.Col>}
       </Grid>
     </Stack>
+    </PageGate>
   );
 }

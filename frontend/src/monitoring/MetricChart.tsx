@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { PointerEvent, ReactNode } from "react";
 import { Box, Paper, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
+import { useDrawPaths } from "../motion/useDrawPaths";
 
 export interface ChartPoint {
   // 구간 시작 시각 (ms)
@@ -163,6 +164,10 @@ export function MetricChart({ title, icon, color, points, from, to, bucketMs, ki
     setHover(best);
   };
 
+  // 처음 그려질 때 선을 따라 그림 (다크 모드)
+  const svgRef = useRef<SVGSVGElement>(null);
+  useDrawPaths(svgRef, width > 0 && lines.some((line) => line.length > 1));
+
   const summary = latest?.v != null ? `${title} 그래프, 최근 ${format(latest.v)}` : `${title} 그래프, 기록 없음`;
 
   return (
@@ -170,7 +175,7 @@ export function MetricChart({ title, icon, color, points, from, to, bucketMs, ki
       <Text size="sm" fw={600} mb="sm" className="icon-text">{icon && <span className="metric-chart-icon" style={{ color }}>{icon}</span>}{title}</Text>
       <Box ref={ref} pos="relative" h={HEIGHT}>
         {width > 0 && (
-          <svg width={width} height={HEIGHT} role="img" aria-label={summary} className="metric-chart">
+          <svg ref={svgRef} width={width} height={HEIGHT} role="img" aria-label={summary} className="metric-chart">
             {yTicks.map((v) => (
               <g key={`y-${v}`}>
                 <line x1={MARGIN.left} x2={MARGIN.left + plotW} y1={y(v)} y2={y(v)} className="metric-chart-grid" />

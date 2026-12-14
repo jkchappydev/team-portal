@@ -46,6 +46,12 @@ describe("useReorderAnimation", () => {
     rerender(<List ids={[3, 1, 2]} />);
     expect(animate).not.toHaveBeenCalled();
   });
+
+  it("끌기 전에는 다시 그려져도 줄 위치를 재지 않는다 (화면 이동마다 강제 배치 계산 방지)", () => {
+    const { rerender } = render(<List ids={[1, 2, 3]} />);
+    rerender(<List ids={[1, 2, 3, 4]} />);
+    expect(HTMLElement.prototype.getBoundingClientRect).not.toHaveBeenCalled();
+  });
 });
 
 describe("markNewItem", () => {

@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { WbsDto, WbsRowDto } from "../api/wbs";
 import { createWbsTask, deleteWbsTask, getWbs, moveWbsTask, updateWbsTask } from "../api/wbs";
 import { WbsBoard } from "./WbsBoard";
+import { pickDate } from "../layout/pickDate.testutil";
 
 function row(partial: Partial<WbsRowDto>): WbsRowDto {
   return {
@@ -155,7 +156,7 @@ describe("WbsBoard", () => {
   it("기준일을 바꾸면 그 날짜로 다시 조회한다", async () => {
     renderBoard();
     const base = await screen.findByLabelText("기준일");
-    fireEvent.change(base, { target: { value: "2023-06-09" } });
+    await pickDate(base, "2023-06-09");
     await waitFor(() => expect(getWbs).toHaveBeenCalledWith(7, "2023-06-09"));
   });
 

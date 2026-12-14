@@ -37,8 +37,22 @@ describe("ContactsPage", () => {
 
   function renderPage() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<MantineProvider><QueryClientProvider client={client}><ContactsPage /></QueryClientProvider></MantineProvider>);
+    return render(<MantineProvider><QueryClientProvider client={client}><ContactsPage /></QueryClientProvider></MantineProvider>);
   }
+
+  it("받기 전에는 빈 목록·'없습니다' 안내·인원 수 대신 공통 로딩 표시만 보이고, 받으면 실제 카드로 바뀐다", async () => {
+    let resolve!: (value: Awaited<ReturnType<typeof listContacts>>) => void;
+    vi.mocked(listContacts).mockReturnValue(new Promise((done) => { resolve = done; }));
+    renderPage();
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByText("외부 연락처")).toBeNull();
+    expect(screen.queryByText("등록된 연락처가 없습니다.")).toBeNull();
+    expect(screen.queryByText("0명")).toBeNull();
+    resolve([hong, kim]);
+    expect(await screen.findByText("홍길동")).toBeTruthy();
+    expect(screen.getByText("2명")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 
   it("업체·이메일·전화번호·관련 프로젝트를 명함 카드로 보여주고 이메일·전화는 바로 걸 수 있다", async () => {
     renderPage();

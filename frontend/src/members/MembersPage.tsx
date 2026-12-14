@@ -16,6 +16,7 @@ import { MemberInfoForm } from "./MemberInfoForm";
 import { ToneBadge } from "./RankBadge";
 import type { BadgeTone } from "./RankBadge";
 import { canGrantDeveloper } from "../layout/teamMenus";
+import { PageGate } from "../layout/PageGate";
 import { SeatChart } from "./SeatChart";
 import { OrgTree } from "./OrgTree";
 import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
@@ -263,8 +264,11 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
   const client = useQueryClient();
   const { user, me } = useCurrentUser();
   const admin = mode === "manage" && !!user?.admin;
-  const { data: members = [], error } = useQuery({ queryKey: ["members", true], queryFn: () => listMembers(true) });
-  const { data: requests = [] } = useQuery({ queryKey: ["admin", "signup-requests"], queryFn: listSignupRequests, enabled: admin });
+  // 화면 진입 필수 데이터: 부서원 목록과 (관리자) 가입 요청 (받기 전 공통 로딩 표시, layout/PageGate)
+  const membersQuery = useQuery({ queryKey: ["members", true], queryFn: () => listMembers(true) });
+  const requestsQuery = useQuery({ queryKey: ["admin", "signup-requests"], queryFn: listSignupRequests, enabled: admin });
+  const { data: members = [], error } = membersQuery;
+  const { data: requests = [] } = requestsQuery;
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ["members"] });
     void client.invalidateQueries({ queryKey: ["admin"] });
@@ -278,7 +282,8 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
   if (mode === "manage" && me && !user?.admin) return <Navigate to="/team" replace />;
 
   return (
-    // 다른 메뉴 화면과 같은 최대 폭 (부서 관리는 트리와 가입 요청, 부서원 목록은 트리와 전화기 사용법을 나란히)
+    <PageGate queries={[membersQuery, requestsQuery]} errorMessage="부서원 목록을 불러오지 못했습니다.">
+    {/* 다른 메뉴 화면과 같은 최대 폭 (부서 관리는 트리와 가입 요청, 부서원 목록은 트리와 전화기 사용법을 나란히) */}
     <Stack maw={PAGE_MAX_WIDTH} gap="xl">
       <PageHeader>
         <PageTitle>{mode === "manage" ? "부서 관리" : "부서원 목록"}</PageTitle>
@@ -350,6 +355,7 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
       {/* 부서원 목록에서만: 사무실 자리 배치도 (자리가 바뀌면 관리자가 이미지를 바꿈) */}
       {mode === "list" && <SeatChart admin={!!user?.admin} />}
     </Stack>
+    </PageGate>
   );
 }
 

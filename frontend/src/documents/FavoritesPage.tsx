@@ -12,6 +12,7 @@ import { PageIcon } from "./PageIconView";
 import { listSpaces } from "../api/spaces";
 import { useReorderAnimation } from "../layout/reorderAnimation";
 import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
+import { PageGate } from "../layout/PageGate";
 
 
 
@@ -20,7 +21,9 @@ const DRAG_TYPE = "application/x-portal-favorite";
 // 즐겨찾기한 페이지 목록 (흰 면 위 줄, 줄을 끌어서 순서 변경, 오른쪽 별로 제거)
 export function FavoritesPage() {
   const queryClient = useQueryClient();
-  const { data: favorites = [], error, isLoading } = useQuery({ queryKey: FAVORITES_KEY, queryFn: listFavorites });
+  // 화면 진입 필수 데이터: 즐겨찾기 목록 (받기 전 공통 로딩 표시, layout/PageGate)
+  const favoritesQuery = useQuery({ queryKey: FAVORITES_KEY, queryFn: listFavorites });
+  const { data: favorites = [], error } = favoritesQuery;
   // 프로젝트 본문 즐겨찾기만 폴더 아이콘 (최상위 페이지 본문은 페이지 아이콘)
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
   const projectIds = new Set(spaces.filter((space) => space.kind === "PROJECT").map((space) => space.id));
@@ -73,7 +76,8 @@ export function FavoritesPage() {
   const locationOf = (favorite: FavoriteDto) => (favorite.home ? null : spaces.find((space) => space.id === favorite.spaceId)?.name ?? null);
 
   return (
-    // 공유 보관함과 같은 머리(제목 + 옅은 개수), 목록은 흰 면 위 줄
+    <PageGate queries={[favoritesQuery]} errorMessage="즐겨찾기를 불러오지 못했습니다.">
+    {/* 공유 보관함과 같은 머리(제목 + 옅은 개수), 목록은 흰 면 위 줄 */}
     <Stack maw={PAGE_MAX_WIDTH} gap="md">
       <PageHeader>
         <Group gap="xs">
@@ -86,7 +90,7 @@ export function FavoritesPage() {
       {reorder.error && (
         <Alert color="red">{reorder.error instanceof ApiError ? reorder.error.message : "순서를 바꾸지 못했습니다."}</Alert>
       )}
-      {!isLoading && !error && favorites.length === 0 ? (
+      {!error && favorites.length === 0 ? (
         <Paper withBorder radius="md" px="md" py="xl">
           <Text size="sm" c="dimmed" ta="center">즐겨찾기한 페이지가 없습니다.</Text>
         </Paper>
@@ -148,5 +152,6 @@ export function FavoritesPage() {
         </Paper>
       )}
     </Stack>
+    </PageGate>
   );
 }

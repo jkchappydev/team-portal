@@ -18,6 +18,7 @@ import { formatDateTime } from "./format";
 import { PageIcon } from "./PageIconView";
 import { useLastValue } from "../layout/useLastValue";
 import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
+import { PageGate } from "../layout/PageGate";
 
 // 하위 페이지 한 단계당 들여쓰기 폭
 const INDENT = 20;
@@ -370,7 +371,9 @@ function PurgeModal({ request, pending, error, onClose, onConfirm }: PurgeModalP
 export function TrashPage() {
   const queryClient = useQueryClient();
   const mobile = useMediaQuery("(max-width: 47.99em)") ?? false;
-  const { data, error } = useQuery({ queryKey: ["trash"], queryFn: getTrash });
+  // 화면 진입 필수 데이터: 휴지통 목록 (받기 전 공통 로딩 표시, layout/PageGate)
+  const trashQuery = useQuery({ queryKey: ["trash"], queryFn: getTrash });
+  const { data, error } = trashQuery;
   const [filter, setFilter] = useState<TrashFilter>("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -483,7 +486,8 @@ export function TrashPage() {
   };
 
   return (
-    // 넓은 화면에서 비우기 버튼·검색 칸이 표와 함께 화면 오른쪽 끝까지 밀려나지 않게 공유 보관함·외부 연락처와 같은 최대 폭
+    <PageGate queries={[trashQuery]} errorMessage="휴지통을 불러오지 못했습니다.">
+    {/* 넓은 화면에서 비우기 버튼·검색 칸이 표와 함께 화면 오른쪽 끝까지 밀려나지 않게 공유 보관함·외부 연락처와 같은 최대 폭 */}
     <Box maw={PAGE_MAX_WIDTH}>
       <PageHeader mb="md">
         <PageTitle>휴지통</PageTitle>
@@ -605,5 +609,6 @@ export function TrashPage() {
         }}
       />
     </Box>
+    </PageGate>
   );
 }

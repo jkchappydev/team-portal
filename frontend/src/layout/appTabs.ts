@@ -60,14 +60,11 @@ export function syncActivePath(state: AppTabsState, path: string): AppTabsState 
   return { ...state, tabs: state.tabs.map((tab) => (tab.id === state.activeId ? { ...tab, path } : tab)) };
 }
 
-// 지금 탭 바로 오른쪽에 새 탭을 열고 그 탭으로 옮김 (상한이면 그대로)
+// 새 탭은 지금 탭 위치와 상관없이 맨 끝에 열고 그 탭으로 옮김 (상한이면 그대로)
 export function openTab(state: AppTabsState, path: string = HOME_PATH): AppTabsState {
   if (state.tabs.length >= MAX_TABS) return state;
   const id = newTabId();
-  const index = state.tabs.findIndex((tab) => tab.id === state.activeId);
-  const tabs = [...state.tabs];
-  tabs.splice(index + 1, 0, { id, path });
-  return { tabs, activeId: id };
+  return { tabs: [...state.tabs, { id, path }], activeId: id };
 }
 
 export function activateTab(state: AppTabsState, id: string): AppTabsState {

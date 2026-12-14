@@ -1,4 +1,5 @@
 import { Box, Button, Group, Modal, Stack, Text, UnstyledButton } from "@mantine/core";
+import { ModalFooter } from "./ModalFooter";
 import type { LinkDto } from "../api/links";
 import { copyText } from "../documents/clipboard";
 import { showToast } from "../toast/toastStore";
@@ -97,16 +98,9 @@ function LinkInfoBody({ link, onClose }: { link: LinkDto; onClose: () => void })
           </Text>
         </Stack>
       </Stack>
-      <Group
-        justify="flex-end"
-        gap="xs"
-        px="lg"
-        py="sm"
-        bg="var(--mantine-color-default-hover)"
-        style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}
-      >
+      <ModalFooter>
         <Button variant="default" onClick={onClose}>닫기</Button>
-      </Group>
+      </ModalFooter>
     </>
   );
 }

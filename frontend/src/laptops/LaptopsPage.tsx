@@ -15,6 +15,8 @@ import { LaptopListDialog } from "./LaptopListDialog";
 import { LoanDialog } from "./LoanDialog";
 import { formatDate, formatDay, formatPeriod, inUse, monthRange, returnLabel } from "./loanTime";
 import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
+import { SkeletonRows, SkeletonTableRows } from "../layout/LoadingSkeleton";
+import { PageGate } from "../layout/PageGate";
 import { ChevronLineIcon } from "../documents/DefaultIcons";
 
 const DAY_MS = 24 * 3_600_000;
@@ -54,18 +56,23 @@ export function LaptopsPage() {
   const [returning, setReturning] = useState<LoanDto | null>(null);
   const returningShown = useLastValue(returning);
 
-  const { data: laptops = [] } = useQuery({ queryKey: LAPTOPS_KEY, queryFn: listLaptops });
+  // 화면 진입 필수 데이터: 노트북 목록, 이번 달 대여 기록, 지금 상태용 대여 (받기 전 공통 로딩 표시, layout/PageGate)
+  // 진입 뒤 다른 달로 옮겨 캐시가 없는 달을 받는 동안은 대여 기록 칸에 자리 표시
+  const laptopsQuery = useQuery({ queryKey: LAPTOPS_KEY, queryFn: listLaptops });
+  const { data: laptops = [] } = laptopsQuery;
   const range = monthRange(month.year, month.month);
-  const { data: loans = [], error } = useQuery({
+  const loansQuery = useQuery({
     queryKey: [...LOANS_KEY, month.year, month.month],
     queryFn: () => listLoans(range.from, range.to),
   });
+  const { data: loans = [], error, isPending: loansLoading } = loansQuery;
   // 지금 상태: 앞뒤 30일 대여 (1분마다 새로 받음)
-  const { data: around = [] } = useQuery({
+  const aroundQuery = useQuery({
     queryKey: [...LOANS_KEY, "around"],
     queryFn: () => listLoans(new Date(Date.now() - 30 * DAY_MS), new Date(Date.now() + 30 * DAY_MS)),
     refetchInterval: 60_000,
   });
+  const { data: around = [] } = aroundQuery;
   const refresh = () => void client.invalidateQueries({ queryKey: LOANS_KEY });
 
   const returned = useMutation({ mutationFn: (id: number) => toggleReturned(id), onSuccess: () => { refresh(); setReturning(null); } });
@@ -104,6 +111,7 @@ export function LaptopsPage() {
   );
 
   return (
+    <PageGate queries={[laptopsQuery, loansQuery, aroundQuery]} errorMessage="노트북 정보를 불러오지 못했습니다.">
     <Stack maw={PAGE_MAX_WIDTH} gap="xl">
       <PageHeader>
         <PageTitle>노트북 관리</PageTitle>
@@ -154,7 +162,9 @@ export function LaptopsPage() {
         {mobile ? (
           // 좁은 화면: 노트북·반납 여부·메뉴 한 줄, 아래로 표 머리글과 같은 이름을 붙인 사용 일시·내용·주관부서 / 팀·담당자·신청일·비고
           <Paper withBorder radius="md" component="ul" m={0} p={0} style={{ listStyle: "none", overflow: "hidden" }} aria-label="대여 기록">
-            {loans.length === 0 && <Text component="li" size="sm" c="dimmed" ta="center" py="lg">대여 기록이 없습니다.</Text>}
+            {/* 받기 전(캐시 없음)에는 "없습니다" 안내 대신 공통 자리 표시 */}
+            {loansLoading && !error && <li><SkeletonRows rows={4} rowHeight={72} divided /></li>}
+            {!loansLoading && loans.length === 0 && <Text component="li" size="sm" c="dimmed" ta="center" py="lg">대여 기록이 없습니다.</Text>}
             {loans.map((loan) => (
               <Box component="li" key={loan.id} px={16} py={12} className="laptop-loan-item">
                 <Group justify="space-between" wrap="nowrap" gap={8}>
@@ -209,7 +219,8 @@ export function LaptopsPage() {
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {loans.length === 0 && (
+                {loansLoading && !error && <SkeletonTableRows rows={4} columns={9} />}
+                {!loansLoading && loans.length === 0 && (
                   <Table.Tr><Table.Td colSpan={9}><Text size="sm" c="dimmed" ta="center" py="md">대여 기록이 없습니다.</Text></Table.Td></Table.Tr>
                 )}
                 {loans.map((loan) => (
@@ -258,5 +269,6 @@ export function LaptopsPage() {
         </Group>
       </Modal>
     </Stack>
+    </PageGate>
   );
 }

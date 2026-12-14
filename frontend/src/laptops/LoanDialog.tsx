@@ -9,6 +9,7 @@ import type { MemberDto } from "../api/members";
 import { listSubTeams, listTeams } from "../api/teams";
 import { useLastValue } from "../layout/useLastValue";
 import { fromLocalInput, joinLocalInput, shiftLocalInput, splitLocalInput, timeOptions, toLocalInput } from "./loanTime";
+import { DateField } from "../layout/DateField";
 
 interface Props {
   laptops: LaptopDto[];
@@ -33,7 +34,7 @@ const DURATIONS = [1, 2, 3, 4];
 const END_OF_DAY = "18:00";
 
 // 날짜 칸 + 30분 단위 시각 선택 (datetime-local 값 하나를 날짜·시각 두 칸으로 나눠 입력)
-// 직접 입력은 막고 고르기만 함: 날짜 칸은 눌러서 달력으로만(키 입력은 Tab 이동만 허용), 시각은 목록에서만
+// 직접 입력은 막고 고르기만 함: 날짜 칸은 공통 달력에서, 시각은 목록에서만
 function DateTimeField({ label, value, onChange, error }: {
   label: string;
   value: string;
@@ -44,15 +45,8 @@ function DateTimeField({ label, value, onChange, error }: {
   return (
     <Input.Wrapper label={label} withAsterisk error={error}>
       <Group gap="xs" wrap="nowrap" align="flex-start">
-        <TextInput type="date" aria-label={`${label} 날짜`} value={date} style={{ flex: 1 }} error={!!error}
-          onClick={(e) => e.currentTarget.showPicker?.()}
-          onKeyDown={(e) => {
-            if (e.key === "Tab") return;
-            e.preventDefault();
-            if (e.key === "Enter" || e.key === " ") e.currentTarget.showPicker?.();
-          }}
-          onPaste={(e) => e.preventDefault()}
-          onChange={(e) => onChange(joinLocalInput(e.currentTarget.value, time))} />
+        <DateField aria-label={`${label} 날짜`} value={date} style={{ flex: 1 }} error={!!error}
+          onChange={(next) => next && onChange(joinLocalInput(next, time))} />
         <Select aria-label={`${label} 시각`} w={104} allowDeselect={false} maxDropdownHeight={240} error={!!error}
           data={timeOptions(time)} value={time || null} onChange={(v) => v && onChange(joinLocalInput(date, v))} />
       </Group>

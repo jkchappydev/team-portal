@@ -7,6 +7,7 @@ import type { AccessEvent, AccessLogDto } from "../api/accessLogs";
 import { listMembers } from "../api/members";
 import { useCurrentUser } from "../user/currentUser";
 import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
+import { PageGate } from "../layout/PageGate";
 import { actorLabel, browserLabel, detailLabel, EVENT_LABELS, eventLabel, formatDateTime, isWarning, targetLabel } from "./accessLogFormat";
 
 const PERIODS = [
@@ -44,13 +45,14 @@ export function AccessLogsPage() {
     keyword: debouncedKeyword,
     page,
   };
-  const { data, error, isFetching } = useQuery({
+  const logsQuery = useQuery({
     queryKey: [...ACCESS_LOGS_KEY, search],
     queryFn: () => searchAccessLogs(search),
     enabled: admin,
     // 쪽·조건을 바꾸는 동안 이전 목록을 남겨 화면이 비지 않게
     placeholderData: keepPreviousData,
   });
+  const { data, error, isFetching } = logsQuery;
   const { data: members = [] } = useQuery({ queryKey: ["members", true], queryFn: () => listMembers(true), enabled: admin });
 
   // 조건을 바꾸면 첫 쪽부터
@@ -67,6 +69,9 @@ export function AccessLogsPage() {
 
   const logs = data?.items ?? [];
   return (
+    // 화면 진입 필수 데이터: 첫 쪽 접근 기록 (받기 전 공통 로딩 표시, 쪽·조건을 바꿀 때는 앞 목록을 둔 채 받음, layout/PageGate)
+    // 팀원 고르기 목록은 부가 데이터라 기다리지 않음
+    <PageGate queries={[logsQuery]} errorMessage="접근 기록을 불러오지 못했습니다.">
     <Stack maw={PAGE_MAX_WIDTH} gap="xl">
       <PageHeader>
         <PageTitle>접근 기록</PageTitle>
@@ -156,6 +161,7 @@ export function AccessLogsPage() {
         )}
       </Stack>
     </Stack>
+    </PageGate>
   );
 }
 

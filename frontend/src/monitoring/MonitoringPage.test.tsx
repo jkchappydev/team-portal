@@ -1,6 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { waitForPage } from "../layout/waitForPage";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getServerHistory, getGrafanaLinks, getServerStatuses, getServiceStatus } from "../api/monitor";
@@ -27,7 +28,7 @@ describe("MonitoringPage", () => {
   });
   afterEach(cleanup);
 
-  function renderPage() {
+  async function renderPage() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <MantineProvider>
@@ -36,6 +37,7 @@ describe("MonitoringPage", () => {
         </QueryClientProvider>
       </MantineProvider>,
     );
+    await waitForPage();
   }
 
   it("서버 기본 정보와 애플리케이션 상태를 정상·장애로 보여주고 DB 영역은 없다", async () => {
@@ -50,7 +52,7 @@ describe("MonitoringPage", () => {
         { server: null, name: "MySQL", target: "host.docker.internal:3306", kind: "TCP", up: true, statusCode: null, responseMs: 1, message: null },
       ],
     });
-    renderPage();
+    await renderPage();
 
     expect(await within(screen.getByRole("region", { name: "기본 정보" })).findByText("포털 서버")).toBeTruthy();
     const apps = await screen.findByRole("region", { name: "애플리케이션" });
@@ -65,12 +67,12 @@ describe("MonitoringPage", () => {
 
   it("아직 확인 전이면 확인 중이라고 안내하고, 대상이 없으면 설정 안내를 보여준다", async () => {
     vi.mocked(getServiceStatus).mockResolvedValue({ checkedAt: null, portalDatabase: null, apps: [], databases: [] });
-    renderPage();
+    await renderPage();
     expect(await screen.findByText("애플리케이션 상태를 확인하는 중입니다.")).toBeTruthy();
 
     cleanup();
     vi.mocked(getServiceStatus).mockResolvedValue({ checkedAt: new Date().toISOString(), portalDatabase: null, apps: [], databases: [] });
-    renderPage();
+    await renderPage();
     expect(await screen.findByText("모니터링할 애플리케이션이 없습니다.")).toBeTruthy();
   });
 
@@ -92,7 +94,7 @@ describe("MonitoringPage", () => {
       ],
       databases: [],
     });
-    renderPage();
+    await renderPage();
 
     const apps = await screen.findByRole("region", { name: "애플리케이션" });
     expect(within(apps).getByText("팀 포털")).toBeTruthy();
@@ -117,7 +119,7 @@ describe("MonitoringPage", () => {
     vi.mocked(getServerStatuses).mockResolvedValue([{ available: true, serverName: "포털 서버", osName: null, kernel: null,
       cpuPercent: 10, cpuCores: 4, memoryUsedBytes: 1, memoryTotalBytes: 2, uptimeSeconds: 100, disks: [],
       networkRxBytesPerSec: 2334.72, networkTxBytesPerSec: null, checkedAt: new Date().toISOString() }]);
-    renderPage();
+    await renderPage();
 
     const history = await screen.findByRole("region", { name: "사용 기록" });
     for (const title of ["CPU 사용률", "메모리 사용률", "네트워크 수신", "네트워크 송신"]) {
@@ -140,7 +142,7 @@ describe("MonitoringPage", () => {
     // 10초 전에 확인 -> 다음 확인 결과는 32초 뒤라 22초 남음
     vi.mocked(getServiceStatus).mockResolvedValue({ checkedAt: new Date(Date.now() - 10_000).toISOString(),
       portalDatabase: null, apps: [], databases: [] });
-    renderPage();
+    await renderPage();
 
     expect(await screen.findByText(/^2[12]초 후 새로고침$/)).toBeTruthy();
     expect(screen.queryByText(/마지막 확인/)).toBeNull();
@@ -154,7 +156,7 @@ describe("MonitoringPage", () => {
       { ...base, available: true, serverName: "10.0.0.1 (개발서버)" },
       { ...base, available: false, serverName: "10.0.0.2 (스쿨북스)" },
     ]);
-    renderPage();
+    await renderPage();
 
     const overview = screen.getByRole("region", { name: "기본 정보" });
     expect(await within(overview).findByText("Online")).toBeTruthy();
@@ -167,7 +169,7 @@ describe("MonitoringPage", () => {
     expect(within(overview).getByText("서버 정보를 읽을 수 없습니다.")).toBeTruthy();
   });
 
-  it("서버 고르기 칸은 \"IP (이름)\"을 이름과 IP 두 줄로 나눠 보여준다", () => {
+  it("서버 고르기 칸은 \"IP (이름)\"을 이름과 IP 두 줄로 나눠 보여준다", async () => {
     expect(splitServerName("211.252.85.222 (더북리스트, EDC)")).toEqual({ title: "더북리스트, EDC", address: "211.252.85.222" });
     expect(splitServerName("포털 서버")).toEqual({ title: "포털 서버", address: null });
   });

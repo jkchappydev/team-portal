@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Alert, Button, Group, Modal, Stack, Text, Textarea, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
+import { Alert, Button, Modal, Stack, Text, Textarea, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
+import { ModalFooter } from "./ModalFooter";
 import { IconPicker } from "../documents/IconPicker";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createLink, LINKS_KEY, updateLink } from "../api/links";
@@ -159,17 +160,10 @@ function LinkBody({ onClose, editing }: { onClose: () => void; editing: LinkDto 
         />
         {add.error && !invalid && <Alert color="red">{editing ? "링크를 수정하지 못했습니다." : "링크를 추가하지 못했습니다."}</Alert>}
       </Stack>
-      <Group
-        justify="flex-end"
-        gap="xs"
-        px="lg"
-        py="sm"
-        bg="var(--mantine-color-default-hover)"
-        style={{ borderTop: "1px solid var(--mantine-color-default-border)" }}
-      >
+      <ModalFooter>
         <Button variant="default" onClick={onClose}>취소</Button>
         <Button onClick={submit} loading={add.isPending} disabled={!ready}>{editing ? "저장" : "추가"}</Button>
-      </Group>
+      </ModalFooter>
     </>
   );
 }

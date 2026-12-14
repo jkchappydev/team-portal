@@ -1,4 +1,4 @@
-import { Anchor, Text, UnstyledButton } from "@mantine/core";
+import { Anchor, Skeleton, Text, UnstyledButton } from "@mantine/core";
 import { Link, useNavigate } from "react-router-dom";
 import { Panel } from "./Panel";
 import type { ServerStatusDto } from "../api/monitor";
@@ -45,14 +45,26 @@ function UsageCell({ label, server, usage, name }: { label: string; server: stri
 }
 
 // 메인 모니터링 칸: 모든 서버를 한 줄씩 CPU·메모리·디스크 막대로 (고르지 않아도 어느 서버가 찼는지 바로 보임)
+// 받기 전 자리 표시 서버 줄 수 (서버 수는 미리 알 수 없어 운영 서버 대부분이 들어가는 수로 잡음)
+const PLACEHOLDER_ROWS = 5;
+
 // 줄을 누르면 그 서버를 고른 채로 모니터링 상세 화면을 엶 (상세 화면이 같은 선택 기억을 씀)
 export function ServerTable() {
   const navigate = useNavigate();
-  const { list, select, isError } = useServerSelection();
+  const { list, select, isError, isPending } = useServerSelection();
 
   return (
     <div className="server-table">
       {isError && <Text size="sm" c="red" mb="xs">서버 정보를 불러오지 못했습니다.</Text>}
+      {/* 받기 전: 머리 줄과 서버 줄 높이만큼 자리 표시 (패널 높이가 데이터 도착 후 크게 바뀌지 않게) */}
+      {isPending && (
+        <div aria-busy>
+          <div className="server-table-row is-head" aria-hidden><Skeleton h={10} w="30%" radius="sm" animate={false} /></div>
+          {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) => (
+            <div key={index} className="server-table-row" aria-hidden><Skeleton h={12} w="80%" radius="sm" animate={false} /></div>
+          ))}
+        </div>
+      )}
       {list.length > 0 && (
         <div className="server-table-row is-head" aria-hidden>
           {["서버", "CPU", "MEMORY", "DISK"].map((label) => (

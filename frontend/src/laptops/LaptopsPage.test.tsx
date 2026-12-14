@@ -6,6 +6,7 @@ import { createLoan, listLaptops, listLoans, toggleReturned } from "../api/lapto
 import type { LoanDto } from "../api/laptops";
 import { useCurrentUser } from "../user/currentUser";
 import { LaptopsPage } from "./LaptopsPage";
+import { pickDate } from "../layout/pickDate.testutil";
 
 vi.mock("../api/laptops", async (original) => ({
   ...(await original<typeof import("../api/laptops")>()),
@@ -92,7 +93,11 @@ describe("LaptopsPage", () => {
     await screen.findByRole("button", { name: "회의1 메뉴" });
     fireEvent.click(screen.getByRole("button", { name: "예약하기" }));
     const dialog = await screen.findByRole("dialog", { name: "노트북 예약" });
-    const value = (label: string) => (within(dialog).getAllByLabelText(label).find((el) => el.tagName === "INPUT") as HTMLInputElement).value;
+    // 시각은 Select 입력값, 날짜는 공통 날짜 칸(버튼)에 보이는 "YYYY-MM-DD"
+    const value = (label: string) => {
+      const field = within(dialog).getAllByLabelText(label).find((el) => el.tagName === "INPUT" || el.tagName === "BUTTON")!;
+      return field.tagName === "INPUT" ? (field as HTMLInputElement).value : field.textContent!.trim();
+    };
     // 기본은 다음 정시부터 2시간이라 2시간 버튼이 선택 상태
     const startTime = value("시작 일시 시각");
     expect(startTime).toMatch(/^\d{2}:00$/);
@@ -105,8 +110,8 @@ describe("LaptopsPage", () => {
     const startDate = value("시작 일시 날짜");
     const endDate = value("종료 일시 날짜");
     const nextDay = (date: string) => { const [y, m, d] = date.split("-").map(Number); const n = new Date(y, m - 1, d + 1); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; };
-    fireEvent.change(within(dialog).getByLabelText("시작 일시 날짜"), { target: { value: nextDay(startDate) } });
-    expect(value("종료 일시 날짜")).toBe(nextDay(endDate));
+    await pickDate(within(dialog).getByLabelText("시작 일시 날짜"), nextDay(startDate));
+    await waitFor(() => expect(value("종료 일시 날짜")).toBe(nextDay(endDate)));
     expect(value("종료 일시 시각")).toBe(plus(startTime, 3));
   });
 

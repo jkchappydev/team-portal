@@ -48,6 +48,14 @@ describe("alignSideMenu", () => {
     expect(result.y).toBe(103);
   });
 
+  it("배경색 블록처럼 블록에 왼쪽 안쪽 여백이 있으면 손잡이를 그만큼 안쪽에 두어 다른 블록과 같은 자리에 둔다", () => {
+    const plain = run(mountMediaBlock("paragraph"));
+    document.body.innerHTML = "";
+    const block = mountMediaBlock("paragraph");
+    block.style.paddingLeft = "8px";
+    expect(run(block).x).toBe(plain.x + 8);
+  });
+
   it("파일 블록은 페이지 블록처럼 파일 이름 줄 가운데에 손잡이를 둔다", () => {
     const block = mountMediaBlock("file");
     const row = document.createElement("div");

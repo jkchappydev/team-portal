@@ -1,6 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { waitForPage } from "../layout/waitForPage";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { approveSignup, listSignupRequests, rejectSignup, setMemberDeveloper } from "../api/admin";
 import { deleteMember, listMembers, placeMember, updateMember } from "../api/members";
@@ -37,7 +38,7 @@ describe("팀원 관리", () => {
   });
   afterEach(cleanup);
 
-  function renderPage(mode: "manage" | "list" = "manage") {
+  async function renderPage(mode: "manage" | "list" = "manage") {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <MantineProvider>
@@ -51,6 +52,7 @@ describe("팀원 관리", () => {
         </QueryClientProvider>
       </MantineProvider>,
     );
+    await waitForPage();
   }
 
   // 열린 선택 목록에서 항목 고르기 (Mantine Select는 목록을 미리 그려 둠)
@@ -61,7 +63,7 @@ describe("팀원 관리", () => {
   }
 
   it("관리자는 부서·직책 없이 구글 이름을 기본값으로 새 팀원 승인만 한다", async () => {
-    renderPage();
+    await renderPage();
     expect(await screen.findByDisplayValue("홍길동")).toBeTruthy();
     expect(screen.queryByLabelText("부서")).toBeNull();
     expect(screen.queryByLabelText("직책")).toBeNull();
@@ -70,7 +72,7 @@ describe("팀원 관리", () => {
   });
 
   it("이름을 비우면 새 팀원으로 승인할 수 없다", async () => {
-    renderPage();
+    await renderPage();
     fireEvent.change(await screen.findByDisplayValue("홍길동"), { target: { value: " " } });
     expect(screen.getByRole("button", { name: "승인" }).hasAttribute("disabled")).toBe(true);
   });
@@ -81,7 +83,7 @@ describe("팀원 관리", () => {
       { id: 2, name: "이미 연결됨", active: true, email: "b@example.com" },
       { id: 3, name: "비활성", active: false, email: null },
     ]);
-    renderPage();
+    await renderPage();
     await screen.findByText("연결 가능");
     fireEvent.click(screen.getByText("기존 팀원과 연결"));
     const labels = Array.from(document.querySelectorAll("[data-combobox-option]")).map((o) => o.textContent);
@@ -93,7 +95,7 @@ describe("팀원 관리", () => {
   });
 
   it("거절은 확인한 후 처리한다", async () => {
-    renderPage();
+    await renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "거절" }));
     expect(rejectSignup).not.toHaveBeenCalled();
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "거절" }));
@@ -101,14 +103,14 @@ describe("팀원 관리", () => {
   });
 
   it("새 팀원을 직접 추가하는 입력은 없다", async () => {
-    renderPage();
+    await renderPage();
     await screen.findByText("기존 팀원");
     expect(screen.queryByText("새 팀원")).toBeNull();
     expect(screen.queryByRole("button", { name: "추가" })).toBeNull();
   });
 
   it("상태 열 없이 활성 팀원 메뉴에는 다시 활성화가 없다", async () => {
-    renderPage();
+    await renderPage();
     await screen.findByText("기존 팀원");
     expect(screen.queryByText("상태")).toBeNull();
     fireEvent.click(screen.getByLabelText("기존 팀원 메뉴"));
@@ -118,7 +120,7 @@ describe("팀원 관리", () => {
 
   it("예전에 비활성으로 바꾼 팀원은 ⋯ 메뉴에서 다시 활성화한다", async () => {
     vi.mocked(listMembers).mockResolvedValue([{ id: 1, name: "기존 팀원", active: false, email: null }]);
-    renderPage();
+    await renderPage();
     fireEvent.click(await screen.findByLabelText("기존 팀원 메뉴"));
     fireEvent.click(await screen.findByText("다시 활성화"));
     await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { active: true }));
@@ -129,7 +131,7 @@ describe("팀원 관리", () => {
       id: 7, googleName: "이재구", email: "lee@example.com", status: "PENDING", requestedAt: "2026-11-05T00:00:00Z",
       previousMemberId: 3, previousMemberName: "이재구", previousDepartment: "개발팀", previousJobRank: "RESPONSIBLE",
     }]);
-    renderPage();
+    await renderPage();
     expect(await screen.findByText("재가입")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "승인" }));
     await waitFor(() => expect(approveSignup).toHaveBeenCalledWith(7, { memberId: 3 }));
@@ -137,7 +139,7 @@ describe("팀원 관리", () => {
 
   it("⋯ 메뉴의 정보 수정 창에서 이름은 보여주기만 하고 부서·직책·연락처를 저장한다", async () => {
     vi.mocked(listMembers).mockResolvedValue([{ id: 1, name: "기존 팀원", active: true, email: null, department: "개발팀", jobRank: "SENIOR" }]);
-    renderPage();
+    await renderPage();
     fireEvent.click(await screen.findByLabelText("기존 팀원 메뉴"));
     fireEvent.click(await screen.findByText("정보 수정"));
     const dialog = await screen.findByRole("dialog");
@@ -158,7 +160,7 @@ describe("팀원 관리", () => {
       { id: 2, name: "퇴사자", active: true, email: null },
     ]);
     vi.mocked(deleteMember).mockResolvedValue();
-    renderPage();
+    await renderPage();
     fireEvent.click(await screen.findByLabelText("관리자 메뉴"));
     await screen.findByText("정보 수정");
     expect(screen.queryByText("팀원 삭제")).toBeNull();
@@ -177,7 +179,7 @@ describe("팀원 관리", () => {
       { id: 2, name: "둘째", active: true, email: null, team: "개발팀", subTeam: "플랫폼팀" },
       { id: 3, name: "셋째", active: true, email: null },
     ]);
-    renderPage();
+    await renderPage();
     expect(await screen.findByText("개발팀")).toBeTruthy();
     const order = () => Array.from(document.querySelectorAll(".org-dept-row, [data-member-row], .org-head-row")).map((el) => el.textContent ?? "");
     await waitFor(() => expect(order().some((t) => t.startsWith("셋째"))).toBe(true));
@@ -191,7 +193,7 @@ describe("팀원 관리", () => {
       { id: 2, name: "둘째", active: true, email: null },
     ]);
     vi.mocked(placeMember).mockResolvedValue();
-    renderPage();
+    await renderPage();
     const moving = (await screen.findByText("둘째")).closest("[data-member-row]")!;
     const target = screen.getByText("첫째").closest(".org-member-group")!;
     const dataTransfer = { clearData: vi.fn(), setData: vi.fn(), effectAllowed: "move", dropEffect: "move" };
@@ -210,7 +212,7 @@ describe("팀원 관리", () => {
       { id: 2, name: "팀원", active: true, email: null, department: "개발팀", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12" },
     ]);
     vi.mocked(updateMember).mockResolvedValue({ id: 2, name: "팀원", active: true });
-    renderPage("list");
+    await renderPage("list");
 
     expect(await screen.findByText("김관리")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "부서원 목록" })).toBeTruthy();
@@ -234,7 +236,7 @@ describe("팀원 관리", () => {
       { id: 1, name: "관리자", active: true, email: null, admin: true },
       { id: 2, name: "팀원", active: true, email: null },
     ]);
-    renderPage("list");
+    await renderPage("list");
 
     expect(await screen.findByLabelText("관리자 메뉴")).toBeTruthy();
     expect(screen.queryByText("가입 요청")).toBeNull();
@@ -251,7 +253,7 @@ describe("팀원 관리", () => {
       { id: 1, name: "기존 팀원", active: true, email: "member@example.com", department: "개발부", team: "운영팀", jobRank: "SENIOR" },
       { id: 2, name: "팀 없는 팀원", active: true, email: null, department: "개발부", jobRank: "SENIOR" },
     ]);
-    renderPage("list");
+    await renderPage("list");
     expect(await screen.findByText("운영팀")).toBeTruthy();
     expect(screen.getAllByText("member@example.com").length).toBeGreaterThan(0);
     // 운영팀 줄 아래에 그 부서원, 부서가 없는 사람은 맨 위 사업부 줄 바로 아래
@@ -267,7 +269,7 @@ describe("팀원 관리", () => {
 
   it("부서원 목록 아래에 전화기 사용법을 보여준다 (팀원 관리에는 없음)", async () => {
     vi.mocked(listMembers).mockResolvedValue([{ id: 1, name: "관리자", active: true, email: null, admin: true }]);
-    renderPage("list");
+    await renderPage("list");
     expect(await screen.findByRole("heading", { name: "전화기 사용법" })).toBeTruthy();
     expect(screen.getByText("당겨받기")).toBeTruthy();
     expect(screen.getByText("**")).toBeTruthy();
@@ -275,7 +277,7 @@ describe("팀원 관리", () => {
     expect(screen.getByText("플래시 + 내선번호(3자리)")).toBeTruthy();
     cleanup();
 
-    renderPage("manage");
+    await renderPage("manage");
     expect(await screen.findByRole("heading", { name: "부서 관리" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "전화기 사용법" })).toBeNull();
   });
@@ -285,7 +287,7 @@ describe("팀원 관리", () => {
       user: { id: 2, name: "팀원", active: true, admin: false },
       me: { email: "b@example.com", status: "APPROVED", memberId: 2, memberName: "팀원", admin: false },
     });
-    renderPage("manage");
+    await renderPage("manage");
     expect(await screen.findByRole("heading", { name: "부서원 목록" })).toBeTruthy();
   });
 
@@ -294,7 +296,7 @@ describe("팀원 관리", () => {
       { id: 1, name: "관리자", active: true, email: null, admin: true },
       { id: 2, name: "개발팀원", active: true, email: null, admin: true, developer: true, jobRank: "RESPONSIBLE" },
     ]);
-    renderPage();
+    await renderPage();
     expect(await screen.findByText("개발자")).toBeTruthy();
     expect(screen.getByText("책임")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("개발팀원 메뉴"));
@@ -315,7 +317,7 @@ describe("팀원 관리", () => {
       { id: 3, name: "다른부서원", active: true, email: null, team: "운영팀" },
     ]);
     vi.mocked(setMemberDeveloper).mockResolvedValue({ id: 2, name: "팀원", active: true });
-    renderPage();
+    await renderPage();
     fireEvent.click(await screen.findByLabelText("다른부서원 메뉴"));
     await screen.findByText("관리자 권한 주기");
     expect(screen.queryByText("개발자 권한 주기")).toBeNull();
@@ -327,7 +329,7 @@ describe("팀원 관리", () => {
 
   it("전화번호를 목록에 보여주고 정보 수정 창에서 고친다", async () => {
     vi.mocked(listMembers).mockResolvedValue([{ id: 1, name: "기존 팀원", active: true, email: null, department: "개발팀", team: "개발팀", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12" }]);
-    renderPage("list");
+    await renderPage("list");
     expect(await screen.findByText("010-1111-2222")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("기존 팀원 메뉴"));
     fireEvent.click(await screen.findByText("정보 수정"));
@@ -339,7 +341,7 @@ describe("팀원 관리", () => {
 
   it("내선번호를 목록에 보여주고 정보 수정 창에서 고친다", async () => {
     vi.mocked(listMembers).mockResolvedValue([{ id: 1, name: "기존 팀원", active: true, email: null, department: "개발팀", team: "개발팀", jobRank: "SENIOR", phone: "010-1111-2222", extension: "1234" }]);
-    renderPage("list");
+    await renderPage("list");
     expect((await screen.findAllByText("내선 1234")).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByLabelText("기존 팀원 메뉴"));
     fireEvent.click(await screen.findByText("정보 수정"));
@@ -365,7 +367,7 @@ describe("팀원 관리", () => {
       { id: 1, name: "가상 팀원", active: true, email: "member@example.com", department: "개발팀", jobRank: "SENIOR", extension: "331", phone: "010-0000-1111" },
     ]);
     try {
-      renderPage("list");
+      await renderPage("list");
       // 이름 아래 줄 "내선 331 · 010-0000-1111" (전화 걸기 링크는 두지 않음)
       expect(await screen.findByText("내선 331 · 010-0000-1111")).toBeTruthy();
       expect(screen.getByText("내선 331 · 010-0000-1111").closest("a")).toBeNull();

@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { PropertyDto } from "../../api/properties";
 import { PageProperties } from "./PageProperties";
 import { dropIndex } from "./propertyTypes";
+import { pickDate } from "../../layout/pickDate.testutil";
 
 let store: PropertyDto[] = [];
 let nextId = 10;
@@ -163,14 +164,13 @@ describe("PageProperties", () => {
     await waitFor(() => expect(screen.queryByLabelText("담당자 속성 더보기")).toBeNull());
   });
 
-  it("빈 날짜는 비어 있음으로 보이고, 누르면 날짜 입력으로 바뀐다", async () => {
+  it("빈 날짜는 비어 있음으로 보이고, 누르면 달력에서 골라 바로 저장한다", async () => {
     store = [{ id: 1, name: "마감", type: "DATE", value: null }];
     renderProperties();
-    const input = await screen.findByLabelText("마감");
-    expect(input.getAttribute("type")).toBe("text");
-    expect(input.getAttribute("placeholder")).toBe("비어 있음");
-    fireEvent.focus(input);
-    expect(screen.getByLabelText("마감").getAttribute("type")).toBe("date");
+    const field = await screen.findByLabelText("마감");
+    expect(field.textContent).toContain("비어 있음");
+    await pickDate(field, "2026-12-15");
+    await waitFor(() => expect(api.changePropertyValue).toHaveBeenCalledWith(5, 1, "2026-12-15"));
   });
 
   it("속성 메뉴에서 삭제하면 목록에서 뺀다", async () => {

@@ -20,6 +20,7 @@ import type { WbsDropTarget } from "./wbsTree";
 import type { GanttDay } from "./wbsTree";
 import { blockWbsDragOutside, stopWbsDragAtBoard, WBS_DRAG_TYPE } from "./dragIsolation";
 import { useLastValue } from "../layout/useLastValue";
+import { DateField } from "../layout/DateField";
 
 // 표와 간트 차트가 같은 높이를 쓰도록 고정
 const ROW_H = 36;
@@ -243,13 +244,12 @@ export function WbsBoard({ documentId }: Props) {
       <Group justify="space-between" wrap="wrap">
         <Group gap="xs">
           <Text size="sm" c="dimmed">기준일</Text>
-          <TextInput
-            type="date"
+          <DateField
             size="xs"
             aria-label="기준일"
             value={baseDate}
-            onChange={(e) => {
-              if (e.currentTarget.value) setBaseDate(e.currentTarget.value);
+            onChange={(value) => {
+              if (value) setBaseDate(value);
             }}
           />
           {baseDate !== todayString() && (
@@ -532,15 +532,14 @@ function DateCell({ value, ariaLabel, onCommit }: {
   value: string | null; ariaLabel: string; onCommit: (value: string | null) => void;
 }) {
   return (
-    <TextInput
-      type="date"
+    <DateField
       variant="unstyled"
       size="xs"
       w="100%"
+      clearable
       aria-label={ariaLabel}
-      value={value ?? ""}
-      onChange={(e) => {
-        const next = e.currentTarget.value || null;
+      value={value}
+      onChange={(next) => {
         if (next !== value) onCommit(next);
       }}
       styles={{ input: { fontSize: 13 } }}

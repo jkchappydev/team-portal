@@ -7,6 +7,7 @@ import type { ServiceCheckDto } from "../api/monitor";
 import { ServerOverview, ServerPicker, splitServerName, useServerSelection } from "../home/ServerMonitor";
 import { ServerHistory } from "./ServerHistory";
 import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
+import { PageGate } from "../layout/PageGate";
 
 // 정상은 초록, 장애는 빨강 점과 글자
 function StatusMark({ up }: { up: boolean }) {
@@ -93,7 +94,7 @@ function useNow(): number {
 // 모니터링 상세: 서버 기본 정보(계기판), 사용 기록 그래프, 서버에서 도는 애플리케이션이 정상인지
 // 애플리케이션은 백엔드가 30초마다 확인한 결과를 다음 확인이 끝날 즈음 다시 읽음 (아직 그대로면 2초 뒤 다시)
 export function MonitoringPage() {
-  const { data, isError } = useQuery({
+  const servicesQuery = useQuery({
     queryKey: ["monitor", "services"],
     queryFn: getServiceStatus,
     refetchInterval: (query) => {
@@ -101,6 +102,7 @@ export function MonitoringPage() {
       return checkedAt ? Math.max(2_000, nextRefreshAt(checkedAt) - Date.now()) : 3_000;
     },
   });
+  const { data, isError } = servicesQuery;
   const now = useNow();
   const secondsLeft = data?.checkedAt ? Math.ceil((nextRefreshAt(data.checkedAt) - now) / 1_000) : null;
   const pending = data !== undefined && data.checkedAt === null;
@@ -114,6 +116,9 @@ export function MonitoringPage() {
   const grafana = current ? grafanaLinks?.[splitServerName(current.serverName).title] ?? null : null;
 
   return (
+    // 화면 진입 필수 데이터: 서버 목록(서버 고르기·기본 정보)과 애플리케이션 상태 (받기 전 공통 로딩 표시, layout/PageGate)
+    // 사용 기록 그래프·Grafana 주소는 부가 데이터라 기다리지 않음
+    <PageGate queries={[selection.query, servicesQuery]} errorMessage="모니터링 정보를 불러오지 못했습니다.">
     <Stack maw={PAGE_MAX_WIDTH} gap="md">
       <PageHeader>
         <PageTitle>모니터링</PageTitle>
@@ -138,5 +143,6 @@ export function MonitoringPage() {
         </Section>
       )}
     </Stack>
+    </PageGate>
   );
 }

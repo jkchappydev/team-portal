@@ -10,6 +10,7 @@ import {
 } from "../../api/properties";
 import type { PropertyDto, PropertyType } from "../../api/properties";
 import { showToast } from "../../toast/toastStore";
+import { DateField } from "../../layout/DateField";
 import { dropIndex, PROPERTY_TYPES } from "./propertyTypes";
 
 function TypeIcon({ type }: { type: PropertyType }) {
@@ -43,11 +44,29 @@ function writeCollapsed(documentId: number, collapsed: boolean) {
   }
 }
 
-// 글로 입력하는 값(텍스트·숫자·URL·날짜): 입력 중에는 화면만 바꾸고 포커스를 벗어나거나 Enter면 저장
+// 날짜 값: 공통 달력에서 고르면 바로 저장, 지우기 버튼으로 비움 (비어 있으면 다른 속성처럼 "비어 있음")
+function DateValue({ property, editable, onSave }: { property: PropertyDto; editable: boolean; onSave: (value: string | null) => void }) {
+  return (
+    <Box className="page-property-value-input">
+      <DateField
+        variant="unstyled"
+        size="sm"
+        clearable
+        placeholder="비어 있음"
+        aria-label={property.name}
+        readOnly={!editable}
+        value={property.value}
+        onChange={(next) => {
+          if (next !== property.value) onSave(next);
+        }}
+      />
+    </Box>
+  );
+}
+
+// 글로 입력하는 값(텍스트·숫자·URL): 입력 중에는 화면만 바꾸고 포커스를 벗어나거나 Enter면 저장
 function TextValue({ property, editable, onSave }: { property: PropertyDto; editable: boolean; onSave: (value: string | null) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
-  // 빈 날짜는 다른 속성처럼 "비어 있음"으로 보이고, 누르면 날짜 입력으로 바뀜 (브라우저 기본 "연도-월-일" 대신)
-  const [focused, setFocused] = useState(false);
   const value = draft ?? property.value ?? "";
   const save = () => {
     if (draft === null) return;
@@ -61,18 +80,13 @@ function TextValue({ property, editable, onSave }: { property: PropertyDto; edit
       <TextInput
         variant="unstyled"
         size="sm"
-        type={property.type === "DATE" && (focused || value) ? "date" : "text"}
         inputMode={property.type === "NUMBER" ? "decimal" : undefined}
         placeholder="비어 있음"
         value={value}
         readOnly={!editable}
         aria-label={property.name}
         onChange={(e) => setDraft(e.currentTarget.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => {
-          setFocused(false);
-          save();
-        }}
+        onBlur={save}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
           if (e.key === "Escape") {
@@ -284,6 +298,7 @@ export function PageProperties({ documentId, editable = true }: { documentId: nu
         />
       );
     }
+    if (property.type === "DATE") return <DateValue property={property} editable={editable} onSave={save} />;
     return <TextValue property={property} editable={editable} onSave={save} />;
   };
 

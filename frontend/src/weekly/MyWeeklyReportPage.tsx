@@ -4,6 +4,7 @@ import {
   ThemeIcon, Title, Tooltip,
 } from "@mantine/core";
 import { ToneBadge } from "../members/RankBadge";
+import { PageGate, PageLoading } from "../layout/PageGate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/client";
@@ -325,7 +326,13 @@ export function MyWeeklyReportPage() {
   const week = weekFromParam(params.get("week"));
   const report = useQuery({ queryKey: ["weeklyReport", "me", week], queryFn: () => getMyWeeklyReport(week) });
   const spaces = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
-  if (report.isError) return <Alert color="red">주간 업무를 불러오지 못했습니다.</Alert>;
-  if (!report.data || !spaces.data) return <Text size="sm" c="dimmed">불러오는 중…</Text>;
-  return <ReportForm key={week} week={week} report={report.data} spaces={spaces.data} />;
+  // 화면 진입 필수 데이터: 고른 주의 내 보고와 프로젝트 목록 (받기 전 공통 로딩 표시, 실패는 안내와 다시 시도, layout/PageGate)
+  // 진입 뒤 다른 주로 옮겨 캐시가 없는 주를 받는 동안도 같은 로딩 표시 (입력 칸이 주마다 새로 만들어지므로)
+  return (
+    <PageGate queries={[report, spaces]} errorMessage="주간 업무를 불러오지 못했습니다.">
+      {report.data && spaces.data
+        ? <ReportForm key={week} week={week} report={report.data} spaces={spaces.data} />
+        : report.isError ? <Alert color="red">주간 업무를 불러오지 못했습니다.</Alert> : <PageLoading />}
+    </PageGate>
+  );
 }

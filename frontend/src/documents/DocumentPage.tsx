@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Anchor, Group, Loader, Menu, Text } from "@mantine/core";
+import { Alert, Anchor, Group, Menu, Text } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
@@ -17,6 +17,7 @@ import { HistoryModal } from "./history/HistoryModal";
 import { itemPath } from "./itemPath";
 import { PageIcon } from "./PageIconView";
 import { PageView } from "./PageView";
+import { PageGate } from "../layout/PageGate";
 
 // 경로의 아이콘과 제목 사이 간격을 띄워 표시 (아이콘이 없으면 기본 아이콘)
 function IconLabel({ icon, title, project = false }: { icon: string | null | undefined; title: string; project?: boolean }) {
@@ -47,11 +48,12 @@ export function DocumentPage() {
   // 경로 맨 앞 프로젝트 아이콘 (사이드바와 같은 캐시 사용)
   const { data: spaces } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
 
-  const { data: doc, error, isPending } = useQuery({
+  const docQuery = useQuery({
     queryKey: ["document", documentId],
     queryFn: () => getDocument(documentId),
     enabled: Number.isInteger(documentId),
   });
+  const { data: doc, error } = docQuery;
   // 열어 본 페이지는 수정 알림에서 제외
   useMarkDocumentRead(Number.isInteger(documentId) ? documentId : null);
 
@@ -100,11 +102,12 @@ export function DocumentPage() {
   if (!Number.isInteger(documentId) || (error instanceof ApiError && error.status === 404)) {
     return <Alert color="gray">삭제되었거나 없는 페이지입니다</Alert>;
   }
-  if (error) {
-    return <Alert color="red">{errorMessage(error, "페이지를 불러오지 못했습니다.")}</Alert>;
-  }
-  if (isPending || !doc || !user) {
-    return <Loader size="sm" />;
+  // 화면 진입 필수 데이터: 페이지 본문 (받기 전 공통 로딩 표시, 실패는 안내와 다시 시도, layout/PageGate)
+  // 경로 맨 앞 프로젝트 아이콘(spaces)은 부가 데이터라 기다리지 않음
+  if (!doc || !user) {
+    return (
+      <PageGate queries={[docQuery]} errorMessage={errorMessage(error, "페이지를 불러오지 못했습니다.")}>{null}</PageGate>
+    );
   }
   // 최상위 페이지 본문(검색 결과 등으로 들어온 경우)은 최상위 페이지 화면으로
   if (doc.home) {
@@ -124,7 +127,7 @@ export function DocumentPage() {
   const spaceIcon = ownerSpace?.icon;
 
   return (
-    <>
+    <PageGate queries={[docQuery]}>
       <PageView
         doc={doc}
         user={user}
@@ -181,6 +184,6 @@ export function DocumentPage() {
         onClose={() => setConfirmDelete(false)}
         onConfirm={() => remove.mutate()}
       />
-    </>
+    </PageGate>
   );
 }

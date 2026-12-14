@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Box, Button, Group, Loader, Paper, Select, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Alert, Box, Button, Group, Paper, Select, Stack, Text, UnstyledButton } from "@mantine/core";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { listSpaces } from "../api/spaces";
@@ -10,6 +10,7 @@ import { ToneBadge } from "../members/RankBadge";
 import { Section } from "./MyWeeklyReportPage";
 import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
 import { ItemContent } from "./ItemContent";
+import { PageGate } from "../layout/PageGate";
 
 const STATUS_LABELS: Record<MyWeeklyReportEntry["status"], string> = { NONE: "미작성", DRAFT: "임시 저장", SUBMITTED: "제출" };
 
@@ -95,7 +96,9 @@ export function MyWorkPage() {
   };
 
   return (
-    // 다른 메뉴 화면과 같은 최대 폭
+    // 화면 진입 필수 데이터: 주차 목록 (받기 전 공통 로딩 표시, 연도를 바꿀 때는 앞 목록을 둔 채 받음, layout/PageGate)
+    <PageGate queries={[history]} errorMessage="주간 업무 목록을 불러오지 못했습니다.">
+    {/* 다른 메뉴 화면과 같은 최대 폭 */}
     <Stack gap="md" maw={PAGE_MAX_WIDTH}>
       <PageHeader>
         <PageTitle>나의 업무</PageTitle>
@@ -104,7 +107,6 @@ export function MyWorkPage() {
       </PageHeader>
 
       {history.isError && <Alert color="red">주간 업무 목록을 불러오지 못했습니다.</Alert>}
-      {history.isPending && <Group justify="center" py="xl"><Loader size="sm" /></Group>}
       {history.isSuccess && reports.length === 0 && (
         <Paper withBorder radius={10} px={18} py={24}>
           <Text size="sm" c="dimmed" ta="center">작성한 주간 업무가 없습니다.</Text>
@@ -175,5 +177,6 @@ export function MyWorkPage() {
         </Box>
       )}
     </Stack>
+    </PageGate>
   );
 }

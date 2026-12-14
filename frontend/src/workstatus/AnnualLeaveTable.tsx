@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { Alert, Group, HoverCard, NumberInput, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
+import { Alert, Group, HoverCard, NumberInput, Skeleton, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listAnnualLeaves, updateAnnualLeave } from "../api/annualLeaves";
@@ -285,6 +285,23 @@ function AnnualLeaveSummaryRow({ item, year }: { item: AnnualLeaveSummaryDto; ye
   );
 }
 
+// 받기 전(캐시 없음) 팀원 줄 자리 표시: 이름 칸과 나머지 칸을 하나로 묶은 정적인 막대 (칸마다 움직이지 않음, 공통 Skeleton 규칙)
+// 받은 뒤 실제 팀원 수만큼 표가 늘어나는 것은 공통 레이아웃 전환이 교차 전환·높이 펼침으로 이어 줌
+const SKELETON_ROWS = 5;
+
+function SkeletonRows({ columns }: { columns: number }) {
+  return (
+    <>
+      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+        <tr key={index} aria-hidden>
+          <td style={{ ...cell, height: 26 }}><Skeleton h={10} w="70%" radius="sm" animate={false} mx="auto" /></td>
+          <td colSpan={columns - 1} style={{ ...cell, height: 26 }}><Skeleton h={8} w="94%" radius="sm" animate={false} mx="auto" /></td>
+        </tr>
+      ))}
+    </>
+  );
+}
+
 export function AnnualLeaveTable({ year }: { year: number }) {
   // 좁은 화면(sm 미만)은 주 단위 표 대신 이름·사용·이월·확정·잔여 요약 표
   const mobile = useMediaQuery("(max-width: 47.99em)") ?? false;
@@ -292,7 +309,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
   const currentWeek = currentWeekOf(year);
   // 연차 표는 팀 전용이라 고른 팀이 바뀌면 다시 받음 (팀은 요청 머리글로 감)
   const activeTeam = useActiveTeam();
-  const { data = [], error } = useQuery({
+  const { data = [], error, isPending: loading } = useQuery({
     queryKey: ["annualLeaves", year, activeTeam],
     queryFn: () => listAnnualLeaves(year),
   });
@@ -307,6 +324,8 @@ export function AnnualLeaveTable({ year }: { year: number }) {
       <Title order={4} mt="xl" mb="xs">{year}년 연차 사용 현황</Title>
       {error && <Alert color="red" mb="sm">연차 정보를 불러오지 못했습니다.</Alert>}
       {reorder.error && <Alert color="red" mb="sm">팀원 순서를 저장하지 못했습니다.</Alert>}
+      {/* 표를 감싸는 공통 칸(.glass-panel): 라이트에서는 모습 변화 없고, 다크 글래스에서는 다른 칸과 같은 유리 재질·등장 */}
+      <div className="glass-panel glass-frame glass-frame-pad">
       {mobile ? (
         <table style={{ borderCollapse: "collapse", width: "100%", tableLayout: "fixed" }} aria-label={`${year}년 연차 요약`}>
           <colgroup>
@@ -329,6 +348,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
             {data.map((item) => (
               <AnnualLeaveSummaryRow key={`${year}-${item.memberId}-${item.confirmedDays}-${item.carriedDays}`} item={item} year={year} />
             ))}
+            {loading && <SkeletonRows columns={5} />}
           </tbody>
         </table>
       ) : (
@@ -395,10 +415,12 @@ export function AnnualLeaveTable({ year }: { year: number }) {
                 reorder={reorder}
               />
             ))}
+            {loading && <SkeletonRows columns={1 + MONTHS.length * WEEKS.length + 4} />}
           </tbody>
         </table>
       </div>
       )}
+      </div>
     </section>
   );
 }

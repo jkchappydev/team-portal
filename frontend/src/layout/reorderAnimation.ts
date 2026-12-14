@@ -45,14 +45,19 @@ export function useReorderAnimation(containerRef: RefObject<HTMLElement | null>,
     return () => document.removeEventListener("dragstart", onDragStart, true);
   }, [containerRef, selector]);
 
-  // 화면을 그릴 때마다 순서를 비교해 바뀌었으면 이전 위치에서 출발
+  // 끌기 뒤 화면을 그릴 때마다 순서를 비교해 바뀌었으면 이전 위치에서 출발
+  // 끌기 전에는 위치를 재지 않음 (화면 이동마다 모든 줄 위치를 강제로 계산해 새 화면 커밋이 늦어지던 것)
   useLayoutEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
-    const current = measure(container, selector);
     const previous = snapshot.current;
-    if (!previous || previous.armedUntil < Date.now() || previous.order === current.order) {
-      snapshot.current = { ...current, armedUntil: previous?.armedUntil ?? 0 };
+    if (!container || !previous) return;
+    if (previous.armedUntil < Date.now()) {
+      snapshot.current = null;
+      return;
+    }
+    const current = measure(container, selector);
+    if (previous.order === current.order) {
+      snapshot.current = { ...current, armedUntil: previous.armedUntil };
       return;
     }
     snapshot.current = { ...current, armedUntil: 0 };

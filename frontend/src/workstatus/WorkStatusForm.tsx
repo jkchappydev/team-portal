@@ -7,6 +7,7 @@ import type { HalfDayPeriod, WorkStatusDto, WorkStatusRequest, WorkStatusType } 
 import { TYPE_COLORS, TYPE_LABELS, TYPE_ORDER, chipBarColor } from "./types";
 import { leaveChain } from "./leaveChain";
 import { DEFAULT_END_TIME, DEFAULT_START_TIME, buildTimeOptions } from "./timeOptions";
+import { DateField } from "../layout/DateField";
 
 // 종류별 입력 규칙 (백엔드 WorkStatusValidator와 동일)
 const RANGE_TYPES: WorkStatusType[] = ["LEAVE", "OFFICIAL_LEAVE", "BUSINESS_TRIP", "OTHER"];
@@ -167,18 +168,17 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
         </div>
       </div>
       <Group grow>
-        <TextInput
-          type="date"
+        <DateField
           label={isRange ? "시작일" : "날짜"}
           value={startDate}
-          onChange={(e) => {
-            const value = e.currentTarget.value;
+          onChange={(value) => {
+            if (!value) return;
             setStartDate(value);
             if (!isRange || endDate < value) setEndDate(value);
           }}
         />
         {isRange && (
-          <TextInput type="date" label="종료일" value={endDate} min={startDate} onChange={(e) => setEndDate(e.currentTarget.value)} />
+          <DateField label="종료일" value={endDate} minDate={startDate} onChange={(value) => value && setEndDate(value)} />
         )}
       </Group>
       {(type === "HALF_DAY" || type === "QUARTER_DAY") && (

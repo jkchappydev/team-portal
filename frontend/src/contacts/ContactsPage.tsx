@@ -12,6 +12,7 @@ import { contactColor } from "./contactColor";
 import { formatDate } from "../documents/format";
 import { useLastValue } from "../layout/useLastValue";
 import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
+import { PageGate } from "../layout/PageGate";
 
 // 검색어가 이름·업체·이메일·전화번호 1·2·관련 프로젝트·메모·등록팀 중 하나에 들어 있으면 표시
 function matches(contact: ContactDto, query: string): boolean {
@@ -207,49 +208,52 @@ function ContactTable({ contacts, onOpen, onEdit, onDelete }: {
   onDelete: (contact: ContactDto) => void;
 }) {
   return (
-    <Table.ScrollContainer minWidth={1250} type="native">
-      <Table highlightOnHover withRowBorders={false} verticalSpacing={6} layout="fixed" className="contact-table"
-        aria-label="외부 연락처 목록">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th w={170}>이름</Table.Th>
-            <Table.Th w={120}>업체</Table.Th>
-            <Table.Th w={200}>이메일</Table.Th>
-            <Table.Th w={130}>전화번호 1</Table.Th>
-            <Table.Th w={130}>전화번호 2</Table.Th>
-            <Table.Th>관련 프로젝트</Table.Th>
-            <Table.Th>메모</Table.Th>
-            <Table.Th w={140}>등록팀</Table.Th>
-            <Table.Th w={100}>최종 수정일</Table.Th>
-            <Table.Th w={44}><VisuallyHidden>메뉴</VisuallyHidden></Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {contacts.map((contact) => (
-            <Table.Tr key={contact.id} className="contact-row" style={{ cursor: "pointer" }}
-              onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) onOpen(contact); }}>
-              <Table.Td>
-                <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
-                  <Avatar size={32} radius="xl" variant="filled" color={contactColor(contact)}>{contact.name.slice(0, 1)}</Avatar>
-                  <Text size="sm" truncate title={contact.name}>{contact.name}</Text>
-                </Group>
-              </Table.Td>
-              <Table.Td><Cell value={contact.company} /></Table.Td>
-              <Table.Td><LinkCell value={contact.email} href={`mailto:${contact.email}`} /></Table.Td>
-              <Table.Td><LinkCell value={contact.phone} href={`tel:${contact.phone}`} /></Table.Td>
-              <Table.Td><LinkCell value={contact.phone2} href={`tel:${contact.phone2}`} /></Table.Td>
-              <Table.Td><Cell value={contact.project} /></Table.Td>
-              <Table.Td><Cell value={contact.memo} /></Table.Td>
-              <Table.Td><Cell value={contact.registrationTeam} /></Table.Td>
-              <Table.Td><Text size="sm" c="dimmed">{formatDate(contact.updatedAt)}</Text></Table.Td>
-              <Table.Td className="contact-row-menu">
-                <ContactMenu contact={contact} onEdit={() => onEdit(contact)} onDelete={() => onDelete(contact)} />
-              </Table.Td>
+    // 다크 글래스에서는 다른 목록처럼 공통 칸 재질로 감쌈 (라이트 모습은 그대로)
+    <div className="glass-panel glass-frame glass-frame-pad">
+      <Table.ScrollContainer minWidth={1250} type="native">
+        <Table highlightOnHover withRowBorders={false} verticalSpacing={6} layout="fixed" className="contact-table"
+          aria-label="외부 연락처 목록">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th w={170}>이름</Table.Th>
+              <Table.Th w={120}>업체</Table.Th>
+              <Table.Th w={200}>이메일</Table.Th>
+              <Table.Th w={130}>전화번호 1</Table.Th>
+              <Table.Th w={130}>전화번호 2</Table.Th>
+              <Table.Th>관련 프로젝트</Table.Th>
+              <Table.Th>메모</Table.Th>
+              <Table.Th w={140}>등록팀</Table.Th>
+              <Table.Th w={100}>최종 수정일</Table.Th>
+              <Table.Th w={44}><VisuallyHidden>메뉴</VisuallyHidden></Table.Th>
             </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </Table.ScrollContainer>
+          </Table.Thead>
+          <Table.Tbody>
+            {contacts.map((contact) => (
+              <Table.Tr key={contact.id} className="contact-row" style={{ cursor: "pointer" }}
+                onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) onOpen(contact); }}>
+                <Table.Td>
+                  <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
+                    <Avatar size={32} radius="xl" variant="filled" color={contactColor(contact)}>{contact.name.slice(0, 1)}</Avatar>
+                    <Text size="sm" truncate title={contact.name}>{contact.name}</Text>
+                  </Group>
+                </Table.Td>
+                <Table.Td><Cell value={contact.company} /></Table.Td>
+                <Table.Td><LinkCell value={contact.email} href={`mailto:${contact.email}`} /></Table.Td>
+                <Table.Td><LinkCell value={contact.phone} href={`tel:${contact.phone}`} /></Table.Td>
+                <Table.Td><LinkCell value={contact.phone2} href={`tel:${contact.phone2}`} /></Table.Td>
+                <Table.Td><Cell value={contact.project} /></Table.Td>
+                <Table.Td><Cell value={contact.memo} /></Table.Td>
+                <Table.Td><Cell value={contact.registrationTeam} /></Table.Td>
+                <Table.Td><Text size="sm" c="dimmed">{formatDate(contact.updatedAt)}</Text></Table.Td>
+                <Table.Td className="contact-row-menu">
+                  <ContactMenu contact={contact} onEdit={() => onEdit(contact)} onDelete={() => onDelete(contact)} />
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </div>
   );
 }
 
@@ -328,7 +332,9 @@ function saveView(view: ContactView): void {
 // 외부 연락처: 회사 밖 업체 담당자를 명함 카드 또는 한 줄 목록으로 (팀원 모두가 같이 보고 고침)
 export function ContactsPage() {
   const queryClient = useQueryClient();
-  const { data: contacts = [], error, isLoading } = useQuery({ queryKey: CONTACTS_KEY, queryFn: listContacts });
+  // 화면 진입 필수 데이터: 연락처 목록 (받기 전 공통 로딩 표시, layout/PageGate)
+  const contactsQuery = useQuery({ queryKey: CONTACTS_KEY, queryFn: listContacts });
+  const { data: contacts = [], error } = contactsQuery;
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<{ editing: ContactDto | null } | null>(null);
   const [deleting, setDeleting] = useState<ContactDto | null>(null);
@@ -361,6 +367,7 @@ export function ContactsPage() {
   });
 
   return (
+    <PageGate queries={[contactsQuery]} errorMessage="외부 연락처를 불러오지 못했습니다.">
     <Stack maw={PAGE_MAX_WIDTH} gap="sm">
       <PageHeader>
         <Group gap="xs">
@@ -391,7 +398,7 @@ export function ContactsPage() {
           data={[{ value: "card", label: "카드" }, { value: "list", label: "한 줄" }]} />
       </Group>
       {error && <Alert color="red">외부 연락처를 불러오지 못했습니다.</Alert>}
-      {!isLoading && visible.length === 0 ? (
+      {visible.length === 0 ? (
         <Paper withBorder radius="md" p="xl">
           <Text size="sm" c="dimmed" ta="center">{searching ? "검색 결과가 없습니다." : "등록된 연락처가 없습니다."}</Text>
         </Paper>
@@ -425,5 +432,6 @@ export function ContactsPage() {
         </Stack>
       </Modal>
     </Stack>
+    </PageGate>
   );
 }

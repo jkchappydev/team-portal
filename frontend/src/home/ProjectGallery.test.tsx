@@ -85,10 +85,11 @@ describe("ProjectGallery", () => {
   it("프로젝트가 없어도 칸은 남기고 칸마다 없다고 안내한다", async () => {
     spaces.listSpaces.mockResolvedValue([project(1)]);
     renderGallery();
-    const panel = await screen.findByRole("region", { name: "프로젝트" });
+    await screen.findByText("프로젝트 1");
+    const panel = screen.getByRole("region", { name: "프로젝트" });
     expect(within(panel).getByRole("region", { name: "외부 프로젝트" })).toBeTruthy();
     // 칸 제목에 이미 내부·외부가 있어 안내는 "프로젝트가 없습니다."만
-    expect(within(within(panel).getByRole("region", { name: "외부 프로젝트" })).getByText("프로젝트가 없습니다.")).toBeTruthy();
+    expect(await within(within(panel).getByRole("region", { name: "외부 프로젝트" })).findByText("프로젝트가 없습니다.")).toBeTruthy();
     expect(within(within(panel).getByRole("region", { name: "내부 프로젝트" })).queryByText("프로젝트가 없습니다.")).toBeNull();
   });
 
@@ -96,7 +97,7 @@ describe("ProjectGallery", () => {
     spaces.listSpaces.mockResolvedValue([]);
     renderGallery();
     const panel = await screen.findByRole("region", { name: "프로젝트" });
-    expect(within(panel).getAllByText("프로젝트가 없습니다.")).toHaveLength(2);
+    expect(await within(panel).findAllByText("프로젝트가 없습니다.")).toHaveLength(2);
   });
 
   it("내부·외부 프로젝트 칸을 프로젝트 칸 하나에 함께 담는다", async () => {
@@ -116,7 +117,8 @@ describe("ProjectGallery", () => {
     ]);
     renderGallery();
 
-    const internal = await screen.findByRole("region", { name: "내부 프로젝트" });
+    await screen.findByText("가 프로젝트");
+    const internal = screen.getByRole("region", { name: "내부 프로젝트" });
     const external = screen.getByRole("region", { name: "외부 프로젝트" });
     expect(Array.from(internal.querySelectorAll(".project-card-name")).map((card) => card.textContent)).toEqual(["가 프로젝트", "다 프로젝트"]);
     expect(Array.from(external.querySelectorAll(".project-card-name")).map((card) => card.textContent)).toEqual(["나 프로젝트"]);
@@ -124,7 +126,17 @@ describe("ProjectGallery", () => {
     cleanup();
     spaces.listSpaces.mockResolvedValue([project(1, { name: "가 프로젝트" })]);
     renderGallery();
-    expect(await screen.findByRole("region", { name: "내부 프로젝트" })).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "외부 프로젝트" })).getByText("프로젝트가 없습니다.")).toBeTruthy();
+    await screen.findByText("가 프로젝트");
+    expect(screen.getByRole("region", { name: "내부 프로젝트" })).toBeTruthy();
+    expect(await within(screen.getByRole("region", { name: "외부 프로젝트" })).findByText("프로젝트가 없습니다.")).toBeTruthy();
+  });
+
+  it("받기 전에도 프로젝트 칸과 내부·외부 칸 제목을 그려 자리를 잡고, 없다는 안내는 보이지 않는다", async () => {
+    spaces.listSpaces.mockReturnValue(new Promise(() => {}));
+    renderGallery();
+    const panel = await screen.findByRole("region", { name: "프로젝트" });
+    expect(within(panel).getByRole("region", { name: "내부 프로젝트" }).getAttribute("aria-busy")).toBe("true");
+    expect(within(panel).getByRole("region", { name: "외부 프로젝트" })).toBeTruthy();
+    expect(within(panel).queryByText("프로젝트가 없습니다.")).toBeNull();
   });
 });

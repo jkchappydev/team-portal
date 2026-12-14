@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActionIcon, Alert, Anchor, Box, Group, Text, Title } from "@mantine/core";
+import { ActionIcon, Alert, Anchor, Box, Group, Skeleton, Text, Title } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useSearchParams } from "react-router-dom";
@@ -16,6 +16,7 @@ import { groupHolidaysByDate } from "./holidayCalendar";
 import { TYPE_COLORS, TYPE_LABELS, TYPE_ORDER, chipBarColor } from "./types";
 import { StatusLabel } from "./StatusLabel";
 import { AnnualLeaveTable } from "./AnnualLeaveTable";
+import { PageGate } from "../layout/PageGate";
 import { ChevronLineIcon } from "../documents/DefaultIcons";
 import { WorkStatusForm } from "./WorkStatusForm";
 import { CURRENT_HIGHLIGHT_BACKGROUND, CURRENT_HIGHLIGHT_RING } from "./highlight";
@@ -31,8 +32,26 @@ const CALENDAR_CELL_BORDER = "var(--mantine-color-default-border)";
 const WEEKEND_BACKGROUND = "light-dark(var(--mantine-color-gray-0), rgba(255, 255, 255, 0.03))";
 // 이번 달 밖 칸: 주말 칸과 같은 옅은 바탕에 날짜 숫자만 흐리게 (진한 회색이면 이번 달 칸보다 먼저 눈에 띔)
 const OUTSIDE_MONTH_BACKGROUND = WEEKEND_BACKGROUND;
-const HEADER_BACKGROUND = "light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6))";
+// 다크 글래스에서는 index.css가 --ws-head-bg로 반투명 머리를 넣음
+const HEADER_BACKGROUND = "var(--ws-head-bg, light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6)))";
+// 달력 테두리 상자: 공통 칸(.glass-panel)이라 다크 글래스에서는 다른 칸과 같은 유리 재질·등장 (라이트 모습은 .ws-calendar-frame)
+const CALENDAR_FRAME_CLASS = "glass-panel glass-frame ws-calendar-frame";
 const DAY_NUMBER_COLOR = "light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1))";
+
+// 받기 전(캐시 없음) 근무 상황 자리 표시: 날짜 틀은 그대로 두고 평일 칸에 정적인 막대만 (칸마다 움직이지 않음, 공통 Skeleton 규칙)
+// 받은 뒤 실제 칩 수만큼 칸이 늘어나는 것은 공통 레이아웃 전환이 교차 전환·높이 펼침으로 이어 줌 (motion/panelMotion.ts)
+const SKELETON_PATTERN = [1, 0, 2, 1, 0, 1, 0];
+
+function StatusSkeleton({ date }: { date: string }) {
+  const count = SKELETON_PATTERN[Number(date.slice(8)) % SKELETON_PATTERN.length];
+  return (
+    <>
+      {Array.from({ length: count }, (_, index) => (
+        <Skeleton key={index} h={11} w={index === 0 ? "72%" : "54%"} radius="sm" animate={false} mb={5} aria-hidden />
+      ))}
+    </>
+  );
+}
 
 // 근무 상황 칩 (달력 칸·좁은 화면 날짜 목록 공용), 고칠 수 있는 칩만 눌러 수정
 function StatusChip({ item, editable, onEdit, mb = 1 }: { item: WorkStatusDto; editable: boolean; onEdit: () => void; mb?: number }) {
@@ -58,8 +77,9 @@ function StatusChip({ item, editable, onEdit, mb = 1 }: { item: WorkStatusDto; e
 
 // 좁은 화면용 날짜별 목록: 그 달의 모든 날 (주말은 옅은 배경)
 // 날짜 줄을 누르면 그 날로 등록, 칩을 누르면 수정 (달력과 같은 조작)
-function DayList({ days, byDate, holidaysByDate, today, canEdit, onCreate, onEdit }: {
+function DayList({ days, byDate, holidaysByDate, today, loading, canEdit, onCreate, onEdit }: {
   days: CalendarDay[];
+  loading: boolean;
   byDate: Map<string, WorkStatusDto[]>;
   holidaysByDate: Map<string, { date: string; name: string }[]>;
   today: string;
@@ -69,8 +89,7 @@ function DayList({ days, byDate, holidaysByDate, today, canEdit, onCreate, onEdi
 }) {
   const shown = days.filter((day) => day.inMonth);
   return (
-    <Box style={{ border: `1px solid ${CALENDAR_OUTER_BORDER}`, borderRadius: 8, overflow: "hidden", background: "var(--mantine-color-body)" }}
-      aria-label="날짜별 근무 상황">
+    <Box className={CALENDAR_FRAME_CLASS} aria-label="날짜별 근무 상황" aria-busy={loading || undefined}>
       {shown.map((day, index) => {
         const holidays = holidaysByDate.get(day.date) ?? [];
         const isToday = day.date === today;
@@ -93,6 +112,7 @@ function DayList({ days, byDate, holidaysByDate, today, canEdit, onCreate, onEdi
               {byDate.get(day.date)?.map((item) => (
                 <StatusChip key={item.id} item={item} editable={canEdit(item)} onEdit={() => onEdit(item, day.date)} mb={0} />
               ))}
+              {loading && !day.weekend && <StatusSkeleton date={day.date} />}
             </Box>
           </Box>
         );
@@ -144,14 +164,18 @@ export function WorkStatusPage() {
   // 다른 팀원이 등록·수정·삭제한 근무 상황과 연차를 새로고침 없이 바로 반영
   useLiveRefresh(LIVE_TOPICS.workStatus, [["workStatuses"], ["annualLeaves"]]);
 
-  const { data: items = [], error } = useQuery({
+  // 화면 진입 필수 데이터: 이번 달 근무 상황·공휴일 (받기 전에는 공통 로딩 표시, layout/PageGate)
+  // 진입 뒤 다른 달로 옮겨 캐시가 없는 달을 받는 동안(loading)은 달력 칸에 자리 표시
+  const statusQuery = useQuery({
     queryKey: ["workStatuses", year, month],
     queryFn: () => listWorkStatuses(year, month),
   });
-  const { data: holidays = [], error: holidayError } = useQuery({
+  const holidayQuery = useQuery({
     queryKey: ["holidays", year, month],
     queryFn: () => listHolidays(year, month),
   });
+  const { data: items = [], error, isPending: loading } = statusQuery;
+  const { data: holidays = [], error: holidayError } = holidayQuery;
   const grid = useMemo(() => buildMonthGrid(year, month), [year, month]);
   const byDate = useMemo(() => expandToWeekdays(items, year, month), [items, year, month]);
   const holidaysByDate = useMemo(() => groupHolidaysByDate(holidays), [holidays]);
@@ -177,7 +201,7 @@ export function WorkStatusPage() {
   };
 
   return (
-    <>
+    <PageGate queries={[statusQuery, holidayQuery]} errorMessage="근무 상황을 불러오지 못했습니다.">
       {/* 등록은 날짜 칸 클릭으로 하므로 상단에는 월 이동만 둠 */}
       {/* 가운데 월 이동, 오른쪽 위에 종류별 색 범례 */}
       {/* 좁은 화면은 월 이동 아래 줄에 범례 */}
@@ -216,10 +240,10 @@ export function WorkStatusPage() {
       {error && <Alert color="red" mb="sm">근무 상황을 불러오지 못했습니다.</Alert>}
       {holidayError && <Alert color="yellow" mb="sm">공휴일 정보를 불러오지 못했습니다.</Alert>}
       {mobile ? (
-        <DayList days={grid.flat()} byDate={byDate} holidaysByDate={holidaysByDate} today={today}
+        <DayList days={grid.flat()} byDate={byDate} holidaysByDate={holidaysByDate} today={today} loading={loading}
           canEdit={canEdit} onCreate={openCreate} onEdit={openEdit} />
       ) : (
-      <Box style={{ border: `1px solid ${CALENDAR_OUTER_BORDER}`, borderRadius: 8, overflow: "hidden", background: "var(--mantine-color-body)" }}>
+      <Box className={CALENDAR_FRAME_CLASS} aria-busy={loading || undefined}>
         <Box style={{ display: "grid", gridTemplateColumns: GRID_COLUMNS, background: HEADER_BACKGROUND }}>
           {DAY_NAMES.map((name, i) => (
             <Box
@@ -309,6 +333,7 @@ export function WorkStatusPage() {
                   {day.inMonth && byDate.get(day.date)?.map((item) => (
                     <StatusChip key={item.id} item={item} editable={canEdit(item)} onEdit={() => openEdit(item, day.date)} />
                   ))}
+                  {loading && day.inMonth && !day.weekend && <StatusSkeleton date={day.date} />}
                 </Box>
               );
             })}
@@ -336,6 +361,6 @@ export function WorkStatusPage() {
         currentUserId={user?.id ?? null}
         canManageOthers={canManageOthers}
       />
-    </>
+    </PageGate>
   );
 }

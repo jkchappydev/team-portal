@@ -1,6 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { waitForPage } from "../layout/waitForPage";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { listNewCs } from "../api/cs";
@@ -61,7 +62,7 @@ describe("MainPage", () => {
   });
   afterEach(cleanup);
 
-  function renderPage() {
+  async function renderPage() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <MantineProvider>
@@ -76,10 +77,11 @@ describe("MainPage", () => {
         </QueryClientProvider>
       </MantineProvider>,
     );
+    await waitForPage();
   }
 
   it("이번 주 월~금 칸에 연차·출장 등 근무 상황을 보여주고, 빈 날은 없음으로 표시한다", async () => {
-    renderPage();
+    await renderPage();
     const days = thisWeekDays();
     const tuesday = await screen.findByLabelText(`${days[1].month}/${days[1].day} (화)`);
     expect(await within(tuesday).findByTitle("홍길동 연차")).toBeTruthy();
@@ -89,7 +91,7 @@ describe("MainPage", () => {
 
   it("최근 수정된 게시글을 마지막 수정자와 함께 보여주고, 누르면 읽음 여부와 상관없이 마지막으로 고친 곳을 표시하며 그 페이지로 간다", async () => {
     vi.mocked(listRecentChanges).mockResolvedValueOnce(["b2", "b1"]);
-    renderPage();
+    await renderPage();
     expect(await screen.findByRole("region", { name: "최근 수정된 게시글" })).toBeTruthy();
     const post = await screen.findByText("배포 절차");
     expect(screen.getByText("개발 · 이영희 · 방금 전")).toBeTruthy();
@@ -106,7 +108,7 @@ describe("MainPage", () => {
       { id: 2, title: "계정 초기화", groupName: "A기관", requesterName: "김영희", managerName: "이철수", status: "COMP", statusName: "완료",
         createdAt: now, detailUrl: "https://cs.example.com/detail?boardKey=2" },
     ] });
-    renderPage();
+    await renderPage();
     const panel = screen.getByRole("region", { name: "신규 CS" });
     const link = (await within(panel).findByText("로그인 오류")).closest("a")!;
     expect(link.getAttribute("href")).toBe("https://cs.example.com/detail?boardKey=3");
@@ -125,7 +127,7 @@ describe("MainPage", () => {
     vi.mocked(listNewCs).mockResolvedValue({ configured: true, items: Array.from({ length: 7 }, (_, i) => (
       { id: 200 + i, title: `CS ${i + 1}`, groupName: "A기관", requesterName: "홍길동", managerName: null, status: "PROG", statusName: "진행",
         createdAt: now, detailUrl: `https://cs.example.com/detail?boardKey=${200 + i}` })) });
-    renderPage();
+    await renderPage();
     const posts = screen.getByRole("region", { name: "최근 수정된 게시글" });
     expect(await within(posts).findByText("게시글 5")).toBeTruthy();
     expect(within(posts).queryByText("게시글 6")).toBeNull();
@@ -142,26 +144,26 @@ describe("MainPage", () => {
       { id: 2, title: "진행 문의", groupName: null, requesterName: "홍길동", managerName: "이철수", status: "PROG", statusName: "진행중",
         createdAt: now, detailUrl: "https://cs.example.com/detail?boardKey=2" },
     ] });
-    renderPage();
+    await renderPage();
     const panel = screen.getByRole("region", { name: "신규 CS" });
     expect(within((await within(panel).findByText("새 문의")).closest("a")!).getByAltText("새로 접수된 CS")).toBeTruthy();
     expect(within(within(panel).getByText("진행 문의").closest("a")!).queryByAltText("새로 접수된 CS")).toBeNull();
   });
 
   it("CS가 없으면 없다고 안내한다", async () => {
-    renderPage();
+    await renderPage();
     expect(await within(screen.getByRole("region", { name: "신규 CS" })).findByText("신규 CS가 없습니다.")).toBeTruthy();
   });
 
   it("CS 연동 설정이 없으면 미설정 안내를 보여준다", async () => {
     vi.mocked(listNewCs).mockResolvedValue({ configured: false, items: [] });
-    renderPage();
+    await renderPage();
     expect(await within(screen.getByRole("region", { name: "신규 CS" })).findByText("CS 시스템 연동 설정이 없습니다.")).toBeTruthy();
   });
 
   it("신규 CS 조회에 실패하면 오류를 보여준다", async () => {
     vi.mocked(listNewCs).mockRejectedValue(new Error("CS 시스템에서 목록을 가져오지 못했습니다."));
-    renderPage();
+    await renderPage();
     expect(await within(screen.getByRole("region", { name: "신규 CS" })).findByText("신규 CS를 불러오지 못했습니다.")).toBeTruthy();
   });
 
@@ -176,7 +178,7 @@ describe("MainPage", () => {
       member(2, "홍길동", { status: "SUBMITTED", done: [{ spaceId: 3, content: "회귀 테스트", progress: 80, documentId: null }], issue: "서버 증설 필요" }),
       member(3, "김철수", { status: "SUBMITTED", done: [{ spaceId: 3, content: "진행률 미기입", progress: null, documentId: null }, { spaceId: 3, content: "시작 전 일정", progress: 0, documentId: null }] }),
     ] });
-    renderPage();
+    await renderPage();
     const panel = screen.getByRole("region", { name: "이번 주 주간 업무" });
     expect(await within(panel).findByText("작성 중")).toBeTruthy();
     expect(within(panel).getByRole("link", { name: "작성하기" })).toBeTruthy();
@@ -199,7 +201,7 @@ describe("MainPage", () => {
       memberId, name: "나", jobRank: null, memberState: "ACTIVE", status: "NONE", submittedAt: null, done: [], plan: [], issue: null,
       previousPlanCount: 0, previousPlanDone: 0, ...extra });
     vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [member(1, {})] });
-    renderPage();
+    await renderPage();
     let panel = screen.getByRole("region", { name: "이번 주 주간 업무" });
     expect(await within(panel).findByText("미작성")).toBeTruthy();
     expect(within(panel).getByRole("link", { name: "작성하기" })).toBeTruthy();
@@ -207,7 +209,7 @@ describe("MainPage", () => {
 
     vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: "2026-11-30", members: [
       member(1, { status: "SUBMITTED", submittedAt: "2026-12-03T06:50:00Z" })] });
-    renderPage();
+    await renderPage();
     panel = screen.getByRole("region", { name: "이번 주 주간 업무" });
     expect(await within(panel).findByText("작성 완료")).toBeTruthy();
     expect(within(panel).getByText(formatStamp("2026-12-03T06:50:00Z"))).toBeTruthy();
@@ -215,7 +217,7 @@ describe("MainPage", () => {
   });
 
   it("모니터링은 서버마다 한 줄에 CPU·메모리·디스크 사용률 막대를 보여주고, 코어 수·용량은 마우스를 올리면 보인다", async () => {
-    renderPage();
+    await renderPage();
     const panel = screen.getByRole("region", { name: "모니터링" });
     expect(await within(panel).findByText("포털 서버")).toBeTruthy();
     const meters = within(panel).getAllByRole("meter");
@@ -235,7 +237,7 @@ describe("MainPage", () => {
       memoryUsedBytes: null, memoryTotalBytes: null, uptimeSeconds: null,
       disks: [{ name: "/", usedBytes: 1 * 1024 ** 3, totalBytes: 4 * 1024 ** 3 }, { name: "/var", usedBytes: 3 * 1024 ** 3, totalBytes: 4 * 1024 ** 3 }],
       networkRxBytesPerSec: null, networkTxBytesPerSec: null, checkedAt: new Date().toISOString() }]);
-    renderPage();
+    await renderPage();
     const panel = screen.getByRole("region", { name: "모니터링" });
     const root = await within(panel).findByRole("meter", { name: "포털 서버 DISK (/) 사용률" });
     const varDisk = within(panel).getByRole("meter", { name: "포털 서버 DISK (/var) 사용률" });
@@ -255,7 +257,7 @@ describe("MainPage", () => {
       { ...base, available: true, serverName: "10.0.0.2 (스쿨북스)", cpuPercent: 85 },
       { ...base, available: false, serverName: "10.0.0.3 (바로비)", cpuPercent: null },
     ]);
-    renderPage();
+    await renderPage();
     const panel = screen.getByRole("region", { name: "모니터링" });
     expect((await within(panel).findByRole("meter", { name: "개발서버 CPU 사용률" })).getAttribute("aria-valuenow")).toBe("10");
     const school = within(panel).getByRole("meter", { name: "스쿨북스 CPU 사용률" });
@@ -277,7 +279,7 @@ describe("MainPage", () => {
       { ...base, available: true, serverName: "10.0.0.2 (스쿨북스)", cpuPercent: 20 },
     ]);
     localStorage.removeItem("monitor-selected-server");
-    renderPage();
+    await renderPage();
     const panel = screen.getByRole("region", { name: "모니터링" });
     fireEvent.click(await within(panel).findByRole("button", { name: "10.0.0.2 (스쿨북스) Online 자세히" }));
     expect(await screen.findByText("모니터링 화면")).toBeTruthy();
@@ -290,7 +292,7 @@ describe("MainPage", () => {
       addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false,
     })) as unknown as typeof window.matchMedia;
     try {
-      renderPage();
+      await renderPage();
       const days = thisWeekDays();
       const tuesday = await screen.findByLabelText(`${days[1].month}/${days[1].day} (화)`);
       expect(await within(tuesday).findByTitle("홍길동 연차")).toBeTruthy();

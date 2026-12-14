@@ -1,4 +1,5 @@
 import "@mantine/core/styles.css";
+import "@mantine/dates/styles.css";
 import "../src/index.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";

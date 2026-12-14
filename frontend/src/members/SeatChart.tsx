@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActionIcon, Alert, Button, FileButton, Group, Modal, Paper, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Alert, Button, FileButton, Group, Modal, Paper, Skeleton, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteSeatChart, getSeatChart, seatChartImageUrl, uploadSeatChart } from "../api/seatChart";
 import { TrashIcon } from "../layout/SidebarIcons";
@@ -54,7 +54,8 @@ export function SeatChart({ admin }: { admin: boolean }) {
       {error && <Alert color="red">자리 배치도를 불러오지 못했습니다.</Alert>}
       {upload.error && <Alert color="red">{upload.error.message}</Alert>}
       <Paper withBorder radius="md" p="sm">
-        {src ? (
+        {/* 받기 전(캐시 없음)에는 "없습니다" 안내 대신 정적인 자리 표시 (받은 뒤 높이 차이는 공통 레이아웃 전환이 이어 줌) */}
+        {!data && !error ? <Skeleton h={160} radius="sm" animate={false} aria-hidden /> : src ? (
           <UnstyledButton onClick={() => setZoomed(true)} aria-label="자리 배치도 크게 보기" style={{ display: "block", width: "100%", cursor: "zoom-in" }}>
             <img src={src} alt="자리 배치도" style={{ display: "block", maxWidth: "100%", height: "auto", margin: "0 auto" }} />
           </UnstyledButton>

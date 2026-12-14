@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Box, Collapse, Group, ScrollArea, Stack, Text } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { createSpace, listSpaces, moveSpace } from "../api/spaces";
 import type { SpaceDto, SpaceKind, SpaceSection } from "../api/spaces";
 import { moveToSection, sectionOf, SPACE_SECTIONS } from "../documents/spaceKind";
@@ -20,6 +20,7 @@ import { useLastValue } from "./useLastValue";
 import { useCurrentUser } from "../user/currentUser";
 import { useActiveTeam } from "../useActiveTeam";
 import { showsMonitoring, useViewedTeam } from "./teamMenus";
+import { useSlidingIndicator } from "../motion/useSlidingIndicator";
 
 interface Props {
   user: MemberDto | null;
@@ -66,6 +67,13 @@ export function Sidebar({ user }: Props) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["spaces"] }),
   });
 
+  // 지금 화면 메뉴 뒤를 따라 미끄러지는 선택 표시 (다크 모드에서만 보임, 이동은 공통 모션 훅)
+  // 메뉴를 누르는 순간 먼저 출발해 새 화면이 그려지기 전에 옮겨 감
+  const { pathname } = useLocation();
+  const navRef = useRef<HTMLDivElement>(null);
+  const indicatorRef = useSlidingIndicator(navRef, ".mantine-NavLink-root:is([data-active], [aria-current=\"page\"])",
+    `${pathname}|${spaces.length}`, ".mantine-NavLink-root[href]:not([target=\"_blank\"])");
+
   return (
     <Stack h="100%" gap="xs" p="sm">
       {/* 즐겨찾기부터 휴지통까지 메뉴 전체를 한 스크롤로 (포털 이름·검색·내 정보는 상단 바)
@@ -74,7 +82,8 @@ export function Sidebar({ user }: Props) {
           스크롤바는 사이드바 오른쪽 경계선에 붙이고(바깥 여백만큼 넓힘), 메뉴는 원래 자리에 둠 */}
       <ScrollArea style={{ flex: 1 }} mr="calc(var(--mantine-spacing-sm) * -1)" offsetScrollbars="y" scrollbarSize={8}
         scrollHideDelay={0} data-testid="sidebar-scroll">
-        <Stack gap={4} pr="sm">
+        <Stack ref={navRef} gap={4} pr="sm" className="sidebar-nav">
+          <span ref={indicatorRef} className="sidebar-nav-indicator" aria-hidden />
           {/* 나만 보는 메뉴 묶음 (맨 위라 구분선 없이 머리글만, 검색은 상단 바) */}
           <Group mih={22}>
             <Text className="sidebar-group-label" span>개인</Text>

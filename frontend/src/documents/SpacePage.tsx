@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Loader, Menu } from "@mantine/core";
+import type { ReactNode } from "react";
+import { Alert, Menu } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
@@ -16,6 +17,7 @@ import { ExportModal } from "./export/ExportModal";
 import { ImportModal } from "./import/ImportModal";
 import { HistoryModal } from "./history/HistoryModal";
 import { PageView } from "./PageView";
+import { PageGate } from "../layout/PageGate";
 import { spaceLabel } from "./spaceKind";
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -33,15 +35,17 @@ export function SpacePage() {
   const [importing, setImporting] = useState(false);
   const [showingHistory, setShowingHistory] = useState(false);
 
-  const { data: spaces, isPending: spacesPending, error: spacesError } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
+  const spacesQuery = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
+  const spaces = spacesQuery.data;
   const space = spaces?.find((s) => s.id === spaceId);
   const homeId = space?.homeDocumentId ?? null;
 
-  const { data: home, error: homeError } = useQuery({
+  const homeQuery = useQuery({
     queryKey: ["document", homeId],
     queryFn: () => getDocument(homeId as number),
     enabled: homeId !== null,
   });
+  const home = homeQuery.data;
   // 열어 본 페이지는 수정 알림에서 제외
   useMarkDocumentRead(homeId);
 
@@ -86,20 +90,15 @@ export function SpacePage() {
     },
   });
 
-  if (spacesError) {
-    return <Alert color="red">정보를 불러오지 못했습니다.</Alert>;
-  }
-  if (!spacesPending && !space) {
-    return <Alert color="gray">삭제되었거나 없는 페이지입니다.</Alert>;
-  }
-  if (homeError) {
-    return <Alert color="red">{errorMessage(homeError, "페이지 본문을 불러오지 못했습니다.")}</Alert>;
-  }
-  if (!space || !home || !user) {
-    return <Loader size="sm" />;
-  }
+  // 화면 진입 필수 데이터: 프로젝트 목록과 본문 페이지 (받기 전 공통 로딩 표시, 실패는 안내와 다시 시도, layout/PageGate)
+  const gateMessage = homeQuery.error ? errorMessage(homeQuery.error, "페이지 본문을 불러오지 못했습니다.") : "정보를 불러오지 못했습니다.";
+  const gate = (content: ReactNode) => (
+    <PageGate queries={[spacesQuery, homeQuery]} errorMessage={gateMessage}>{content}</PageGate>
+  );
+  if (!space) return gate(<Alert color="gray">삭제되었거나 없는 페이지입니다.</Alert>);
+  if (!home || !user) return gate(null);
 
-  return (
+  return gate(
     <>
       <PageView
         doc={home}

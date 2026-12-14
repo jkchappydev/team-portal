@@ -1,8 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "@mantine/hooks";
-import {
-  ActionIcon, Alert, Badge, Box, Button, Checkbox, Collapse, Group, Paper, Progress, Stack, Table, Text, Title, UnstyledButton,
-} from "@mantine/core";
+import { ActionIcon, Alert, Badge, Box, Button, Checkbox, Collapse, Group, Paper, Progress, Skeleton, Stack, Table, Text, Title, UnstyledButton } from "@mantine/core";
 import { ToneBadge } from "../members/RankBadge";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -22,6 +20,7 @@ import { useActiveTeam } from "../useActiveTeam";
 import { addWeeks, currentWeek, weekDays, weekFromParam, weekRange, weekTitle } from "./week";
 import { PageTitle } from "../layout/PageTitle";
 import { ItemContent } from "./ItemContent";
+import { PageGate } from "../layout/PageGate";
 
 // 표 열 폭: 고정 열(팀원 180 · 지난주 진행 사항 136 · 다음 주 진행 예정 사항 320)과 프로젝트 열 하나 (index.css .wr-pin-* 와 같은 값)
 const PIN_LEFT_WIDTH = 180;
@@ -35,6 +34,9 @@ const PIN_BREAKPOINT = 860;
 const HBAR_HEIGHT = 6;
 // 막대 양 끝과 고정 열 경계선 사이 간격
 const HBAR_GAP = 4;
+
+// 팀원 표를 받는 동안 보여 줄 자리 표시 줄 수
+const SKELETON_MEMBERS = 5;
 
 // 표 가로 스크롤: 표 자체 막대는 숨기고 머리글 바로 아래 별도 막대와 서로 스크롤 위치를 맞춤 (시안처럼 프로젝트 열 아래에만 막대)
 function useProjectScroll(tableWidth: number, active: boolean) {
@@ -217,7 +219,8 @@ export function WeeklyReportPage() {
   // 팀 전용: 고른 팀이 바뀌면 다시 받음 (팀은 요청 머리글로 감)
   const activeTeam = useActiveTeam();
   const team = useQuery({ queryKey: ["weeklyReport", "team", week, activeTeam], queryFn: () => getTeamWeeklyReport(week) });
-  const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
+  const spacesQuery = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
+  const { data: spaces = [] } = spacesQuery;
   const days = weekDays(week);
   // 근무 상황표와 같은 조회 키 (화면을 오가도 다시 받지 않음)
   const statusQueries = useQueries({
@@ -308,6 +311,9 @@ export function WeeklyReportPage() {
   );
 
   return (
+    // 화면 진입 필수 데이터: 고른 주의 팀 보고, 프로젝트 열(spaces), 근무 상황 (받기 전 공통 로딩 표시, layout/PageGate)
+    // 진입 뒤 다른 주로 옮겨 캐시가 없는 주를 받는 동안은 표 안 자리 표시
+    <PageGate queries={[team, spacesQuery, ...statusQueries]} errorMessage="주간 업무를 불러오지 못했습니다.">
     <Stack gap={mobile ? 12 : "md"}>
       {mobile ? (
         <Stack gap={8}>
@@ -337,7 +343,9 @@ export function WeeklyReportPage() {
               <Text size="sm" c="dimmed">제출</Text>
               <Progress w={mobile ? 56 : 96} size={6} color="green" value={members.length ? (submitted / members.length) * 100 : 0}
                 aria-label={`${members.length}명 중 ${submitted}명 제출`} />
-              <Text size="sm" fw={700} style={{ fontVariantNumeric: "tabular-nums" }}>{submitted} / {members.length}</Text>
+              {/* 받기 전에는 0 / 0 대신 자리 표시 */}
+              {team.isPending ? <Skeleton h={12} w={32} radius="sm" animate={false} />
+                : <Text size="sm" fw={700} style={{ fontVariantNumeric: "tabular-nums" }}>{submitted} / {members.length}</Text>}
             </Group>
             {allColumns.length > 0 && (
               <UnstyledButton className="wr-filter-toggle" onClick={() => setFilterOpen((v) => !v)} aria-expanded={filterOpen}
@@ -361,7 +369,9 @@ export function WeeklyReportPage() {
               <Text size="sm" c="dimmed">제출</Text>
               <Progress w={mobile ? 56 : 96} size={6} color="green" value={members.length ? (submitted / members.length) * 100 : 0}
                 aria-label={`${members.length}명 중 ${submitted}명 제출`} />
-              <Text size="sm" fw={700} style={{ fontVariantNumeric: "tabular-nums" }}>{submitted} / {members.length}</Text>
+              {/* 받기 전에는 0 / 0 대신 자리 표시 */}
+              {team.isPending ? <Skeleton h={12} w={32} radius="sm" animate={false} />
+                : <Text size="sm" fw={700} style={{ fontVariantNumeric: "tabular-nums" }}>{submitted} / {members.length}</Text>}
             </Group>
           </Paper>
           {allColumns.length > 0 && (
@@ -375,6 +385,12 @@ export function WeeklyReportPage() {
       {mobile ? (
         // 좁은 화면: 표 대신 팀원마다 한 덩어리 (메인 "이번 주 주간 업무"처럼 프로젝트 태그 + 내용), 고르지 않은 프로젝트의 이번 주 항목은 뺌
         <Paper withBorder radius={10} component="ul" m={0} p={0} style={{ listStyle: "none", overflow: "hidden" }} aria-label="팀원별 주간 업무">
+          {team.isPending && Array.from({ length: SKELETON_MEMBERS }, (_, index) => (
+            <li key={`skeleton-${index}`} aria-hidden style={{ padding: "12px 16px" }}>
+              <Skeleton h={12} w={72} radius="sm" animate={false} mb={8} />
+              <Skeleton h={10} w="70%" radius="sm" animate={false} />
+            </li>
+          ))}
           {members.map((m) => (
             <MobileMember key={m.memberId} member={m} work={workLine(statuses.filter((st) => st.memberId === m.memberId))}
               done={m.done.filter((d) => !hidden.includes(columnOf(d.spaceId, projectIds)))}
@@ -460,6 +476,15 @@ export function WeeklyReportPage() {
                     </Table.Tr>
                   );
                 })}
+                {/* 받기 전(캐시 없음) 팀원 줄 자리 표시: 정적인 막대 (받은 뒤 늘어나는 높이는 공통 레이아웃 전환이 이어 줌) */}
+                {team.isPending && Array.from({ length: SKELETON_MEMBERS }, (_, index) => (
+                  <Table.Tr key={`skeleton-${index}`} aria-hidden>
+                    <Table.Td className="wr-pin-left"><Skeleton h={12} w={72} radius="sm" animate={false} /></Table.Td>
+                    <Table.Td colSpan={Math.max(columns.length, 1)}><Skeleton h={10} w="60%" radius="sm" animate={false} /></Table.Td>
+                    <Table.Td className="wr-pin-carry"><Skeleton h={10} w={36} radius="sm" animate={false} mx="auto" /></Table.Td>
+                    <Table.Td className="wr-pin-plan"><Skeleton h={10} w="70%" radius="sm" animate={false} /></Table.Td>
+                  </Table.Tr>
+                ))}
               </Table.Tbody>
             </Table>
           </div>
@@ -476,9 +501,11 @@ export function WeeklyReportPage() {
 
       <Paper withBorder radius={10} px={mobile ? 16 : 18} py={mobile ? 12 : 16} component="section" aria-label="이슈 · 요청">
         <Title order={2} fz={15} fw={600} mb={6}>
-          이슈 · 요청 <Text span size="sm" c="dimmed" fw={400} ml={4}>{issues.length}건</Text>
+          이슈 · 요청 {!team.isPending && <Text span size="sm" c="dimmed" fw={400} ml={4}>{issues.length}건</Text>}
         </Title>
-        {issues.length === 0 ? <Text size="sm" c="dimmed">이슈·요청이 없습니다.</Text> : (
+        {/* 받기 전에는 "없습니다" 안내 대신 자리 표시 */}
+        {team.isPending ? <Skeleton h={10} w="40%" radius="sm" animate={false} my={5} />
+          : issues.length === 0 ? <Text size="sm" c="dimmed">이슈·요청이 없습니다.</Text> : (
           <Box component="ul" m={0} p={0} style={{ listStyle: "none" }}>
             {issues.map((m, i) => (
               <Group key={m.memberId} component="li" gap={8} wrap="nowrap" align="flex-start" py={8}
@@ -491,5 +518,6 @@ export function WeeklyReportPage() {
         )}
       </Paper>
     </Stack>
+    </PageGate>
   );
 }

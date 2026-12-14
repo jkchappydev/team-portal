@@ -17,6 +17,7 @@ import { formatFileSize } from "./formFile";
 import { FileKindIcon } from "./FileKindIcon";
 import { TrashIcon } from "../layout/SidebarIcons";
 import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
+import { PageGate } from "../layout/PageGate";
 
 // 목록 줄을 끌 때 싣는 데이터 종류 (바깥에서 끌어온 파일과 구분)
 const DRAG_TYPE = "application/x-portal-form";
@@ -60,7 +61,9 @@ function isFileDrag(e: DragEvent): boolean {
 // 팀 스페이스 "공유 보관함": 팀이 함께 쓰는 양식·자료 파일을 올리고, 미리보고, 내려받음
 export function FormsPage() {
   const queryClient = useQueryClient();
-  const { data: forms = [], error, isLoading } = useQuery({ queryKey: FORMS_KEY, queryFn: listForms });
+  // 화면 진입 필수 데이터: 파일 목록 (받기 전 공통 로딩 표시, layout/PageGate)
+  const formsQuery = useQuery({ queryKey: FORMS_KEY, queryFn: listForms });
+  const { data: forms = [], error } = formsQuery;
   const [params, setParams] = useSearchParams();
   // 주소의 ?id= 로 고른 양식 (없거나 지워졌으면 맨 위 양식)
   const selectedId = Number(params.get("id"));
@@ -160,6 +163,7 @@ export function FormsPage() {
   };
 
   return (
+    <PageGate queries={[formsQuery]} errorMessage="공유 보관함 목록을 불러오지 못했습니다.">
     <Stack maw={PAGE_MAX_WIDTH} gap="sm"
       onDragOver={(e: DragEvent<HTMLDivElement>) => {
         if (!isFileDrag(e)) return;
@@ -196,7 +200,7 @@ export function FormsPage() {
       <Box className="forms-layout" data-file-over={fileOver || undefined}>
         {/* 왼쪽: 파일 목록 (두 단계 화면에서 미리보기 중이면 숨김) */}
         {!previewOnly && <Paper withBorder radius="md" p={6} className="forms-list">
-          {!isLoading && forms.length === 0 ? (
+          {forms.length === 0 ? (
             <Text size="sm" c="dimmed" ta="center" py="xl">업로드한 파일이 없습니다.</Text>
           ) : (
             <Box
@@ -264,7 +268,7 @@ export function FormsPage() {
             </Stack>
           ) : (
             <Text size="sm" c="dimmed" ta="center" py="xl">
-              {isLoading ? "불러오는 중…" : "미리보기"}
+              미리보기
             </Text>
           )}
         </Paper>}
@@ -282,6 +286,7 @@ export function FormsPage() {
         </Stack>
       </Modal>
     </Stack>
+    </PageGate>
   );
 }
 

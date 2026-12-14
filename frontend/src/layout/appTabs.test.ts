@@ -17,9 +17,9 @@ describe("appTabs", () => {
     expect(paths(next)).toEqual(["/main", "/forms"]);
   });
 
-  it("새 탭은 지금 탭 바로 오른쪽에 열리고 그 탭으로 옮긴다", () => {
-    const next = openTab(state(["/a", "/b"], 0));
-    expect(paths(next)).toEqual(["/a", "/main", "/b"]);
+  it("새 탭은 지금 탭이 가운데 있어도 맨 끝에 열리고 그 탭으로 옮긴다", () => {
+    const next = openTab(state(["/a", "/b", "/c"], 1));
+    expect(paths(next)).toEqual(["/a", "/b", "/c", "/main"]);
     expect(activePath(next)).toBe("/main");
   });
 

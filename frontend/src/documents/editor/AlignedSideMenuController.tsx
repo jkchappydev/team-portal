@@ -43,7 +43,9 @@ export function alignSideMenu(currentBlockId: () => string | undefined): Middlew
       const blockTopGap = block.getBoundingClientRect().top - reference.top;
       const y = center === null ? state.y : state.y + blockTopGap + center - state.rects.floating.height / 2;
       const inCallout = !!block.parentElement?.closest(".bn-block:has(> .node-callout)");
-      return { x: state.x - (inCallout ? CALLOUT_INNER_GAP : HANDLE_GAP), y };
+      // 배경색 블록은 색 면을 왼쪽으로 넓히려고 블록에 안쪽 여백을 줌 (index.css) → 손잡이는 넓힌 면이 아니라 글자 위치 기준으로 다른 블록과 같은 자리
+      const inset = parseFloat(getComputedStyle(block).paddingLeft) || 0;
+      return { x: state.x + inset - (inCallout ? CALLOUT_INNER_GAP : HANDLE_GAP), y };
     },
   };
 }
