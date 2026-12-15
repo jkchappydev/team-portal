@@ -3017,6 +3017,7 @@ html[data-pointer-block-drag] .bn-side-menu {
   width: 4px;
   border-radius: 2px;
   background: var(--laptop-status);
+  pointer-events: none;
 }
 /* 지금 사용할 수 있는 노트북 카드: 누르면 그 노트북으로 예약 창, 마우스를 올리면 사이드바 메뉴와 같은 탄력(--motion-ease-lift)으로 통 떠오름
    (transform만 바꿔 옆 카드 위치는 그대로, 누르는 순간 제자리로 내려앉음) */
@@ -3029,6 +3030,16 @@ html .laptop-card[data-reservable] {
 @media (hover: hover) {
   html .laptop-card[data-reservable]:hover {
     transform: translateY(-4px);
+  }
+
+  /* 떠오른 4px만큼 아래를 이어 감지 영역을 원래 자리로 유지 (아래 경계에서 hover가 반복해 켜지고 꺼지지 않게, 곡선이 더 올라가는 몫 1px 포함) */
+  html .laptop-card[data-reservable]:hover::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 5px;
   }
 }
 
@@ -5261,6 +5272,42 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
   html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick):not([data-active], [aria-current="page"]):active {
     transform: translateY(0) scale(0.98);
     transition-duration: var(--motion-fast);
+  }
+
+  /* 떠오른 요소의 마우스 감지 영역 유지: transform은 감지 영역도 함께 옮겨, 아래 경계에 멈춘 마우스가 영역 밖으로 빠졌다
+     내려온 뒤 다시 들어오며 hover가 켜졌다 꺼지기를 반복했음. 떠오른 만큼 아래를 투명 가상 요소로 이어 원래 자리를 그대로 덮음
+     높이는 떠오름 곡선(--motion-ease-lift)이 목표보다 약 10% 더 올라갔다 돌아오는 몫까지 1px 더 둠
+     (transform이 있는 요소라 가상 요소 위치 기준이 그 요소, 끌어 옮기는 중 놓일 위치 선(::after)과는 겹치지 않게 뺌) */
+  html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick):not([data-active], [aria-current="page"], [data-drop-position]):hover::after,
+  html[data-glass] .project-card:hover::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 3px;
+  }
+
+  /* 떠오른 줄은 형제 줄 위에 둠: 줄 높이가 소수점이라 경계가 픽셀 사이에 걸려, 떠오른 줄이 아래에 깔리면 이웃 줄이 경계 지점을
+     가져가 두 줄이 번갈아 hover됐음. 위에 두면 마우스가 줄 안에 있는 동안 그 줄이 계속 잡힘 */
+  html[data-glass] .sidebar-nav .mantine-NavLink-root:not([data-active], [aria-current="page"]):hover {
+    z-index: 2;
+  }
+
+  /* 카드는 안쪽을 자르면(overflow) 이어 붙인 감지 영역도 잘려 효과가 없음: 자를 필요가 없게 바꿈
+     노트북 카드는 칸 공통 재질의 overflow: clip을 풀고(안 내용은 여백 안에만 있음),
+     프로젝트 카드는 위 아이콘 칸 모서리를 카드 곡률(1px 테두리 안쪽)에 맞춰 직접 둥글게 하고 카드는 자르지 않음 */
+  html[data-glass] .mantine-AppShell-main .laptop-card.mantine-Paper-root[data-with-border][data-reservable] {
+    overflow: visible;
+  }
+
+  html[data-glass] .project-card {
+    overflow: visible;
+  }
+
+  html[data-glass] .project-card-preview {
+    --project-card-inner-radius: calc(var(--glass-nest-radius, var(--atm-radius-inner)) - 1px);
+    border-radius: var(--project-card-inner-radius) var(--project-card-inner-radius) 0 0;
   }
 
   html[data-glass] .app-tab:not([data-active]):hover {
