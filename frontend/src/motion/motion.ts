@@ -19,9 +19,8 @@ export const MOTION = {
 } as const;
 
 // 화면 전환 공통 값 (index.css --motion-nav·--motion-enter-title·--motion-enter·--motion-enter-stagger·--motion-crossfade와 같은 값, ms)
-// 사이드바 선택 표시·화면 제목·본문 등장은 같은 커밋에서 함께 출발하고 서로 기다리지 않음
+// 화면 제목·본문 등장은 사이드바 선택 표시(index.css 선택 면 나타남·사라짐)와 따로 움직이고 서로 기다리지 않음
 export const NAV_MOTION = {
-  indicatorMs: 400,
   titleMs: 400,
   enterMs: 500,
   staggerMs: 40,
