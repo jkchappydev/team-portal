@@ -4783,7 +4783,8 @@ html[data-glass] :is(.mantine-Tabs-list, .mantine-SegmentedControl-root) {
   box-shadow: var(--glass-track-shadow);
 }
 
-html[data-glass] :is(.mantine-Tabs-root .mantine-Tabs-tab[data-active], .mantine-SegmentedControl-indicator, .server-pick[data-active], .ws-type-option[data-active], .mantine-AppShell-main .form-row[data-selected]) {
+/* 선택 유리 공통: 설정 탭·보기 전환·서버 선택·근무 종류·상단 탭(열린 화면 탭)·선택한 양식 줄 */
+html[data-glass] :is(.mantine-Tabs-root .mantine-Tabs-tab[data-active], .mantine-SegmentedControl-indicator, .server-pick[data-active], .ws-type-option[data-active], .mantine-AppShell-main .form-row[data-selected], .app-tab[data-active]) {
   background-color: var(--glass-seg-bg);
   background-image: var(--glass-seg-image, none);
   border-color: var(--glass-seg-border);
