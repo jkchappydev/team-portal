@@ -140,8 +140,9 @@ class WeeklyReportServiceTest {
   }
 
   @Test
-  void findMine_showsLastWeeksPlan_andPagesIEditedThisWeek() {
-    service.save(me, WEEK.minusWeeks(1), new WeeklyReportRequest(List.of(), List.of(item("API 설계", null)), null, true));
+  void findMine_showsLastWeeksDoneItems_andPagesIEditedThisWeek() {
+    // 지난주 진행 사항은 지난주 보고의 이번 주 진행 사항 (다음 주 진행 예정 사항은 넣지 않음)
+    service.save(me, WEEK.minusWeeks(1), new WeeklyReportRequest(List.of(item("DRM 교체", 100)), List.of(item("API 설계", null)), null, true));
     Long page = documentRepository.saveAndFlush(Document.create(portal, "요구사항", me)).getId();
     Long oldPage = documentRepository.saveAndFlush(Document.create(portal, "지난 문서", me)).getId();
     Long othersPage = documentRepository.saveAndFlush(Document.create(portal, "남의 문서", other)).getId();
@@ -153,7 +154,7 @@ class WeeklyReportServiceTest {
     MyWeeklyReport mine = service.findMine(me, WEEK);
 
     assertThat(mine.status()).isEqualTo("NONE");
-    assertThat(mine.previousPlan()).extracting(WeeklyReportItem::content).containsExactly("API 설계");
+    assertThat(mine.previousDone()).extracting(WeeklyReportItem::content).containsExactly("DRM 교체");
     assertThat(mine.editedPages()).extracting(p -> p.title()).containsExactly("요구사항");
   }
 

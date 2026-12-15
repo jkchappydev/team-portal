@@ -37,8 +37,8 @@ export interface MyWeeklyReport {
   done: WeeklyReportItem[];
   plan: WeeklyReportItem[];
   issue: string | null;
-  // 지난주 내 보고의 다음 주 계획
-  previousPlan: WeeklyReportItem[];
+  // 지난주 내 보고의 이번 주 진행 사항
+  previousDone: WeeklyReportItem[];
   wbsTasks: MyWbsTask[];
   // 이번 주에 내가 마지막으로 수정한 페이지 (최근 20개)
   editedPages: EditedPage[];

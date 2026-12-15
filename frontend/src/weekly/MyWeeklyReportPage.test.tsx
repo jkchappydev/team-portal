@@ -15,7 +15,7 @@ vi.mock("../toast/toastStore", () => ({ showToast: vi.fn() }));
 
 const report = (extra: Partial<MyWeeklyReport> = {}): MyWeeklyReport => ({
   weekStart: "2026-11-30", status: "NONE", submittedAt: null, updatedAt: null, done: [], plan: [], issue: null,
-  previousPlan: [{ spaceId: 3, content: "회귀 테스트", progress: null, documentId: null }],
+  previousDone: [{ spaceId: 3, content: "회귀 테스트", progress: 100, documentId: null }],
   wbsTasks: [{ id: 5, name: "주간보고 기획", progress: 40, documentId: 7, spaceId: 3 }],
   editedPages: [{ id: 9, title: "배포 체크리스트", icon: null, spaceId: 3 }],
   ...extra,
@@ -55,7 +55,7 @@ describe("MyWeeklyReportPage", () => {
     );
   }
 
-  it("지난주 계획과 수정한 페이지를 가져와 적은 내용을 저장으로 제출한다 (빈 줄은 빼고, 임시 저장 버튼 없음)", async () => {
+  it("지난주 진행 사항(진행률은 비움)과 수정한 페이지를 가져와 적은 내용을 저장으로 제출한다 (빈 줄은 빼고, 임시 저장 버튼 없음)", async () => {
     renderPage();
     expect(await screen.findByText("주간 업무 작성하기 · 11.30(월) – 12.4(금)")).toBeTruthy();
 
@@ -91,7 +91,7 @@ describe("MyWeeklyReportPage", () => {
   it("수정한 페이지가 프로젝트 본문이면 배지 옆에 프로젝트 본문으로 표시하고 그 문구로 추가한다", async () => {
     vi.mocked(listSpaces).mockResolvedValue([{ id: 3, name: "팀 포털", description: null, documentCount: 0, homeDocumentId: 9,
       kind: "PROJECT", section: "INTERNAL", icon: null, cover: null }]);
-    vi.mocked(getMyWeeklyReport).mockResolvedValue(report({ wbsTasks: [], previousPlan: [],
+    vi.mocked(getMyWeeklyReport).mockResolvedValue(report({ wbsTasks: [], previousDone: [],
       editedPages: [{ id: 9, title: "팀 포털", icon: null, spaceId: 3 }, { id: 10, title: "배포 체크리스트", icon: null, spaceId: 3 }] }));
     renderPage();
     const list = await screen.findByRole("region", { name: "이번 주 수정한 페이지" });

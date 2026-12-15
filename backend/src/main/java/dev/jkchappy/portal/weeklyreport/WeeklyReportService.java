@@ -88,7 +88,7 @@ public class WeeklyReportService {
       report == null ? "NONE" : report.status(), report == null ? null : report.submittedAt(),
       report == null ? null : report.updatedAt(),
       section(rows, report, DONE), section(rows, report, PLAN), report == null ? null : report.issue(),
-      section(rows, previous, PLAN), tasks, pages);
+      section(rows, previous, DONE), tasks, pages);
   }
 
   // 내 보고 저장: 항목은 통째로 바꾸고, 제출하면 제출 시각을 남김 (제출 뒤에도 고쳐 다시 제출할 수 있음)

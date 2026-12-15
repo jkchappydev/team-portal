@@ -268,15 +268,15 @@ function ReportForm({ week, report, spaces }: { week: string; report: MyWeeklyRe
       <Group align="flex-start" gap={24} wrap="wrap">
         <Stack gap={16} style={{ flex: "999 1 640px", minWidth: 0 }}>
           <Section title="지난주 진행 사항" hint="이어서 할 일은 ‘추가’를 눌러 다음 주 진행 예정 사항으로 넘기세요.">
-            {report.previousPlan.length === 0 ? (
+            {report.previousDone.length === 0 ? (
               <Text size="sm" c="dimmed">진행 사항이 없습니다.</Text>
             ) : (
               <Stack gap={0}>
-                {report.previousPlan.map((item, index) => {
+                {report.previousDone.map((item, index) => {
                   const added = plan.some((r) => sameItem(r, item));
                   return (
                     <Group key={index} gap={10} wrap="nowrap" py={8}
-                      style={{ borderBottom: index < report.previousPlan.length - 1 ? "1px solid var(--mantine-color-default-border)" : undefined }}>
+                      style={{ borderBottom: index < report.previousDone.length - 1 ? "1px solid var(--mantine-color-default-border)" : undefined }}>
                       <ProjectTag spaceId={item.spaceId} spaces={spaces} />
                       <Text size="sm" style={{ flex: 1, minWidth: 0 }}><ItemContent item={item} /></Text>
                       <Button variant="subtle" size="compact-sm" disabled={added}
