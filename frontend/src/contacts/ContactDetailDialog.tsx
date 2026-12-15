@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Anchor, Avatar, Button, Group, Modal, Stack, Text } from "@mantine/core";
+import { Avatar, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import type { ContactDto } from "../api/contacts";
 import { formatDate } from "../documents/format";
 import { useLastValue } from "../layout/useLastValue";
@@ -36,8 +36,8 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: {
         <Stack gap="sm">
           <Field label="업체">{shown.company}</Field>
           <Field label="이메일">{shown.email && <ContactEmailButton email={shown.email} />}</Field>
-          <Field label="전화번호 1">{shown.phone && <Anchor size="sm" href={`tel:${shown.phone}`}>{shown.phone}</Anchor>}</Field>
-          <Field label="전화번호 2">{shown.phone2 && <Anchor size="sm" href={`tel:${shown.phone2}`}>{shown.phone2}</Anchor>}</Field>
+          <Field label="전화번호 1">{shown.phone}</Field>
+          <Field label="전화번호 2">{shown.phone2}</Field>
           <Field label="관련 프로젝트">{shown.project}</Field>
           <Field label="메모">{shown.memo}</Field>
           <Field label="등록팀">{shown.registrationTeam}</Field>

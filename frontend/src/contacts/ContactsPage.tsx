@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
-  ActionIcon, Alert, Anchor, Avatar, Box, Button, Group, Menu, Modal, Paper, SegmentedControl, SimpleGrid, Stack, Table, Text, TextInput, UnstyledButton, VisuallyHidden,
+  ActionIcon, Alert, Avatar, Box, Button, Group, Menu, Modal, Paper, SegmentedControl, SimpleGrid, Stack, Table, Text, TextInput, UnstyledButton, VisuallyHidden,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -147,7 +147,7 @@ function ContactCard({ contact, onEdit, onDelete }: {
         <ContactMenu contact={contact} onEdit={onEdit} onDelete={onDelete} />
       </Group>
       <Stack gap={6}>
-        {/* 이메일 주소 복사와 전화 연결 */}
+        {/* 이메일 주소 복사, 전화번호는 글자로만 표시 */}
         {contact.email && (
           <InfoLine icon={<MailIcon />}>
             <ContactEmailButton email={contact.email} />
@@ -155,7 +155,7 @@ function ContactCard({ contact, onEdit, onDelete }: {
         )}
         {phones.map((phone) => (
           <InfoLine key={phone} icon={<PhoneIcon />}>
-            <Anchor size="sm" href={`tel:${phone}`} draggable={false} c="inherit">{phone}</Anchor>
+            <Text size="sm" c="inherit">{phone}</Text>
           </InfoLine>
         ))}
         {!contact.email && phones.length === 0 && <Text size="sm" c="dimmed">연락처 정보 없음</Text>}
@@ -191,19 +191,15 @@ function Cell({ value }: { value: string | null }) {
   return <Text size="sm" truncate title={text}>{text}</Text>;
 }
 
-function LinkCell({ value, href }: { value: string | null; href: string }) {
+function PhoneCell({ value }: { value: string | null }) {
   if (!value) return <Text size="sm" c="dimmed">-</Text>;
-  return (
-    <Text size="sm" truncate title={value}>
-      <Anchor size="sm" href={href} draggable={false} c="inherit">{value}</Anchor>
-    </Text>
-  );
+  return <Text size="sm" truncate title={value}>{value}</Text>;
 }
 
 // 한 줄 보기: 카드 내용 전부를 연락처 입력 창 순서대로 한 줄에 (칸마다 한 줄로 자르고, 좁은 화면은 가로 스크롤)
 function ContactTable({ contacts, onOpen, onEdit, onDelete }: {
   contacts: ContactDto[];
-  // 줄을 누르면 전체 내용 보기 (이메일 복사·전화 연결·메뉴 제외)
+  // 줄을 누르면 전체 내용 보기 (이메일 복사·메뉴 제외)
   onOpen: (contact: ContactDto) => void;
   onEdit: (contact: ContactDto) => void;
   onDelete: (contact: ContactDto) => void;
@@ -240,8 +236,8 @@ function ContactTable({ contacts, onOpen, onEdit, onDelete }: {
                 </Table.Td>
                 <Table.Td><Cell value={contact.company} /></Table.Td>
                 <Table.Td>{contact.email ? <ContactEmailButton email={contact.email} truncate /> : <Cell value={null} />}</Table.Td>
-                <Table.Td><LinkCell value={contact.phone} href={`tel:${contact.phone}`} /></Table.Td>
-                <Table.Td><LinkCell value={contact.phone2} href={`tel:${contact.phone2}`} /></Table.Td>
+                <Table.Td><PhoneCell value={contact.phone} /></Table.Td>
+                <Table.Td><PhoneCell value={contact.phone2} /></Table.Td>
                 <Table.Td><Cell value={contact.project} /></Table.Td>
                 <Table.Td><Cell value={contact.memo} /></Table.Td>
                 <Table.Td><Cell value={contact.registrationTeam} /></Table.Td>
@@ -286,7 +282,7 @@ function ContactCompactList({ contacts, onEdit, onDelete }: {
                   {phones.map((phone) => (
                     <Group key={phone} gap={4} wrap="nowrap" c="dimmed">
                       <PhoneIcon />
-                      <Anchor size="sm" href={`tel:${phone}`} draggable={false} c="inherit" style={{ color: "var(--mantine-color-text)" }}>{phone}</Anchor>
+                      <Text span size="sm" style={{ color: "var(--mantine-color-text)" }}>{phone}</Text>
                     </Group>
                   ))}
                   {contact.email && (

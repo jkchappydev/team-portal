@@ -42,6 +42,9 @@ const styles = StyleSheet.create({
 
 // A4(595pt)에서 좌우 여백(56pt씩)을 뺀 본문 폭
 const CONTENT_WIDTH = 595 - 56 * 2;
+// 편집 화면 본문 폭(px): 이미지는 이 폭 대비 비율 그대로 PDF 본문 폭에 맞춰 줄임 (화면보다 크게·작게 나오지 않게)
+const EDITOR_CONTENT_WIDTH = 988;
+const PX_TO_PT = CONTENT_WIDTH / EDITOR_CONTENT_WIDTH;
 
 const HEADING_SIZES: Record<number, number> = { 1: 20, 2: 16, 3: 13.5, 4: 12, 5: 11, 6: 10.5 };
 
@@ -211,14 +214,18 @@ function BlockView({ block, number }: { block: ExportBlock; number?: number }) {
     case "table":
       body = block.content && !Array.isArray(block.content) ? <TableBlock content={block.content} /> : null;
       break;
-    case "image":
+    case "image": {
+      // 편집 화면에서 정한 폭, 없으면 원래 폭(화면에 원래 크기로 보이는 그림)을 같은 비율로
+      const shownWidth = Number(props.previewWidth) > 0 ? Number(props.previewWidth) : Number(props.naturalWidth) || 0;
+      const imageStyle = shownWidth > 0 ? [styles.image, { width: Math.min(shownWidth * PX_TO_PT, CONTENT_WIDTH) }] : styles.image;
       body = typeof props.url === "string" && props.url ? (
         <View wrap={false}>
-          <Image src={props.url} style={styles.image} />
+          <Image src={props.url} style={imageStyle} />
           {typeof props.caption === "string" && props.caption && <Text style={styles.caption}>{props.caption}</Text>}
         </View>
       ) : null;
       break;
+    }
     case "schedule":
       // 일정(WBS) 표는 PDF로 그리지 않고 안내만 남김
       body = <Text style={styles.fileLink}>일정(WBS) 표는 팀 포털에서 확인하세요.</Text>;

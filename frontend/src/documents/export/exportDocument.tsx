@@ -51,7 +51,7 @@ function registerFonts(): Promise<void> {
 
 async function toPdf(title: string, blocks: ExportBlock[], icon?: string | null, cover?: string | null): Promise<Blob> {
   await registerFonts();
-  const [{ pdf }, { PdfDocument }, { attachMermaidImages }, { pdfImage }] = await Promise.all([
+  const [{ pdf }, { PdfDocument }, { attachMermaidImages }, { pdfImage, attachImageWidths }] = await Promise.all([
     import("@react-pdf/renderer"),
     import("./PdfDocument"),
     import("./mermaidExport"),
@@ -59,7 +59,9 @@ async function toPdf(title: string, blocks: ExportBlock[], icon?: string | null,
   ]);
   // 아이콘은 2배 해상도(44pt → 128px), 커버는 쪽 폭(595pt)의 2배까지
   const [iconImage, coverImage, withDiagrams] = await Promise.all([pdfImage(icon, 128), pdfImage(cover, 1190), attachMermaidImages(blocks)]);
-  return pdf(<PdfDocument title={title} blocks={withDiagrams} icon={iconImage} cover={coverImage} />).toBlob();
+  // 본문 그림은 편집 화면과 같은 비율의 폭으로 (폭을 정하지 않은 그림은 원래 폭을 먼저 읽음)
+  const withImageWidths = await attachImageWidths(withDiagrams);
+  return pdf(<PdfDocument title={title} blocks={withImageWidths} icon={iconImage} cover={coverImage} />).toBlob();
 }
 
 // HTML은 다른 프로그램에서도 읽기 쉬운 단순한 구조로 (제목과 기본 표 테두리 포함)

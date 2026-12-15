@@ -2054,7 +2054,6 @@ html.block-marquee-dragging .bn-side-menu {
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.contact-row .contact-email-copy { color: inherit; }
 /* 외부 연락처 한 줄 보기: ⋯ 메뉴는 줄에 마우스를 올리거나 포커스·메뉴가 열렸을 때만 (터치 화면은 항상) */
 .contact-table .contact-row-menu { opacity: 0; transition: opacity 120ms; }
 .contact-table .contact-row:hover .contact-row-menu,
@@ -2304,6 +2303,8 @@ body.bn-column-resizing {
   --input-size: auto;
   height: auto;
   overflow: visible;
+  /* 칩(22px) 위아래 여백을 같게 해 30px 줄 가운데에 오도록 (여러 줄이면 줄 사이도 같은 간격) */
+  padding-block: 4px;
 }
 
 .page-property-people .mantine-MultiSelect-pillsList,
@@ -2336,8 +2337,10 @@ body.bn-column-resizing {
   color: var(--mantine-color-dimmed);
 }
 
+/* 안쪽 이름(inline-flex)이 글자 기준선에 놓여 아래 여백만큼 위로 뜨지 않게 세로 가운데 정렬 */
 .page-property-name-button {
-  display: block;
+  display: flex;
+  align-items: center;
   max-width: 100%;
   padding: 4px 6px;
   margin-inline: -6px;
@@ -2457,13 +2460,14 @@ body.bn-column-resizing {
 .metric-chart-crosshair { stroke: var(--mantine-color-dimmed); stroke-width: 1; }
 .metric-chart-dot { stroke: var(--mantine-color-body); stroke-width: 2; }
 .metric-chart-empty { position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+/* 값 상자는 화면 공통 툴팁(Mantine Tooltip)과 같은 모양: 라이트는 짙은 회색 바탕·흰 글자, 다크는 밝은 회색 바탕·검은 글자, 테두리·그림자 없음 */
 .metric-chart-tooltip {
   position: absolute; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
-  padding: 4px 8px; border-radius: var(--mantine-radius-sm); font-size: 12px;
-  background: var(--mantine-color-body); border: 1px solid var(--mantine-color-default-border);
-  box-shadow: var(--mantine-shadow-xs);
+  padding: calc(var(--mantine-spacing-xs) / 2) var(--mantine-spacing-xs); border-radius: var(--mantine-radius-default); font-size: 12px;
+  background: var(--mantine-color-gray-9); color: var(--mantine-color-white);
 }
-.metric-chart-tooltip-time { color: var(--mantine-color-dimmed); }
+[data-mantine-color-scheme="dark"] .metric-chart-tooltip { background: var(--mantine-color-gray-2); color: var(--mantine-color-black); }
+.metric-chart-tooltip-time { opacity: 0.7; }
 .metric-chart-tooltip-value { font-weight: 500; }
 /* 네트워크 상태 칸: 다운로드·업로드 한 줄씩 옅은 배경 */
 .network-rate { background: var(--mantine-color-default-hover); border-radius: var(--mantine-radius-sm); padding: 10px 14px; }
@@ -3491,6 +3495,9 @@ html[data-glass] {
   --glass-check-icon: #fff;
   --glass-thumb: #e4eaec;
   --glass-gauge-fill: linear-gradient(90deg, #8f9ca1, #f3f6f7);
+  /* 경고·위험 막대도 같은 방향(왼쪽 어둡게 → 오른쪽 밝게)의 그라데이션, 색 의미는 유지 */
+  --glass-gauge-warn: linear-gradient(90deg, var(--mantine-color-orange-8), var(--mantine-color-orange-4));
+  --glass-gauge-danger: linear-gradient(90deg, var(--mantine-color-red-8), var(--mantine-color-red-4));
   --glass-alert-fill: 50%;
   --glass-alert-edge-mix: white;
   --glass-today-bg: rgb(255 212 59 / 0.045);
@@ -3502,6 +3509,11 @@ html[data-glass] {
   --glass-raised-bg: rgb(var(--atm-fog) / 0.08);
   --glass-raised-shadow: inset 0 1px 0 rgb(var(--glass-hi) / 0.22), inset 1px 0 0 rgb(var(--glass-hi) / 0.1), inset 0 -1px 0 rgb(var(--glass-shade) / calc(0.3 * var(--glass-shade-k))), inset 0 0 0 1px rgb(var(--atm-fog) / 0.06);
   --glass-raised-bg-hover: rgb(var(--atm-fog) / 0.09);
+  /* 사이드바 선택 메뉴: 반투명 유리 면 + 사선·위쪽 광택 + 네 변 테두리·위 빛·아래 그늘 */
+  --glass-nav-selected-bg: rgb(var(--atm-fog) / 0.12);
+  --glass-nav-selected-image: linear-gradient(115deg, transparent 20%, rgb(var(--glass-sheen) / calc(0.1 * var(--glass-sheen-k))) 36%, transparent 52%), linear-gradient(180deg, rgb(var(--glass-sheen) / calc(0.12 * var(--glass-sheen-k))), transparent 60%);
+  --glass-nav-selected-border: rgb(var(--atm-fog) / 0.22);
+  --glass-nav-selected-shadow: 0 6px 14px -8px rgb(var(--glass-shade) / calc(0.5 * var(--glass-shade-k)));
   --glass-raised-shadow-hover: inset 0 1px 0 rgb(var(--glass-hi) / 0.3), inset 1px 0 0 rgb(var(--glass-hi) / 0.14), inset 0 -1px 0 rgb(var(--glass-shade) / calc(0.3 * var(--glass-shade-k))), inset 0 0 0 1px rgb(var(--atm-fog) / 0.12), 0 0 14px rgb(var(--atm-fog) / 0.08);
   --glass-seg-bg: rgb(var(--atm-fog) / 0.12);
   --glass-seg-border: rgb(var(--atm-fog) / 0.2);
@@ -3572,6 +3584,11 @@ html[data-glass][data-mantine-color-scheme="light"] {
   --glass-raised-bg: rgb(255 255 255 / 0.92);
   --glass-raised-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(17 24 39 / 0.06), 0 1px 2px rgb(17 24 39 / 0.06), 0 2px 8px -2px rgb(17 24 39 / 0.08);
   --glass-raised-bg-hover: #fff;
+  /* 사이드바 선택 메뉴: 불투명 흰 판 대신 바탕이 비치는 흰 서리 유리 + 위쪽 흰 광택·사선 반사 + 옅은 잉크 윤곽 */
+  --glass-nav-selected-bg: rgb(255 255 255 / 0.58);
+  --glass-nav-selected-image: linear-gradient(115deg, transparent 22%, rgb(255 255 255 / 0.55) 38%, transparent 54%), linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 70%);
+  --glass-nav-selected-border: rgb(17 24 39 / 0.1);
+  --glass-nav-selected-shadow: 0 6px 14px -8px rgb(17 24 39 / 0.14);
   --glass-raised-shadow-hover: inset 0 1px 0 #fff, 0 0 0 1px rgb(17 24 39 / 0.1), 0 1px 2px rgb(17 24 39 / 0.07), 0 4px 12px -4px rgb(17 24 39 / 0.12);
   --glass-seg-bg: var(--glass-selected-bg);
   --glass-seg-image: var(--glass-selected-image);
@@ -3592,6 +3609,8 @@ html[data-glass][data-mantine-color-scheme="light"] {
   --glass-check-on-border: rgb(28 30 34 / 0.92);
   --glass-thumb: #fff;
   --glass-gauge-fill: linear-gradient(90deg, #a3abb8, #5b6475);
+  --glass-gauge-warn: linear-gradient(90deg, var(--mantine-color-orange-4), var(--mantine-color-orange-7));
+  --glass-gauge-danger: linear-gradient(90deg, var(--mantine-color-red-4), var(--mantine-color-red-7));
   --glass-alert-fill: 100%;
   --glass-alert-edge-mix: rgb(17 24 39);
   /* 입력: 흰 면 + 옅은 잉크 테두리, 포커스는 테두리와 옅은 바깥 고리 */
@@ -3970,6 +3989,14 @@ html[data-glass] .server-gauge-bar:not([data-level="warn"], [data-level="danger"
   background: var(--glass-gauge-fill);
 }
 
+html[data-glass] .server-gauge-bar[data-level="warn"] {
+  background: var(--glass-gauge-warn);
+}
+
+html[data-glass] .server-gauge-bar[data-level="danger"] {
+  background: var(--glass-gauge-danger);
+}
+
 html[data-glass] .server-table-value {
   font-weight: 400;
   color: var(--atm-text);
@@ -4069,6 +4096,27 @@ html[data-glass] .mantine-AppShell-main .server-gauge {
 
 html[data-glass] .mantine-AppShell-main .form-row {
   border-radius: var(--glass-nest-radius, var(--radius-md));
+}
+
+/* 모니터링 차트 값 상자: 서버 선택 버튼(선택)과 같은 유리 면(--glass-seg-*), 차트 선이 비치지 않게 아래에 드롭다운과 같은 불투명 바탕(--glass-overlay-bg) */
+html[data-glass] .metric-chart-tooltip {
+  color: var(--atm-text);
+  background-color: var(--glass-overlay-bg);
+  background-image: var(--glass-seg-image, none), linear-gradient(var(--glass-seg-bg), var(--glass-seg-bg));
+  border: 1px solid var(--glass-seg-border);
+  border-radius: var(--glass-control-radius);
+  box-shadow: var(--glass-seg-shadow), 0 8px 20px -10px rgb(var(--glass-shade) / calc(0.6 * var(--glass-shade-k)));
+}
+
+html[data-glass] .metric-chart-tooltip-time {
+  opacity: 1;
+  color: var(--glass-text-2);
+}
+
+/* 모니터링 네트워크 상태(다운로드·업로드) 칸: 회색 판 대신 칸 안 중첩 유리 표면 (차트 칸·서버 게이지와 같은 재질) */
+html[data-glass] .mantine-AppShell-main .network-rate {
+  background: var(--glass-nest-image), var(--glass-nest-bg);
+  box-shadow: inset 0 0 0 1px var(--glass-nest-border), var(--glass-nest-shadow);
 }
 
 /* 칸 안 테두리 상자(빈 상태 점선 상자 등)와 수치 상자도 같은 곡률 */
@@ -4192,18 +4240,27 @@ html[data-glass] .glass-frame.glass-frame-pad {
   padding: 14px 16px;
 }
 
-/* 근무 상황표 날짜 칸 강조: 마우스를 올린 칸만 유리 광택, 오늘 칸은 광택 없이 테두리로 구분
-   (칸 바탕·오늘 테두리는 인라인이라 !important, 오늘은 옅은 노란 기운과 테두리로만 구분, 광택은 마우스를 올린 칸 위 덧씌우는 층(::after)에만) */
+/* 근무 상황표 날짜 칸 강조: 마우스를 올린 칸 안쪽에 작은 버튼 hover와 같은 둥근 유리 면(공통 --glass-hover-* 토큰, 네 변 테두리)
+   칸 격자선과 겹치지 않게 3px 안쪽에 띄우고, 오늘 칸은 기존 노란 기운과 테두리 위에 같은 유리 면이 얹힘
+   (칸 바탕·오늘 테두리는 인라인이라 !important, 유리 면은 칸 위 덧씌우는 층(::after)에만, 나타남은 기존 opacity 전환) */
 html[data-glass] .ws-day[data-in-month]::after {
-  background:
-    linear-gradient(115deg, transparent 20%, rgb(var(--glass-sheen) / calc(0.07 * var(--glass-sheen-k))) 36%, transparent 52%),
-    linear-gradient(180deg, rgb(var(--glass-sheen) / calc(0.08 * var(--glass-sheen-k))), rgb(var(--glass-sheen) / calc(0.015 * var(--glass-sheen-k))) 60%, rgb(var(--glass-shade) / calc(0.06 * var(--glass-shade-k))));
+  inset: 3px;
+  border-radius: var(--glass-control-radius);
+  background-color: var(--glass-hover-bg);
+  background-image: var(--glass-hover-image);
+  box-shadow: var(--glass-hover-shadow);
+  transition: opacity var(--motion-normal) var(--motion-ease), transform var(--motion-normal) var(--motion-ease);
+}
+
+/* 누르면 유리 면이 살짝 작아졌다가 손을 떼면 부드럽게 돌아옴 (칩을 누를 때는 칩 수정이라 칸은 그대로, 터치에서도 누르는 동안 면이 보임) */
+html[data-glass] .ws-day[data-in-month]:active:not(:has(.ws-chip[data-editable]:active))::after {
+  opacity: 1;
+  transform: scale(0.985);
+  transition-duration: var(--motion-fast);
 }
 
 html[data-glass] .ws-day[data-in-month]:hover {
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--atm-fog) / 0.2),
-    inset 0 1px 0 rgb(255 255 255 / 0.14);
+  box-shadow: none;
 }
 
 /* 칩 위에 있을 때는 칸 강조를 끄고 칩만 강조 (위 기본 규칙과 같게) */
@@ -4407,11 +4464,13 @@ html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pic
   box-shadow: none;
 }
 
+/* 선택 면: 반투명 유리 + 광택, 윤곽은 실제 1px border 한 줄만 (안쪽 그림자 윤곽을 겹치면 투명 테두리 자리까지 칠해진 면과 두 줄로 보임)
+   바깥 그늘은 가장자리에 선이 생기지 않게 안으로 줄인(-8px) 넓고 옅은 값만 */
 html[data-glass] .sidebar-nav-indicator {
-  background-image: none;
-  background-color: var(--glass-raised-bg);
-  border-color: var(--glass-soft-border);
-  box-shadow: var(--glass-raised-shadow);
+  background-color: var(--glass-nav-selected-bg);
+  background-image: var(--glass-nav-selected-image);
+  border-color: var(--glass-nav-selected-border);
+  box-shadow: var(--glass-nav-selected-shadow);
 }
 
 /* 사이드바 선택 면은 뒤에 놓이는 메뉴 줄과 같은 곡률 (줄 hover·반사광 모서리와 어긋나지 않게) */
@@ -4435,6 +4494,12 @@ html:root[data-mantine-color-scheme] .sidebar-nav .mantine-NavLink-root[data-ind
   box-shadow: none;
   transform: none;
   transition: color var(--motion-normal) var(--motion-ease), transform var(--motion-slow) var(--motion-ease), --glare-a var(--motion-slow) var(--motion-ease);
+}
+
+/* 누르는 동안에는 메뉴 줄(아이콘·글자)이 살짝 작아졌다가 손을 떼면 선택 면과 함께 원래 크기로 돌아옴 */
+html:root[data-mantine-color-scheme] .sidebar-nav .mantine-NavLink-root[data-indicator-pending][data-indicator-pending]:active {
+  transform: scale(0.98);
+  transition-duration: var(--motion-fast);
 }
 
 html[data-glass] .app-tab {
@@ -4940,6 +5005,19 @@ html[data-glass] .mantine-AppShell-navbar .sidebar-menu-link[data-pressed] {
   box-shadow: inset 0 1px 0 rgb(var(--glass-hi) / 0.1);
 }
 
+/* 16. 작은 버튼 누름: Mantine Button·ActionIcon(2번 공통 눌림)이 아닌 닫기·입력 초기화·달력 이동·탭 닫기·자체 아이콘 버튼·내 정보도
+   누르면 살짝 작아졌다가 손을 떼면 부드럽게 돌아옴 (크기·배치 변화 없이 transform만) */
+html[data-glass] :is(.mantine-CloseButton-root, .mantine-InputClearButton-root, .mantine-DatePickerInput-calendarHeaderControl, .app-tab-close,
+  .code-toolbar-button, .link-icon-button, .callout-icon-button, .page-property-add, .page-property-toggle, .top-user) {
+  transition: transform var(--motion-fast) var(--motion-ease), background-color var(--motion-normal) var(--motion-ease),
+    box-shadow var(--motion-normal) var(--motion-ease), color var(--motion-normal) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease);
+}
+
+html[data-glass] :is(.mantine-CloseButton-root, .mantine-InputClearButton-root, .mantine-DatePickerInput-calendarHeaderControl, .app-tab-close,
+  .code-toolbar-button, .link-icon-button, .callout-icon-button, .page-property-add, .page-property-toggle, .top-user):not(:disabled, [data-disabled]):active {
+  transform: scale(0.95);
+}
+
 /* 칩의 선택 안 된 바탕도 같은 유리 (선택되면 기존 색 그대로) */
 html[data-glass] .mantine-Chip-label:not([data-checked]) {
   background-color: var(--glass-input-bg);
@@ -4984,7 +5062,7 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
     border-color: var(--glass-input-border-hover);
   }
 
-  html[data-glass] :is(.mantine-DatePickerInput-day, .mantine-DatePickerInput-monthsListControl, .mantine-DatePickerInput-yearsListControl, .mantine-DatePickerInput-calendarHeaderControl, .mantine-DatePickerInput-calendarHeaderLevel):not([data-disabled], [data-selected]):hover {
+  html[data-glass] :is(.mantine-DatePickerInput-day, .mantine-DatePickerInput-monthsListControl, .mantine-DatePickerInput-yearsListControl, .mantine-DatePickerInput-calendarHeaderLevel):not([data-disabled], [data-selected]):hover {
     background-color: rgb(var(--atm-fog) / 0.08);
     background-image: linear-gradient(180deg, rgb(var(--glass-sheen) / calc(0.06 * var(--glass-sheen-k))), transparent 60%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
@@ -5004,6 +5082,7 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
     .mantine-CloseButton-root:not(:disabled, [data-disabled]),
     .mantine-InputClearButton-root,
     .mantine-Pagination-control:not([data-active], :disabled, [data-disabled]),
+    .mantine-DatePickerInput-calendarHeaderControl:not([data-disabled]),
     .app-tab-close,
     .bn-toolbar :is(.mantine-Button-root, .mantine-ActionIcon-root):not([data-selected], :disabled, [data-disabled]),
     .page-title .icon-add,
@@ -5035,6 +5114,9 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
     background-color: var(--glass-hover-bg);
     background-image: var(--glass-hover-image);
     box-shadow: var(--glass-hover-shadow);
+    /* 투명 1px 테두리가 있는 버튼(ActionIcon·사이드바 메뉴 등)은 면을 테두리 안쪽까지만 칠함
+       (테두리 자리까지 칠하면 그 1px 띠와 안쪽 그림자 윤곽이 두 줄로 보임) */
+    background-clip: padding-box;
   }
 
   /* 표 줄(외부 연락처 한 줄 보기·휴지통 등 Mantine 표 highlightOnHover): 부서원 목록 줄과 같은 유리 hover
@@ -5055,8 +5137,9 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
     background-image: linear-gradient(180deg, rgb(var(--glass-sheen) / calc(0.06 * var(--glass-sheen-k))), transparent 60%);
   }
 
-  /* 버튼: 유리 표면 밝기와 모서리 빛이 조금 올라감 */
-  html[data-glass] :is(.mantine-Button-root, .mantine-ActionIcon-root):not(:disabled, [data-disabled]):hover {
+  /* 버튼: 유리 표면 밝기와 모서리 빛이 조금 올라감
+     투명 아이콘 버튼(subtle·transparent)과 편집기 도구 막대 버튼은 제외: 밝기 필터가 옅은 hover 테두리까지 밝혀 라이트 모드에서 위 테두리가 사라짐 */
+  html[data-glass] :is(.mantine-Button-root, .mantine-ActionIcon-root):not(:disabled, [data-disabled], .mantine-ActionIcon-root:is([data-variant="subtle"], [data-variant="transparent"]), .bn-toolbar *):hover {
     filter: brightness(1.12);
   }
 
@@ -5101,6 +5184,15 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
     box-shadow: inset 0 1px 0 rgb(var(--glass-hi) / 0.1);
   }
 
+  /* 사이드바 메뉴 줄: 작은 버튼·근무 상황표 날짜 칸과 같은 공통 유리 hover(옅은 면 + 사선 반사 + 네 변 테두리)
+     광택은 반사광 공통 규칙의 바탕 겹(--spotlight-base-image)으로 넘겨 마우스 추적 반사광 아래에 깔림 */
+  html[data-glass] .mantine-AppShell-navbar .mantine-NavLink-root:not([data-active], [aria-current="page"]):hover {
+    --spotlight-base-image: var(--glass-hover-image);
+    background-color: var(--glass-hover-bg);
+    box-shadow: var(--glass-hover-shadow);
+    background-clip: padding-box; /* 투명 1px 테두리 자리는 칠하지 않아 윤곽이 한 줄로 보이게 (위 공통 hover와 같은 이유) */
+  }
+
   /* 사이드바 메뉴 Spring Hover: 올리면 2px 또롱 하고 떠오름 (transform만 바꿔 주변 메뉴 위치는 그대로) */
   html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick):not([data-active], [aria-current="page"]):hover {
     transform: translateY(-2px);
@@ -5109,7 +5201,7 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
   }
 
   html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick):not([data-active], [aria-current="page"]):active {
-    transform: translateY(0);
+    transform: translateY(0) scale(0.98);
     transition-duration: var(--motion-fast);
   }
 
@@ -5221,7 +5313,10 @@ html[data-glass] .mantine-AppShell-main [data-entering="fade"] {
 
   html[data-glass] .project-card:hover,
   html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick):not([data-active], [aria-current="page"]):hover,
-  html[data-glass] :is(.mantine-Button-root, .mantine-ActionIcon-root, .top-search, .sidebar-handle):active {
+  html[data-glass] :is(.mantine-Button-root, .mantine-ActionIcon-root, .top-search, .sidebar-handle):active,
+  html[data-glass] :is(.mantine-CloseButton-root, .mantine-InputClearButton-root, .mantine-DatePickerInput-calendarHeaderControl, .app-tab-close,
+    .code-toolbar-button, .link-icon-button, .callout-icon-button, .page-property-add, .page-property-toggle, .top-user):active,
+  html[data-glass] .ws-day[data-in-month]:active::after {
     transform: var(--glass-press-position, none);
   }
 }

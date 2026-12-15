@@ -58,17 +58,17 @@ describe("ContactsPage", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("명함 카드에서 이메일을 복사하고 전화번호는 바로 연결한다", async () => {
+  it("명함 카드에서 이메일을 복사하고 전화번호는 누를 수 없는 글자로만 보인다", async () => {
     renderPage();
     expect(await screen.findByText("홍길동")).toBeTruthy();
     expect(screen.getByText("가나출판")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: `${hong.email} 복사` }));
     expect(copyText).toHaveBeenCalledWith(hong.email);
     await waitFor(() => expect(showToast).toHaveBeenCalledWith("이메일 주소를 복사했습니다"));
-    expect(screen.getByText("010-1234-5678").closest("a")!.getAttribute("href")).toBe("tel:010-1234-5678");
+    expect(screen.getByText("010-1234-5678").closest("a")).toBeNull();
     expect(screen.getByText("교과서 개발, 전자책")).toBeTruthy();
     // 전화번호 2와 메모도 카드에 보임
-    expect(screen.getByText("02-555-1234").closest("a")!.getAttribute("href")).toBe("tel:02-555-1234");
+    expect(screen.getByText("02-555-1234").closest("a")).toBeNull();
     expect(screen.getByText("오전에만 통화 가능")).toBeTruthy();
     // 카드마다 최종 수정일
     expect(screen.getByText("최종 수정일 : 2026-11-17")).toBeTruthy();
@@ -93,8 +93,8 @@ describe("ContactsPage", () => {
     expect(cells.slice(1, 9)).toEqual(["가나출판", "hong@example.com", "010-1234-5678", "02-555-1234", "교과서 개발, 전자책", "오전에만 통화 가능", "개발팀", "2026-11-17"]);
     expect(screen.getByRole("columnheader", { name: "등록팀" })).toBeTruthy();
     expect(rows[0].querySelectorAll("td")[7].textContent).toBe("-");
-    const links = Array.from(rows[1].querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(links).toEqual(["tel:010-1234-5678", "tel:02-555-1234"]);
+    // 전화번호는 링크 없이 글자로만
+    expect(rows[1].querySelectorAll("a")).toHaveLength(0);
     fireEvent.click(within(rows[1]).getByRole("button", { name: `${hong.email} 복사` }));
     expect(copyText).toHaveBeenCalledWith(hong.email);
     await waitFor(() => expect(showToast).toHaveBeenCalledWith("이메일 주소를 복사했습니다"));
@@ -303,8 +303,8 @@ describe("ContactsPage", () => {
       expect(screen.queryByRole("table", { name: "외부 연락처 목록" })).toBeNull();
       expect(screen.getByText("등록팀 : 개발팀")).toBeTruthy();
       expect(screen.getByText("등록팀 : -")).toBeTruthy();
-      expect(screen.getByText("010-1234-5678").closest("a")!.getAttribute("href")).toBe("tel:010-1234-5678");
-      expect(screen.getByText("02-555-1234").closest("a")!.getAttribute("href")).toBe("tel:02-555-1234");
+      expect(screen.getByText("010-1234-5678").closest("a")).toBeNull();
+      expect(screen.getByText("02-555-1234").closest("a")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: `${hong.email} 복사` }));
       expect(copyText).toHaveBeenCalledWith(hong.email);
       await waitFor(() => expect(showToast).toHaveBeenCalledWith("이메일 주소를 복사했습니다"));

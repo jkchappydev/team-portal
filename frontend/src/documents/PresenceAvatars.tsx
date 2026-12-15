@@ -22,7 +22,8 @@ export function PresenceAvatars({ viewers, selfMemberId }: { viewers: Viewer[]; 
               src={viewer.imageUrl}
               aria-label={viewer.name}
               styles={{
-                root: { border: "2px solid var(--mantine-color-body)" },
+                // 테두리 없음 (Avatar.Group이 겹친 동그라미마다 넣는 기본 테두리도 지움)
+                root: { border: 0 },
                 // 구글 계정 동그라미처럼 보통 굵기의 작은 글자로 테두리와 여백을 둠
                 placeholder: {
                   background: viewer.color, color: "white", fontSize: 11, fontWeight: 400,
@@ -36,7 +37,7 @@ export function PresenceAvatars({ viewers, selfMemberId }: { viewers: Viewer[]; 
         ))}
         {hidden.length > 0 && (
           <Tooltip label={hidden.map((viewer) => viewer.name).join(", ")} withArrow>
-            <Avatar size={32} radius="xl" styles={{ placeholder: { fontSize: 11 } }}>+{hidden.length}</Avatar>
+            <Avatar size={32} radius="xl" styles={{ root: { border: 0 }, placeholder: { fontSize: 11 } }}>+{hidden.length}</Avatar>
           </Tooltip>
         )}
       </Avatar.Group>

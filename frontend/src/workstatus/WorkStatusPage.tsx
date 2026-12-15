@@ -282,7 +282,7 @@ export function WorkStatusPage() {
               return (
                 <Box
                   key={day.date}
-                  p={4}
+                  p={6}
                   mih={92}
                   // 이번 달 칸은 마우스를 올리면 강조 (index.css .ws-day)
                   className="ws-day"
