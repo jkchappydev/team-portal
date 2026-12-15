@@ -67,6 +67,23 @@ export function expandToWeekdays(
   return result;
 }
 
+// 연차 집계와 같은 기준으로 대상 연도에 차감되는 일수 계산
+export function annualLeaveDays({ type, startDate, endDate }: Pick<WorkStatusDto, "type" | "startDate" | "endDate">, year: number): number {
+  if (type === "HALF_DAY" || type === "QUARTER_DAY") {
+    if (Number(startDate.slice(0, 4)) !== year) return 0;
+    return type === "HALF_DAY" ? 0.5 : 0.25;
+  }
+  if (type !== "LEAVE") return 0;
+
+  const from = Math.max(toUtc(startDate), Date.UTC(year, 0, 1));
+  const to = Math.min(toUtc(endDate), Date.UTC(year, 11, 31));
+  let days = 0;
+  for (let ms = from; ms <= to; ms += DAY_MS) {
+    if (!isWeekend(ms)) days++;
+  }
+  return days;
+}
+
 const WEEKDAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
 
 function formatShortDate(ms: number): string {

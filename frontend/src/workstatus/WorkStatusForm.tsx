@@ -8,6 +8,8 @@ import { TYPE_COLORS, TYPE_LABELS, TYPE_ORDER, chipBarColor } from "./types";
 import { leaveChain } from "./leaveChain";
 import { DEFAULT_END_TIME, DEFAULT_START_TIME, buildTimeOptions } from "./timeOptions";
 import { workStatusMonthQuery } from "./monthQueries";
+import { AnnualLeaveBalancePanel } from "./AnnualLeaveBalancePanel";
+import { annualLeaveDays } from "./calendar";
 import { DateField } from "../layout/DateField";
 
 // 종류별 입력 규칙 (백엔드 WorkStatusValidator와 동일)
@@ -51,7 +53,7 @@ function toTimeInput(value: string | null): string {
 export function WorkStatusForm(props: WorkStatusFormProps) {
   // 열릴 때마다 초기값을 새로 잡도록 key로 내부 폼을 재생성
   return (
-    <Modal opened={props.opened} onClose={props.onClose} title={props.editing ? "근무 상황 수정" : "근무 상황 등록"} size="md" centered>
+    <Modal opened={props.opened} onClose={props.onClose} title={props.editing ? "근무 상황 수정" : "근무 상황 등록"} size={740} centered>
       {props.opened && <FormBody key={props.editing?.id ?? `new-${props.defaultDate}`} {...props} />}
     </Modal>
   );
@@ -64,7 +66,7 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
   const [memberId, setMemberId] = useState<string | null>(
     editing ? String(editing.memberId) : currentUserId !== null ? String(currentUserId) : null,
   );
-  const [type, setType] = useState<WorkStatusType>(editing?.type ?? "LEAVE");
+  const [type, setType] = useState<WorkStatusType | null>(editing?.type ?? null);
   const [startDate, setStartDate] = useState(editing?.startDate ?? defaultDate);
   const [endDate, setEndDate] = useState(editing?.endDate ?? defaultDate);
   const [halfDayPeriod, setHalfDayPeriod] = useState<HalfDayPeriod>(editing?.halfDayPeriod ?? "AM");
@@ -92,9 +94,13 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
     }
   };
 
-  const isRange = RANGE_TYPES.includes(type) && !(type === "OFFICIAL_LEAVE" && teamPart !== "DAY");
-  const showTimes = TIME_TYPES.includes(type);
-  const showPlace = PLACE_TYPES.includes(type);
+  const isRange = type === null || (RANGE_TYPES.includes(type) && !(type === "OFFICIAL_LEAVE" && teamPart !== "DAY"));
+  const showTimes = type !== null && TIME_TYPES.includes(type);
+  const showPlace = type !== null && PLACE_TYPES.includes(type);
+  const effectiveEndDate = isRange ? endDate : startDate;
+  const leaveYear = Number(startDate.slice(0, 4));
+  const previewDays = type === null ? null : annualLeaveDays({ type, startDate, endDate: effectiveEndDate }, leaveYear);
+  const replacedDays = editing?.memberId === Number(memberId) ? annualLeaveDays(editing, leaveYear) : 0;
 
   const onDone = () => {
     queryClient.invalidateQueries({ queryKey: ["workStatuses"] });
@@ -122,13 +128,14 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
   });
 
   const submit = () => {
+    if (!memberId || !type || !startDate) return;
     setErrorMessage(null);
     // 종류에서 쓰지 않는 입력은 null로 전송
     save.mutate({
       memberId: Number(memberId),
       type,
       startDate,
-      endDate: isRange ? endDate : startDate,
+      endDate: effectiveEndDate,
       halfDayPeriod: type === "HALF_DAY" || type === "QUARTER_DAY" ? halfDayPeriod
         : type === "OFFICIAL_LEAVE" && teamPart !== "DAY" ? teamPart : null,
       startTime: showTimes && startTime ? startTime : null,
@@ -138,7 +145,7 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
     });
   };
 
-  return (
+  const fields = (
     <Stack className="ws-form">
       <Select
         label="대상자"
@@ -151,7 +158,7 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
         description={canManageOthers ? undefined : "다른 팀원의 근무 상황은 관리자만 등록할 수 있습니다."}
       />
       <div>
-        <Input.Label>종류</Input.Label>
+        <Input.Label required>종류</Input.Label>
         {/* 종류 7개를 한 줄에 같은 폭으로: 보기 전환과 같은 가라앉은 막대 안에서 고른 칸만 떠 있고,
             종류색은 근무 상황표 한 줄과 같은 짧은 세로 막대로만 표시 */}
         <div className="ws-type-picker" role="group" aria-label="종류">
@@ -237,6 +244,21 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
           onChange={(e) => setContent(e.currentTarget.value)} />
       )}
       {errorMessage && <Alert color="red">{errorMessage}</Alert>}
+    </Stack>
+  );
+
+  return (
+    <Stack>
+      <div className="ws-form-layout">
+        {fields}
+        <AnnualLeaveBalancePanel
+          year={leaveYear}
+          memberId={memberId}
+          previewDays={previewDays}
+          previewColor={type === null ? undefined : chipBarColor(TYPE_COLORS[type])}
+          replacedDays={replacedDays}
+        />
+      </div>
       {/* 삭제는 되돌릴 수 없으므로 한 번 더 확인 (연락처·양식 삭제 확인 창과 같은 모양, 등록 창 위에 겹쳐 열림) */}
       <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title="근무 상황 삭제" centered>
         <Stack>
@@ -264,7 +286,7 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
         ) : <span />}
         <Group>
           <Button variant="default" onClick={onClose}>취소</Button>
-          <Button loading={save.isPending} disabled={!memberId || !startDate} onClick={submit}>
+          <Button loading={save.isPending} disabled={!memberId || !startDate || !type} onClick={submit}>
             {editing ? "저장" : "등록"}
           </Button>
         </Group>

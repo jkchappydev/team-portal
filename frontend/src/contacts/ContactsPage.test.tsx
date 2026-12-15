@@ -3,9 +3,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContact, deleteContact, listContacts, updateContact } from "../api/contacts";
+import { copyText } from "../documents/clipboard";
+import { showToast } from "../toast/toastStore";
 import { ContactsPage } from "./ContactsPage";
 
 vi.mock("../api/teams", () => ({ getDepartment: vi.fn(async () => "문화콘텐츠사업부"), listTeams: vi.fn(async () => ["개발팀", "문화콘텐츠운영부"]) }));
+vi.mock("../documents/clipboard", () => ({ copyText: vi.fn(async () => {}) }));
+vi.mock("../toast/toastStore", () => ({ showToast: vi.fn() }));
 vi.mock("../api/contacts", () => ({
   CONTACTS_KEY: ["contacts"],
   listContacts: vi.fn(),
@@ -54,11 +58,13 @@ describe("ContactsPage", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("업체·이메일·전화번호·관련 프로젝트를 명함 카드로 보여주고 이메일·전화는 바로 걸 수 있다", async () => {
+  it("명함 카드에서 이메일을 복사하고 전화번호는 바로 연결한다", async () => {
     renderPage();
     expect(await screen.findByText("홍길동")).toBeTruthy();
     expect(screen.getByText("가나출판")).toBeTruthy();
-    expect(screen.getByText("hong@example.com").closest("a")!.getAttribute("href")).toBe("mailto:hong@example.com");
+    fireEvent.click(screen.getByRole("button", { name: `${hong.email} 복사` }));
+    expect(copyText).toHaveBeenCalledWith(hong.email);
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("이메일 주소를 복사했습니다"));
     expect(screen.getByText("010-1234-5678").closest("a")!.getAttribute("href")).toBe("tel:010-1234-5678");
     expect(screen.getByText("교과서 개발, 전자책")).toBeTruthy();
     // 전화번호 2와 메모도 카드에 보임
@@ -79,7 +85,7 @@ describe("ContactsPage", () => {
     fireEvent.click(screen.getByRole("radio", { name: "한 줄" }));
 
     const table = screen.getByRole("table", { name: "외부 연락처 목록" });
-    const rows = Array.from(table.querySelectorAll("tbody tr"));
+    const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>("tbody tr"));
     // 이름 가나다순 그대로 (김철수, 홍길동)
     expect(rows.map((row) => row.querySelectorAll("td")[0].textContent)).toEqual(["김김철수", "홍홍길동"]);
     // 카드 내용 전부를 입력 창 순서대로 한 줄에 (이름·업체·이메일·전화번호 1·2·관련 프로젝트·메모·최종 수정일)
@@ -88,7 +94,11 @@ describe("ContactsPage", () => {
     expect(screen.getByRole("columnheader", { name: "등록팀" })).toBeTruthy();
     expect(rows[0].querySelectorAll("td")[7].textContent).toBe("-");
     const links = Array.from(rows[1].querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(links).toEqual(["mailto:hong@example.com", "tel:010-1234-5678", "tel:02-555-1234"]);
+    expect(links).toEqual(["tel:010-1234-5678", "tel:02-555-1234"]);
+    fireEvent.click(within(rows[1]).getByRole("button", { name: `${hong.email} 복사` }));
+    expect(copyText).toHaveBeenCalledWith(hong.email);
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("이메일 주소를 복사했습니다"));
+    expect(screen.queryByRole("dialog")).toBeNull();
     // 빈 값은 -
     expect(Array.from(rows[0].querySelectorAll("td")).map((cell) => cell.textContent).slice(2, 7)).toEqual(["-", "-", "-", "-", "-"]);
     expect(localStorage.getItem("contacts-view")).toBe("list");
@@ -115,6 +125,10 @@ describe("ContactsPage", () => {
     const detail = await screen.findByRole("dialog");
     expect(within(detail).getByText(/오후에는 문자로 연락/)).toBeTruthy();
     expect(within(detail).getByText("개발팀")).toBeTruthy();
+    vi.mocked(copyText).mockRejectedValueOnce(new Error("클립보드 오류"));
+    fireEvent.click(within(detail).getByRole("button", { name: `${hong.email} 복사` }));
+    expect(copyText).toHaveBeenCalledWith(hong.email);
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("이메일 주소를 복사하지 못했습니다"));
     fireEvent.click(within(detail).getByRole("button", { name: "연락처 수정" }));
     expect(await screen.findByDisplayValue("가나출판")).toBeTruthy();
   });
@@ -291,7 +305,9 @@ describe("ContactsPage", () => {
       expect(screen.getByText("등록팀 : -")).toBeTruthy();
       expect(screen.getByText("010-1234-5678").closest("a")!.getAttribute("href")).toBe("tel:010-1234-5678");
       expect(screen.getByText("02-555-1234").closest("a")!.getAttribute("href")).toBe("tel:02-555-1234");
-      expect(screen.getByText("hong@example.com").closest("a")!.getAttribute("href")).toBe("mailto:hong@example.com");
+      fireEvent.click(screen.getByRole("button", { name: `${hong.email} 복사` }));
+      expect(copyText).toHaveBeenCalledWith(hong.email);
+      await waitFor(() => expect(showToast).toHaveBeenCalledWith("이메일 주소를 복사했습니다"));
       expect(screen.getByText("· 가나출판", { exact: false })).toBeTruthy();
       // 관련 프로젝트와 메모는 각각 한 줄
       expect(screen.getByText("교과서 개발, 전자책")).toBeTruthy();

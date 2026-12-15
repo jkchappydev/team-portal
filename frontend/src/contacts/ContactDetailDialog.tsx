@@ -4,6 +4,7 @@ import type { ContactDto } from "../api/contacts";
 import { formatDate } from "../documents/format";
 import { useLastValue } from "../layout/useLastValue";
 import { contactColor } from "./contactColor";
+import { ContactEmailButton } from "./ContactEmailButton";
 
 // 한 칸: 왼쪽 이름표, 오른쪽 값 (비었으면 -, 줄바꿈은 그대로)
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -34,7 +35,7 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: {
       {shown && (
         <Stack gap="sm">
           <Field label="업체">{shown.company}</Field>
-          <Field label="이메일">{shown.email && <Anchor size="sm" href={`mailto:${shown.email}`}>{shown.email}</Anchor>}</Field>
+          <Field label="이메일">{shown.email && <ContactEmailButton email={shown.email} />}</Field>
           <Field label="전화번호 1">{shown.phone && <Anchor size="sm" href={`tel:${shown.phone}`}>{shown.phone}</Anchor>}</Field>
           <Field label="전화번호 2">{shown.phone2 && <Anchor size="sm" href={`tel:${shown.phone2}`}>{shown.phone2}</Anchor>}</Field>
           <Field label="관련 프로젝트">{shown.project}</Field>

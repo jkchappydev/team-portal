@@ -1,8 +1,10 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { listAnnualLeaves } from "../api/annualLeaves";
 import { createWorkStatus } from "../api/workStatuses";
+import type { WorkStatusDto } from "../api/workStatuses";
 import { WorkStatusForm } from "./WorkStatusForm";
 
 vi.mock("../api/members", () => ({
@@ -12,10 +14,13 @@ vi.mock("../api/members", () => ({
 vi.mock("../api/workStatuses", () => ({
   createWorkStatus: vi.fn(),
   deleteWorkStatus: vi.fn(),
+  listWorkStatuses: () => Promise.resolve([]),
   updateWorkStatus: vi.fn(),
 }));
 
-function renderForm(canManageOthers = true) {
+vi.mock("../api/annualLeaves", () => ({ listAnnualLeaves: vi.fn() }));
+
+function renderForm(canManageOthers = true, editing: WorkStatusDto | null = null) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <MantineProvider>
@@ -23,7 +28,7 @@ function renderForm(canManageOthers = true) {
         <WorkStatusForm
           opened
           onClose={() => {}}
-          editing={null}
+          editing={editing}
           defaultDate="2026-11-04"
           currentUserId={1}
           canManageOthers={canManageOthers}
@@ -56,6 +61,13 @@ describe("WorkStatusForm", () => {
 
   afterEach(cleanup);
 
+  beforeEach(() => {
+    vi.mocked(listAnnualLeaves).mockResolvedValue([
+      { memberId: 1, memberName: "홍길동", confirmedDays: 15, carriedDays: 0, totalDays: 15, usedDays: 7.5, remainingDays: 7.5, weeklyUsages: [], editable: true },
+      { memberId: 2, memberName: "이순신", confirmedDays: 15, carriedDays: 1, totalDays: 16, usedDays: 4, remainingDays: 12, weeklyUsages: [], editable: true },
+    ]);
+  });
+
   it("반반차는 시간 대신 오전과 오후를 선택한다", () => {
     renderForm();
     fireEvent.click(screen.getByRole("button", { name: "반반차" }));
@@ -63,6 +75,38 @@ describe("WorkStatusForm", () => {
     expect(screen.getByText("오전/오후")).toBeTruthy();
     expect(screen.queryByText("시작 시간")).toBeNull();
     expect(screen.queryByText("종료 시간")).toBeNull();
+  });
+
+  it("신규 등록은 종류를 선택해야 하고 선택에 따라 예상 사용량이 바뀐다", async () => {
+    renderForm();
+    const gauge = await screen.findByRole("meter", { name: "연차 사용량" });
+    const register = screen.getByRole<HTMLButtonElement>("button", { name: "등록" });
+    expect(register.disabled).toBe(true);
+    expect(screen.queryByRole("button", { pressed: true })).toBeNull();
+    expect(gauge.getAttribute("aria-valuenow")).toBe("7.5");
+
+    for (const [label, amount] of [["연차", "8.5"], ["반차", "8"], ["반반차", "7.75"], ["기타", "7.5"]]) {
+      fireEvent.click(screen.getByRole("button", { name: label }));
+      expect(gauge.getAttribute("aria-valuenow")).toBe(amount);
+      expect(register.disabled).toBe(false);
+    }
+    expect(screen.queryByText(/^차감 예정/)).toBeNull();
+  });
+
+  it("수정할 때 기존 차감량을 빼고 변경한 차감량만 반영한다", async () => {
+    renderForm(true, {
+      id: 9, memberId: 1, memberName: "홍길동", type: "LEAVE", label: "홍길동 연차",
+      startDate: "2026-11-04", endDate: "2026-11-04",
+      halfDayPeriod: null, startTime: null, endTime: null, place: null, content: null,
+    });
+
+    const gauge = await screen.findByRole("meter", { name: "연차 사용량" });
+    expect(screen.getByRole("button", { name: "연차", pressed: true })).toBeTruthy();
+    expect(gauge.getAttribute("aria-valuenow")).toBe("7.5");
+    fireEvent.click(screen.getByRole("button", { name: "반차" }));
+    expect(gauge.getAttribute("aria-valuenow")).toBe("7");
+    expect(screen.getByText("차감 예정 0.5일")).toBeTruthy();
+    expect(screen.getByText("8일")).toBeTruthy();
   });
 
   it("공가는 기본이 기간이고, 오전/오후를 고르면 하루짜리로 바뀐다", async () => {
@@ -94,10 +138,25 @@ describe("WorkStatusForm", () => {
     renderForm(true);
     const select = screen.getByLabelText("대상자", { selector: "input" }) as HTMLInputElement;
     await waitFor(() => expect(select.value).toBe("홍길동"));
+    const gauge = await screen.findByRole("meter", { name: "연차 사용량" });
+    expect(listAnnualLeaves).toHaveBeenCalledWith(2026);
+    expect(gauge.getAttribute("aria-valuetext")).toBe("총 15일 중 7.5일 사용");
     expect(select.disabled).toBe(false);
     fireEvent.click(select);
     fireEvent.click(await screen.findByRole("option", { name: "이순신", hidden: true }));
     await waitFor(() => expect(select.value).toBe("이순신"));
+    expect(gauge.getAttribute("aria-valuetext")).toBe("총 16일 중 4일 사용");
+    expect(screen.getByText("12일")).toBeTruthy();
+  });
+
+  it("연차 정보를 불러오지 못해도 근무 상황을 등록할 수 있다", async () => {
+    vi.mocked(listAnnualLeaves).mockRejectedValue(new Error("연차 조회 실패"));
+    renderForm();
+
+    expect(await screen.findByText("연차 정보를 불러오지 못했습니다.")).toBeTruthy();
+    expect(screen.queryByRole("meter")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "연차" }));
+    expect((screen.getByRole("button", { name: "등록" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("공가는 맨 아래 내용(사유) 칸을 선택으로 입력해 함께 저장한다", async () => {

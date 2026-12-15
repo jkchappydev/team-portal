@@ -42,6 +42,16 @@ describe("installNavSpotlight", () => {
     expect(document.getElementById("item")!.hasAttribute("data-spotlight")).toBe(true);
   });
 
+  it("사이드바 손잡이의 화살표에서도 공통 반사광을 켠다", () => {
+    document.body.innerHTML = `<button class="sidebar-handle"><svg><path id="arrow" /></svg></button>`;
+    stop = installNavSpotlight();
+    const handle = document.querySelector(".sidebar-handle")!;
+    move(document.getElementById("arrow")!);
+    expect(handle.hasAttribute("data-spotlight")).toBe(true);
+    move(document.body);
+    expect(handle.hasAttribute("data-spotlight")).toBe(false);
+  });
+
   it("사용할 수 없는 옵션·메뉴 항목과 터치 입력에는 반사광을 켜지 않는다", () => {
     document.body.innerHTML = `
       <div data-combobox-option="true" data-combobox-disabled="true" id="option"></div>

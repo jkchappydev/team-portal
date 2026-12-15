@@ -3,9 +3,10 @@ import type { CSSProperties } from "react";
 import { Alert, Group, HoverCard, NumberInput, Skeleton, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { listAnnualLeaves, updateAnnualLeave } from "../api/annualLeaves";
+import { updateAnnualLeave } from "../api/annualLeaves";
 import type { AnnualLeaveSummaryDto, LeaveUsageDayDto } from "../api/annualLeaves";
 import { leaveWeekRangeLabel } from "./calendar";
+import { annualLeaveQuery } from "./annualLeaveQuery";
 import { CURRENT_HIGHLIGHT_BACKGROUND, CURRENT_HIGHLIGHT_LINE, currentMonthOf, currentWeekOf } from "./highlight";
 import { useCurrentUser } from "../user/currentUser";
 import { useMemberReorder } from "../members/useMemberReorder";
@@ -19,6 +20,7 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const WEEKS = [1, 2, 3, 4, 5];
 
 const BORDER = "1px solid var(--sheet-line)";
+const MONTH_BORDER = "1px solid var(--sheet-strong-line)";
 // 월 구분을 위해 짝수 달 열에 옅은 배경
 const EVEN_MONTH_BG = "var(--sheet-band-bg)";
 
@@ -39,6 +41,7 @@ const cell: CSSProperties = {
 };
 
 const headCell: CSSProperties = { ...cell, fontWeight: 600, background: "var(--sheet-head-bg)" };
+const monthEndCell: CSSProperties = { ...cell, borderRight: MONTH_BORDER };
 
 const compactInput = {
   input: { height: 22, minHeight: 22, padding: "0 2px", fontSize: 11, textAlign: "center" as const },
@@ -216,7 +219,7 @@ function AnnualLeaveRow({ item, year, currentMonth, currentWeek, last, admin, re
             days={weekUsage?.days}
             dates={weekUsage?.dates ?? []}
             frame={frame.attr}
-            style={{ ...cell, background: monthBg(month, currentMonth), ...frame.style }}
+            style={{ ...(week === WEEKS.length ? monthEndCell : cell), background: monthBg(month, currentMonth), ...frame.style }}
           />
         );
       }))}
@@ -268,7 +271,7 @@ function AnnualLeaveSummaryRow({ item, year }: { item: AnnualLeaveSummaryDto; ye
             {byMonth.length === 0 ? (
               <Text fz="sm" c="dimmed">사용한 연차가 없습니다.</Text>
             ) : byMonth.map(({ month, dates, days }) => (
-              <Group key={month} gap="sm" wrap="nowrap" align="flex-start" py={2}>
+              <Group key={month} className="annual-leave-month-row" gap="sm" wrap="nowrap" align="flex-start" py={4}>
                 <Text fz="sm" fw={600} w={36} style={{ flexShrink: 0 }}>{month}월</Text>
                 <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
                   {dates.map((day) => <Text key={`${day.date}-${day.label}`} fz="sm">{memoLine(day)}</Text>)}
@@ -309,10 +312,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
   const currentWeek = currentWeekOf(year);
   // 연차 표는 팀 전용이라 고른 팀이 바뀌면 다시 받음 (팀은 요청 머리글로 감)
   const activeTeam = useActiveTeam();
-  const { data = [], error, isPending: loading } = useQuery({
-    queryKey: ["annualLeaves", year, activeTeam],
-    queryFn: () => listAnnualLeaves(year),
-  });
+  const { data = [], error, isPending: loading } = useQuery(annualLeaveQuery(year, activeTeam));
   const { user } = useCurrentUser();
   const reorder = useMemberReorder(data.map((item) => item.memberId), !!user?.admin);
   // 순서를 바꾸면 팀원 줄들이 새 위치로 미끄러지게 (팀원 관리 화면과 같은 효과)
@@ -371,7 +371,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
                   key={month}
                   colSpan={WEEKS.length}
                   data-current-month={month === currentMonth || undefined}
-                  style={month === currentMonth ? { ...headCell, background: CURRENT_HIGHLIGHT_BACKGROUND } : headCell}
+                  style={{ ...headCell, borderRight: MONTH_BORDER, background: month === currentMonth ? CURRENT_HIGHLIGHT_BACKGROUND : headCell.background }}
                 >
                   {month}월
                 </th>
@@ -392,7 +392,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
                       data-testid={`week-head-${month}-${week}`}
                       data-current-week={(currentWeek?.month === month && currentWeek.week === week) || undefined}
                       data-week-frame={frame.attr}
-                      style={{ ...cell, fontSize: 10, fontWeight: 400, color: "var(--mantine-color-dimmed)", background: monthBg(month, currentMonth),
+                      style={{ ...(week === WEEKS.length ? monthEndCell : cell), fontSize: 10, fontWeight: 400, color: "var(--mantine-color-dimmed)", background: monthBg(month, currentMonth),
                         ...frame.style }}
                     >
                       {week}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkStatusDto } from "../api/workStatuses";
-import { buildMonthGrid, expandToWeekdays, formatDateRange, leaveWeekRangeLabel, parseMonthParam } from "./calendar";
+import { annualLeaveDays, buildMonthGrid, expandToWeekdays, formatDateRange, leaveWeekRangeLabel, parseMonthParam } from "./calendar";
 
 function item(id: number, startDate: string, endDate: string): WorkStatusDto {
   return {
@@ -8,6 +8,23 @@ function item(id: number, startDate: string, endDate: string): WorkStatusDto {
     halfDayPeriod: null, startTime: null, endTime: null, place: "일본", content: null, label: `항목${id}`,
   };
 }
+
+describe("annualLeaveDays", () => {
+  it("기간 연차는 집계 연도에 속한 평일만 차감한다", () => {
+    const leave = { ...item(1, "2026-12-31", "2027-01-04"), type: "LEAVE" as const };
+    expect(annualLeaveDays(leave, 2026)).toBe(1);
+    expect(annualLeaveDays(leave, 2027)).toBe(2);
+    expect(annualLeaveDays(leave, 2028)).toBe(0);
+  });
+
+  it("반차·반반차는 해당 연도의 시작일에만 차감하고 공가는 차감하지 않는다", () => {
+    const day = item(1, "2026-12-31", "2026-12-31");
+    expect(annualLeaveDays({ ...day, type: "HALF_DAY" }, 2026)).toBe(0.5);
+    expect(annualLeaveDays({ ...day, type: "QUARTER_DAY" }, 2026)).toBe(0.25);
+    expect(annualLeaveDays({ ...day, type: "HALF_DAY" }, 2027)).toBe(0);
+    expect(annualLeaveDays({ ...day, type: "OFFICIAL_LEAVE" }, 2026)).toBe(0);
+  });
+});
 
 describe("buildMonthGrid", () => {
   it("2026-11은 일요일 시작, 1일(일)이 첫 칸이고 토요일 11/7은 weekend", () => {

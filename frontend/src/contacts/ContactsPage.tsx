@@ -8,6 +8,7 @@ import { CONTACTS_KEY, deleteContact, listContacts } from "../api/contacts";
 import type { ContactDto } from "../api/contacts";
 import { ContactDialog } from "./ContactDialog";
 import { ContactDetailDialog } from "./ContactDetailDialog";
+import { ContactEmailButton } from "./ContactEmailButton";
 import { contactColor } from "./contactColor";
 import { formatDate } from "../documents/format";
 import { useLastValue } from "../layout/useLastValue";
@@ -146,10 +147,10 @@ function ContactCard({ contact, onEdit, onDelete }: {
         <ContactMenu contact={contact} onEdit={onEdit} onDelete={onDelete} />
       </Group>
       <Stack gap={6}>
-        {/* 이메일·전화번호는 눌러서 바로 메일·전화 */}
+        {/* 이메일 주소 복사와 전화 연결 */}
         {contact.email && (
           <InfoLine icon={<MailIcon />}>
-            <Anchor size="sm" href={`mailto:${contact.email}`} draggable={false} style={{ wordBreak: "break-all" }}>{contact.email}</Anchor>
+            <ContactEmailButton email={contact.email} />
           </InfoLine>
         )}
         {phones.map((phone) => (
@@ -202,7 +203,7 @@ function LinkCell({ value, href }: { value: string | null; href: string }) {
 // 한 줄 보기: 카드 내용 전부를 연락처 입력 창 순서대로 한 줄에 (칸마다 한 줄로 자르고, 좁은 화면은 가로 스크롤)
 function ContactTable({ contacts, onOpen, onEdit, onDelete }: {
   contacts: ContactDto[];
-  // 줄을 누르면 전체 내용 보기 (메일·전화 링크와 메뉴는 그대로 동작)
+  // 줄을 누르면 전체 내용 보기 (이메일 복사·전화 연결·메뉴 제외)
   onOpen: (contact: ContactDto) => void;
   onEdit: (contact: ContactDto) => void;
   onDelete: (contact: ContactDto) => void;
@@ -238,7 +239,7 @@ function ContactTable({ contacts, onOpen, onEdit, onDelete }: {
                   </Group>
                 </Table.Td>
                 <Table.Td><Cell value={contact.company} /></Table.Td>
-                <Table.Td><LinkCell value={contact.email} href={`mailto:${contact.email}`} /></Table.Td>
+                <Table.Td>{contact.email ? <ContactEmailButton email={contact.email} truncate /> : <Cell value={null} />}</Table.Td>
                 <Table.Td><LinkCell value={contact.phone} href={`tel:${contact.phone}`} /></Table.Td>
                 <Table.Td><LinkCell value={contact.phone2} href={`tel:${contact.phone2}`} /></Table.Td>
                 <Table.Td><Cell value={contact.project} /></Table.Td>
@@ -258,7 +259,7 @@ function ContactTable({ contacts, onOpen, onEdit, onDelete }: {
 }
 
 // 좁은 화면의 한 줄 보기: 연락처마다 촘촘한 세 줄 (넓은 한 줄 표의 내용을 좁은 폭에 맞춰 줄바꿈)
-// 1) 이름 · 업체  2) 전화번호 1·2, 이메일 (눌러서 전화·메일)  3) 관련 프로젝트  4) 메모 (흐리게, 각각 한 줄)
+// 1) 이름 · 업체  2) 전화번호 1·2, 이메일  3) 관련 프로젝트  4) 메모
 function ContactCompactList({ contacts, onEdit, onDelete }: {
   contacts: ContactDto[];
   onEdit: (contact: ContactDto) => void;
@@ -291,7 +292,7 @@ function ContactCompactList({ contacts, onEdit, onDelete }: {
                   {contact.email && (
                     <Group gap={4} wrap="nowrap" c="dimmed" style={{ minWidth: 0 }}>
                       <MailIcon />
-                      <Anchor size="sm" href={`mailto:${contact.email}`} draggable={false} truncate>{contact.email}</Anchor>
+                      <ContactEmailButton email={contact.email} truncate />
                     </Group>
                   )}
                 </Group>

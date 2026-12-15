@@ -175,7 +175,7 @@ function SettingsContent({ user, onSaved }: { user: MemberDto; onSaved: () => vo
           <Tooltip label="프로필 이미지 바꾸기" withArrow>
             <ActionIcon variant="default" radius="xl" size={24} aria-label="프로필 이미지 바꾸기"
               disabled={save.isPending} onClick={appearance.openFilePicker}
-              style={{ position: "absolute", right: -2, bottom: -2 }}>
+              style={{ position: "absolute", right: -2, bottom: -2, backgroundColor: "var(--glass-overlay-fill, var(--mantine-color-body))" }}>
               <CameraLineIcon size={13} />
             </ActionIcon>
           </Tooltip>
