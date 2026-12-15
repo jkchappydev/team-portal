@@ -59,11 +59,20 @@ describe("WorkStatusForm", () => {
     } as unknown as typeof ResizeObserver;
   });
 
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   beforeEach(() => {
+    // 오늘 2026-12-15: 11/4는 지난 날짜, 12/16 이후는 앞으로 쓸 날짜
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 15, 9) });
     vi.mocked(listAnnualLeaves).mockResolvedValue([
-      { memberId: 1, memberName: "홍길동", confirmedDays: 15, carriedDays: 0, totalDays: 15, usedDays: 7.5, remainingDays: 7.5, weeklyUsages: [], editable: true },
+      { memberId: 1, memberName: "홍길동", confirmedDays: 15, carriedDays: 0, totalDays: 15, usedDays: 7.5, remainingDays: 7.5, editable: true,
+        weeklyUsages: [
+          { month: 11, week: 1, days: 1, dates: [{ date: "2026-11-05", label: "연차", days: 1 }] },
+          { month: 12, week: 3, days: 0.5, dates: [{ date: "2026-12-17", label: "오전 반차", days: 0.5 }] },
+        ] },
       { memberId: 2, memberName: "이순신", confirmedDays: 15, carriedDays: 1, totalDays: 16, usedDays: 4, remainingDays: 12, weeklyUsages: [], editable: true },
     ]);
   });
@@ -93,20 +102,47 @@ describe("WorkStatusForm", () => {
     expect(screen.queryByText(/^차감 예정/)).toBeNull();
   });
 
-  it("수정할 때 기존 차감량을 빼고 변경한 차감량만 반영한다", async () => {
-    renderForm(true, {
-      id: 9, memberId: 1, memberName: "홍길동", type: "LEAVE", label: "홍길동 연차",
-      startDate: "2026-11-04", endDate: "2026-11-04",
-      halfDayPeriod: null, startTime: null, endTime: null, place: null, content: null,
-    });
+  const leaveItem = (date: string): WorkStatusDto => ({
+    id: 9, memberId: 1, memberName: "홍길동", type: "LEAVE", label: "홍길동 연차",
+    startDate: date, endDate: date,
+    halfDayPeriod: null, startTime: null, endTime: null, place: null, content: null,
+  });
+
+  it("지난 연차를 바꾸지 않고 열면 사용으로만 보이고 차감·반환 예정이 없다", async () => {
+    renderForm(true, leaveItem("2026-11-04"));
 
     const gauge = await screen.findByRole("meter", { name: "연차 사용량" });
     expect(screen.getByRole("button", { name: "연차", pressed: true })).toBeTruthy();
     expect(gauge.getAttribute("aria-valuenow")).toBe("7.5");
+    expect(gauge.getAttribute("aria-valuetext")).toBe("총 15일 중 7.5일 사용");
+    expect(screen.getByText("총 15일 중 7.5일 사용")).toBeTruthy();
+    expect(screen.queryByText(/차감 예정|반환 예정/)).toBeNull();
+    expect(gauge.querySelector("[data-preview]")).toBeNull();
+  });
+
+  it("수정으로 줄어든 일수만 반환 예정으로 표시한다", async () => {
+    renderForm(true, leaveItem("2026-11-04"));
+
+    const gauge = await screen.findByRole("meter", { name: "연차 사용량" });
     fireEvent.click(screen.getByRole("button", { name: "반차" }));
     expect(gauge.getAttribute("aria-valuenow")).toBe("7");
-    expect(screen.getByText("차감 예정 0.5일")).toBeTruthy();
+    expect(screen.getByText("반환 예정 0.5일")).toBeTruthy();
+    expect(screen.getByText("총 15일 중 7일 사용")).toBeTruthy();
+    expect(screen.queryByText(/차감 예정/)).toBeNull();
+    expect(gauge.querySelector('[data-preview="return"]')).toBeTruthy();
     expect(screen.getByText("8일")).toBeTruthy();
+  });
+
+  it("앞으로 쓸 연차를 늘리면 늘어난 일수만 추가 차감 예정으로 표시한다", async () => {
+    renderForm(true, { ...leaveItem("2026-12-17"), type: "HALF_DAY", halfDayPeriod: "AM" });
+
+    const gauge = await screen.findByRole("meter", { name: "연차 사용량" });
+    expect(screen.queryByText(/차감 예정|반환 예정/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "연차" }));
+    expect(screen.getByText("추가 차감 예정 0.5일")).toBeTruthy();
+    expect(gauge.getAttribute("aria-valuenow")).toBe("8");
+    expect(gauge.querySelector('[data-preview="deduct"]')).toBeTruthy();
+    expect(gauge.querySelector('[data-preview="return"]')).toBeNull();
   });
 
   it("공가는 기본이 기간이고, 오전/오후를 고르면 하루짜리로 바뀐다", async () => {

@@ -4,6 +4,8 @@ import { apiFetch } from "./client";
 export interface LeaveUsageDayDto {
   date: string;
   label: string;
+  // 그날 차감한 일수 (공가·기타는 0)
+  days: number;
 }
 
 export interface WeeklyLeaveUsageDto {

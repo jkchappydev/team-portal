@@ -97,10 +97,9 @@ public class AnnualLeaveService {
     private final List<LeaveUsageDay> dates = new ArrayList<>();
 
     private void add(LocalDate date, BigDecimal amount, String label, boolean notCounted) {
-      if (!notCounted) {
-        days = days.add(amount);
-      }
-      dates.add(new LeaveUsageDay(date, label));
+      BigDecimal counted = notCounted ? BigDecimal.ZERO : amount;
+      days = days.add(counted);
+      dates.add(new LeaveUsageDay(date, label, counted));
     }
   }
 

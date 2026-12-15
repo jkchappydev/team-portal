@@ -68,20 +68,27 @@ export function expandToWeekdays(
 }
 
 // 연차 집계와 같은 기준으로 대상 연도에 차감되는 일수 계산
-export function annualLeaveDays({ type, startDate, endDate }: Pick<WorkStatusDto, "type" | "startDate" | "endDate">, year: number): number {
+export function annualLeaveDays(item: Pick<WorkStatusDto, "type" | "startDate" | "endDate">, year: number): number {
+  let days = 0;
+  for (const amount of annualLeaveDaysByDate(item, year).values()) days += amount;
+  return days;
+}
+
+// 날짜별 연차 차감량 (백엔드 AnnualLeaveService와 같은 기준: 연도 안 날짜만, 기간 연차는 주말 제외)
+export function annualLeaveDaysByDate({ type, startDate, endDate }: Pick<WorkStatusDto, "type" | "startDate" | "endDate">, year: number): Map<string, number> {
+  const result = new Map<string, number>();
   if (type === "HALF_DAY" || type === "QUARTER_DAY") {
-    if (Number(startDate.slice(0, 4)) !== year) return 0;
-    return type === "HALF_DAY" ? 0.5 : 0.25;
+    if (Number(startDate.slice(0, 4)) === year) result.set(startDate, type === "HALF_DAY" ? 0.5 : 0.25);
+    return result;
   }
-  if (type !== "LEAVE") return 0;
+  if (type !== "LEAVE") return result;
 
   const from = Math.max(toUtc(startDate), Date.UTC(year, 0, 1));
   const to = Math.min(toUtc(endDate), Date.UTC(year, 11, 31));
-  let days = 0;
   for (let ms = from; ms <= to; ms += DAY_MS) {
-    if (!isWeekend(ms)) days++;
+    if (!isWeekend(ms)) result.set(toDateString(ms), 1);
   }
-  return days;
+  return result;
 }
 
 const WEEKDAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];

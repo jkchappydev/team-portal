@@ -9,7 +9,6 @@ import { leaveChain } from "./leaveChain";
 import { DEFAULT_END_TIME, DEFAULT_START_TIME, buildTimeOptions } from "./timeOptions";
 import { workStatusMonthQuery } from "./monthQueries";
 import { AnnualLeaveBalancePanel } from "./AnnualLeaveBalancePanel";
-import { annualLeaveDays } from "./calendar";
 import { DateField } from "../layout/DateField";
 
 // 종류별 입력 규칙 (백엔드 WorkStatusValidator와 동일)
@@ -99,8 +98,12 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
   const showPlace = type !== null && PLACE_TYPES.includes(type);
   const effectiveEndDate = isRange ? endDate : startDate;
   const leaveYear = Number(startDate.slice(0, 4));
-  const previewDays = type === null ? null : annualLeaveDays({ type, startDate, endDate: effectiveEndDate }, leaveYear);
-  const replacedDays = editing?.memberId === Number(memberId) ? annualLeaveDays(editing, leaveYear) : 0;
+  const next = type === null ? null : { type, startDate, endDate: effectiveEndDate };
+  // 저장하면 사라지는 기존 등록 건: 여러 날짜 항목의 하루만 다른 종류로 바꾸면 그 하루만 (WorkStatusService.keepOtherDays)
+  const splitsDay = editing !== null && type !== null && type !== editing.type && editing.startDate < editing.endDate
+    && startDate === effectiveEndDate && startDate >= editing.startDate && startDate <= editing.endDate;
+  const replaced = editing?.memberId !== Number(memberId) ? null
+    : splitsDay ? { type: editing.type, startDate, endDate: startDate } : editing;
 
   const onDone = () => {
     queryClient.invalidateQueries({ queryKey: ["workStatuses"] });
@@ -254,9 +257,9 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
         <AnnualLeaveBalancePanel
           year={leaveYear}
           memberId={memberId}
-          previewDays={previewDays}
+          replaced={replaced}
+          next={next}
           previewColor={type === null ? undefined : chipBarColor(TYPE_COLORS[type])}
-          replacedDays={replacedDays}
         />
       </div>
       {/* 삭제는 되돌릴 수 없으므로 한 번 더 확인 (연락처·양식 삭제 확인 창과 같은 모양, 등록 창 위에 겹쳐 열림) */}

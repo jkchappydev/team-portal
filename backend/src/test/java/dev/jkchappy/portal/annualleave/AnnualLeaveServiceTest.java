@@ -103,7 +103,7 @@ class AnnualLeaveServiceTest {
     WeeklyLeaveUsage january = result.weeklyUsages().getFirst();
     assertThat(january.days()).isEqualByComparingTo("0");
     assertThat(january.dates()).containsExactly(
-      new dev.jkchappy.portal.annualleave.dto.LeaveUsageDay(LocalDate.of(2026, 1, 16), "공가"));
+      new dev.jkchappy.portal.annualleave.dto.LeaveUsageDay(LocalDate.of(2026, 1, 16), "공가", BigDecimal.ZERO));
     assertThat(result.weeklyUsages().getLast().dates()).extracting(d -> d.label())
       .containsExactlyInAnyOrder("오전 공가(민방위)", "오전 반차");
   }
@@ -169,11 +169,11 @@ class AnnualLeaveServiceTest {
     AnnualLeaveSummaryResponse result = service().findByYear(2026).getFirst();
 
     assertThat(result.weeklyUsages().get(0).dates())
-      .containsExactly(new dev.jkchappy.portal.annualleave.dto.LeaveUsageDay(LocalDate.of(2026, 11, 6), "연차"));
+      .containsExactly(new dev.jkchappy.portal.annualleave.dto.LeaveUsageDay(LocalDate.of(2026, 11, 6), "연차", BigDecimal.ONE));
     assertThat(result.weeklyUsages().get(1).dates()).containsExactly(
-      new dev.jkchappy.portal.annualleave.dto.LeaveUsageDay(LocalDate.of(2026, 11, 9), "연차"),
-      new dev.jkchappy.portal.annualleave.dto.LeaveUsageDay(LocalDate.of(2026, 11, 10), "연차"),
-      new dev.jkchappy.portal.annualleave.dto.LeaveUsageDay(LocalDate.of(2026, 11, 13), "오전 반차"));
+      new dev.jkchappy.portal.annualleave.dto.LeaveUsageDay(LocalDate.of(2026, 11, 9), "연차", BigDecimal.ONE),
+      new dev.jkchappy.portal.annualleave.dto.LeaveUsageDay(LocalDate.of(2026, 11, 10), "연차", BigDecimal.ONE),
+      new dev.jkchappy.portal.annualleave.dto.LeaveUsageDay(LocalDate.of(2026, 11, 13), "오전 반차", new BigDecimal("0.5")));
   }
 
   // 연도를 걸친 연차는 해당 연도 날짜만 집계
