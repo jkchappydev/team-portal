@@ -27,10 +27,10 @@ const GRID_COLUMNS = "0.5fr repeat(5, 1fr) 0.5fr";
 // 칸 경계선은 다른 화면과 같은 옅은 기본 테두리 (진한 선이면 칸이 칩보다 먼저 보임)
 const CALENDAR_OUTER_BORDER = "var(--sheet-line)";
 const CALENDAR_CELL_BORDER = "var(--sheet-line)";
-// 다크 모드에서 주말·요일 머리가 평일보다 밝아 보이지 않도록 아주 옅게만 구분
-const WEEKEND_BACKGROUND = "var(--sheet-weekend-bg, light-dark(var(--mantine-color-gray-0), rgba(255, 255, 255, 0.03)))";
-// 이번 달 밖 칸: 주말 칸과 같은 옅은 바탕에 날짜 숫자만 흐리게 (진한 회색이면 이번 달 칸보다 먼저 눈에 띔)
-const OUTSIDE_MONTH_BACKGROUND = WEEKEND_BACKGROUND;
+// 쉬는 날(토·일·공휴일) 칸: 다크 모드에서 평일보다 밝아 보이지 않도록 옅게 구분 (글래스 달력은 index.css의 --ws-rest-bg로 한 단계 어둡게)
+const WEEKEND_BACKGROUND = "var(--ws-rest-bg, var(--sheet-weekend-bg, light-dark(var(--mantine-color-gray-0), rgba(255, 255, 255, 0.03))))";
+// 이번 달 밖 칸: 기본은 쉬는 날 칸과 같은 바탕에 날짜 숫자만 흐리게, 글래스 달력은 --ws-outside-bg로 쉬는 날보다 한 단계 더 어둡게
+const OUTSIDE_MONTH_BACKGROUND = "var(--ws-outside-bg, var(--sheet-weekend-bg, light-dark(var(--mantine-color-gray-0), rgba(255, 255, 255, 0.03))))";
 // 다크 글래스에서는 index.css가 --ws-head-bg로 반투명 머리를 넣음
 const HEADER_BACKGROUND = "var(--ws-head-bg, light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6)))";
 // 달력 테두리 상자: 공통 칸(.glass-panel)이라 다크 글래스에서는 다른 칸과 같은 유리 재질·등장 (라이트 모습은 .ws-calendar-frame)
@@ -99,7 +99,7 @@ function DayList({ days, byDate, holidaysByDate, today, loading, canEdit, onCrea
               // 날짜와 칩·기념일을 세로 가운데로 맞춤 (위로 붙어 보이지 않게, 여러 개면 묶음 가운데에 날짜)
               display: "flex", alignItems: "center", gap: 12, padding: "8px 12px", minHeight: 44, cursor: "pointer",
               borderTop: index > 0 ? `1px solid ${CALENDAR_CELL_BORDER}` : undefined,
-              background: isToday ? CURRENT_HIGHLIGHT_BACKGROUND : day.weekend ? WEEKEND_BACKGROUND : undefined,
+              background: isToday ? CURRENT_HIGHLIGHT_BACKGROUND : day.weekend || holidays.length > 0 ? WEEKEND_BACKGROUND : undefined,
               boxShadow: isToday ? CURRENT_HIGHLIGHT_RING : undefined,
             }}>
             <DayLabel date={day.date} holiday={holidays.length > 0} today={isToday} />
@@ -296,7 +296,7 @@ export function WorkStatusPage() {
                       ? OUTSIDE_MONTH_BACKGROUND
                       : isToday
                         ? CURRENT_HIGHLIGHT_BACKGROUND
-                        : day.weekend
+                        : day.weekend || holidaysByDate.has(day.date)
                           ? WEEKEND_BACKGROUND
                           : undefined,
                     boxShadow: day.inMonth && isToday ? CURRENT_HIGHLIGHT_RING : undefined,

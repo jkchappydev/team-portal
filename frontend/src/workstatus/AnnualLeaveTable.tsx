@@ -42,6 +42,10 @@ const cell: CSSProperties = {
 
 const headCell: CSSProperties = { ...cell, fontWeight: 600, background: "var(--sheet-head-bg)" };
 const monthEndCell: CSSProperties = { ...cell, borderRight: MONTH_BORDER };
+// 큰 구역 경계(표 바깥, 이름 열, 머리글 아래, 합계·이월·확정·잔여 열)는 월 구분선과 같은 선
+// 겹친 테두리는 왼쪽·위 칸 값이 이기므로 경계의 왼쪽·위 칸에 지정
+const nameCell: CSSProperties = { ...cell, borderLeft: MONTH_BORDER, borderRight: MONTH_BORDER };
+const sumCell: CSSProperties = { ...cell, borderRight: MONTH_BORDER };
 
 const compactInput = {
   input: { height: 22, minHeight: 22, padding: "0 2px", fontSize: 11, textAlign: "center" as const },
@@ -120,6 +124,11 @@ function UsageCell({ testId, days, dates, style, frame }: {
 function monthBg(month: number, currentMonth: number | null): string | undefined {
   if (month === currentMonth) return CURRENT_HIGHLIGHT_BACKGROUND;
   return month % 2 === 0 ? EVEN_MONTH_BG : undefined;
+}
+
+// 마지막 팀원 줄은 표 바깥 아래 선
+function lastRow(last: boolean): CSSProperties {
+  return last ? { borderBottom: MONTH_BORDER } : {};
 }
 
 type CurrentWeek = ReturnType<typeof currentWeekOf>;
@@ -203,7 +212,7 @@ function AnnualLeaveRow({ item, year, currentMonth, currentWeek, last, admin, re
   return (
     <tr data-flip-id={`member-${item.memberId}`} data-member-drop={reorder.target?.id === item.memberId ? (reorder.target.after ? "after" : "before") : undefined}
       onDragOver={(event) => reorder.over(event, item.memberId)} onDrop={(event) => reorder.drop(event, item.memberId)}>
-      <td style={{ ...cell, position: "relative", overflow: "visible", textAlign: "left", paddingLeft: 6, fontWeight: 600,
+      <td style={{ ...nameCell, ...lastRow(last), position: "relative", overflow: "visible", textAlign: "left", paddingLeft: 6, fontWeight: 600,
         color: item.editable ? undefined : "var(--mantine-color-dimmed)" }} title={item.memberName}>
         {admin && <button type="button" className="member-drag-handle" draggable
           aria-label={`${item.memberName} 순서 변경`} onDragStart={(event) => reorder.start(event, item.memberId)} onDragEnd={reorder.end}>⠿</button>}
@@ -219,14 +228,14 @@ function AnnualLeaveRow({ item, year, currentMonth, currentWeek, last, admin, re
             days={weekUsage?.days}
             dates={weekUsage?.dates ?? []}
             frame={frame.attr}
-            style={{ ...(week === WEEKS.length ? monthEndCell : cell), background: monthBg(month, currentMonth), ...frame.style }}
+            style={{ ...(week === WEEKS.length ? monthEndCell : cell), ...lastRow(last), background: monthBg(month, currentMonth), ...frame.style }}
           />
         );
       }))}
-      <td style={{ ...cell, fontWeight: 600 }}>{formatDays(item.usedDays)}</td>
-      <td style={cell}>{inputs.carried}</td>
-      <td style={cell}>{inputs.confirmed}</td>
-      <td style={{ ...cell, fontWeight: 700, color: item.remainingDays < 0 ? "var(--mantine-color-red-filled)" : undefined }}>
+      <td style={{ ...sumCell, ...lastRow(last), fontWeight: 600 }}>{formatDays(item.usedDays)}</td>
+      <td style={{ ...sumCell, ...lastRow(last) }}>{inputs.carried}</td>
+      <td style={{ ...sumCell, ...lastRow(last) }}>{inputs.confirmed}</td>
+      <td style={{ ...sumCell, ...lastRow(last), fontWeight: 700, color: item.remainingDays < 0 ? "var(--mantine-color-red-filled)" : undefined }}>
         {formatDays(item.remainingDays)}
       </td>
     </tr>
@@ -365,21 +374,22 @@ export function AnnualLeaveTable({ year }: { year: number }) {
           </colgroup>
           <thead>
             <tr>
-              <th rowSpan={2} style={headCell}>이름</th>
+              <th rowSpan={2} style={{ ...headCell, ...nameCell, fontWeight: 600, borderTop: MONTH_BORDER, borderBottom: MONTH_BORDER }}>이름</th>
               {MONTHS.map((month) => (
                 <th
                   key={month}
                   colSpan={WEEKS.length}
                   data-current-month={month === currentMonth || undefined}
-                  style={{ ...headCell, borderRight: MONTH_BORDER, background: month === currentMonth ? CURRENT_HIGHLIGHT_BACKGROUND : headCell.background }}
+                  style={{ ...headCell, borderTop: MONTH_BORDER, borderRight: MONTH_BORDER, borderBottom: MONTH_BORDER, background: month === currentMonth ? CURRENT_HIGHLIGHT_BACKGROUND : headCell.background }}
                 >
                   {month}월
                 </th>
               ))}
-              <th rowSpan={2} style={headCell}>합계</th>
-              <th rowSpan={2} style={headCell} title="이월 연차">이월</th>
-              <th rowSpan={2} style={headCell} title={`${year}년 확정 연차`}>확정</th>
-              <th rowSpan={2} style={headCell} title="잔여 연차">잔여</th>
+              {/* 두 줄을 차지하는 칸은 아래 줄(주 번호) 구간에서 자기 왼쪽 선이 이겨 12월 5주 오른쪽 선을 덮으므로 왼쪽도 같은 선 */}
+              <th rowSpan={2} style={{ ...headCell, ...sumCell, fontWeight: 600, borderTop: MONTH_BORDER, borderBottom: MONTH_BORDER, borderLeft: MONTH_BORDER }}>합계</th>
+              <th rowSpan={2} style={{ ...headCell, ...sumCell, fontWeight: 600, borderTop: MONTH_BORDER, borderBottom: MONTH_BORDER }} title="이월 연차">이월</th>
+              <th rowSpan={2} style={{ ...headCell, ...sumCell, fontWeight: 600, borderTop: MONTH_BORDER, borderBottom: MONTH_BORDER }} title={`${year}년 확정 연차`}>확정</th>
+              <th rowSpan={2} style={{ ...headCell, ...sumCell, fontWeight: 600, borderTop: MONTH_BORDER, borderBottom: MONTH_BORDER }} title="잔여 연차">잔여</th>
             </tr>
             <tr>
               {/* 주 번호에 마우스를 올리면 해당 주의 평일(월~금) 날짜 범위 표시 */}
@@ -392,7 +402,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
                       data-testid={`week-head-${month}-${week}`}
                       data-current-week={(currentWeek?.month === month && currentWeek.week === week) || undefined}
                       data-week-frame={frame.attr}
-                      style={{ ...(week === WEEKS.length ? monthEndCell : cell), fontSize: 10, fontWeight: 400, color: "var(--mantine-color-dimmed)", background: monthBg(month, currentMonth),
+                      style={{ ...(week === WEEKS.length ? monthEndCell : cell), fontSize: 10, fontWeight: 400, color: "var(--mantine-color-dimmed)", background: monthBg(month, currentMonth), borderBottom: MONTH_BORDER,
                         ...frame.style }}
                     >
                       {week}

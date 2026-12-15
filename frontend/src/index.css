@@ -3527,7 +3527,8 @@ html[data-glass] {
   --glass-alert-fill: 50%;
   --glass-alert-edge-mix: white;
   --glass-today-bg: rgb(255 212 59 / 0.045);
-  --glass-today-ring: rgb(255 212 59 / 0.38);
+  /* 오늘·이번 주 노란 선 (근무 상황표 오늘 칸, 연차 표 이번 주 틀, 메인 달력 공통) */
+  --glass-today-ring: rgb(255 212 59 / 0.6);
   --glass-today-edge: rgb(255 240 190 / 0.18);
   /* 칸 그림자·테두리 빛, 선택 면(사이드바·탭·자세히·보조 버튼 공통 raised), 탭·세그먼트 고른 칸(seg), 보조 버튼 면(soft) */
   --glass-panel-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 1px 0 0 rgb(255 255 255 / 0.1), inset 0 -1px 0 rgb(var(--glass-shade) / calc(0.35 * var(--glass-shade-k))), inset -1px 0 0 rgb(var(--glass-shade) / calc(0.2 * var(--glass-shade-k))), 0 8px 24px rgb(var(--glass-shade) / calc(0.15 * var(--glass-shade-k)));
@@ -3598,8 +3599,8 @@ html[data-glass][data-mantine-color-scheme="light"] {
   --glass-card-glare: 100 116 145;
   --glass-card-glare-k: 0.6;
   --glass-chrome-bg: rgb(255 255 255 / 0.62);
-  /* 사이드바: 바탕보다 한 단계 가라앉은 서리 유리 (흰 선택 면이 떠 보이게), 상단 바·탭 줄은 더 밝은 반투명 */
-  --glass-nav-bg: rgb(234 237 242 / 0.72);
+  /* 사이드바: 다크처럼 본문과 같은 바탕이 그대로 비치는 아주 옅은 막 (영역 구분은 경계선), 상단 바·탭 줄은 더 밝은 반투명 */
+  --glass-nav-bg: rgb(255 255 255 / 0.28);
   --glass-divider: rgb(17 24 39 / 0.08);
   --glass-overlay-fill: #fff;
   --glass-overlay-border: rgb(17 24 39 / 0.13);
@@ -3612,11 +3613,11 @@ html[data-glass][data-mantine-color-scheme="light"] {
   --glass-raised-bg: rgb(255 255 255 / 0.92);
   --glass-raised-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(17 24 39 / 0.06), 0 1px 2px rgb(17 24 39 / 0.06), 0 2px 8px -2px rgb(17 24 39 / 0.08);
   --glass-raised-bg-hover: #fff;
-  /* 사이드바 선택 메뉴: 불투명 흰 판 대신 바탕이 비치는 흰 서리 유리 + 위쪽 흰 광택·사선 반사 + 옅은 잉크 윤곽 */
-  --glass-nav-selected-bg: rgb(255 255 255 / 0.58);
-  --glass-nav-selected-image: linear-gradient(115deg, transparent 22%, rgb(255 255 255 / 0.55) 38%, transparent 54%), linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 70%);
-  --glass-nav-selected-border: rgb(17 24 39 / 0.1);
-  --glass-nav-selected-shadow: 0 6px 14px -8px rgb(17 24 39 / 0.14);
+  /* 사이드바 선택 메뉴: 다크와 같은 구조로 상단 활성 탭과 같은 선택 유리 (옅게 물든 반투명 면 + 위 흰 광택 + 잉크 윤곽 + 위 하이라이트·아래 그늘, 바깥 그림자는 1px만) */
+  --glass-nav-selected-bg: var(--glass-seg-bg);
+  --glass-nav-selected-image: var(--glass-seg-image);
+  --glass-nav-selected-border: rgb(17 24 39 / 0.2);
+  --glass-nav-selected-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(17 24 39 / 0.06), 0 1px 2px rgb(17 24 39 / 0.06);
   --glass-raised-shadow-hover: inset 0 1px 0 #fff, 0 0 0 1px rgb(17 24 39 / 0.1), 0 1px 2px rgb(17 24 39 / 0.07), 0 4px 12px -4px rgb(17 24 39 / 0.12);
   --glass-seg-bg: var(--glass-selected-bg);
   --glass-seg-image: var(--glass-selected-image);
@@ -3665,6 +3666,8 @@ html[data-glass][data-mantine-color-scheme="light"] {
   --glass-row-selected-bg: rgb(59 110 200 / 0.07);
   --glass-row-selected-hover-bg: rgb(59 110 200 / 0.11);
   --glass-row-selected-edge: inset 3px 0 0 rgb(59 110 200 / 0.55);
+  /* 오늘·이번 주 노란 선: 흰 유리 위에서 보이도록 진한 노랑 (yellow-7) */
+  --glass-today-ring: rgb(245 159 0 / 0.75);
 }
 
 /* 세로 스크롤바 자리를 늘 비워 둠 (모든 화면·밝기 공통)
@@ -3788,6 +3791,15 @@ html[data-glass] :is(.mantine-AppShell-navbar, .mantine-AppShell-header, .app-ta
 html[data-glass] .mantine-AppShell-navbar {
   backdrop-filter: none;
   background: var(--glass-nav-bg);
+}
+
+/* 좁은 화면 사이드바는 본문 위에 겹쳐 뜨는 서랍이라 반투명이면 뒤 본문 글자가 메뉴와 겹쳐 보임:
+   드롭다운과 같은 불투명 유리색(--glass-overlay-fill)을 바탕에 깔고 그 위에 PC와 같은 사이드바 색을 겹쳐 색감은 그대로 둠
+   (테두리·그림자·메뉴 hover·선택 표시, 바깥 어둡게 덮는 막과 여닫는 움직임은 Mantine·공통 규칙 그대로) */
+@media (max-width: 47.99em) {
+  html[data-glass] .mantine-AppShell-navbar {
+    background: linear-gradient(var(--glass-nav-bg), var(--glass-nav-bg)), var(--glass-overlay-fill);
+  }
 }
 
 html[data-glass] .mantine-AppShell-navbar .mantine-NavLink-root {
@@ -5264,8 +5276,14 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
     background-clip: padding-box; /* 투명 1px 테두리 자리는 칠하지 않아 윤곽이 한 줄로 보이게 (위 공통 hover와 같은 이유) */
   }
 
-  /* 사이드바 메뉴 Spring Hover: 올리면 2px 또롱 하고 떠오름 (transform만 바꿔 주변 메뉴 위치는 그대로) */
+  /* 사이드바 메뉴 Spring Hover: 올리면 2px 또롱 하고 떠오름 (transform만 바꿔 주변 메뉴 위치는 그대로)
+     모니터링 서버 선택은 떠오르지 않음 (사용자 요청, 누를 때 줄어드는 효과·색 전환만) */
   html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick):not([data-active], [aria-current="page"]):hover {
+    transition: background-color var(--motion-normal) var(--motion-ease), box-shadow var(--motion-normal) var(--motion-ease), color var(--motion-normal) var(--motion-ease),
+      transform var(--motion-slow) var(--motion-ease-lift), --glare-a var(--motion-normal) var(--motion-ease);
+  }
+
+  html[data-glass] .mantine-AppShell-navbar .mantine-NavLink-root:not([data-active], [aria-current="page"]):hover {
     transform: translateY(-2px);
     transition: background-color var(--motion-normal) var(--motion-ease), box-shadow var(--motion-normal) var(--motion-ease), color var(--motion-normal) var(--motion-ease),
       transform var(--motion-slow) var(--motion-ease-lift), --glare-a var(--motion-normal) var(--motion-ease);
@@ -5280,7 +5298,7 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
      내려온 뒤 다시 들어오며 hover가 켜졌다 꺼지기를 반복했음. 떠오른 만큼 아래를 투명 가상 요소로 이어 원래 자리를 그대로 덮음
      높이는 떠오름 곡선(--motion-ease-lift)이 목표보다 약 10% 더 올라갔다 돌아오는 몫까지 1px 더 둠
      (transform이 있는 요소라 가상 요소 위치 기준이 그 요소, 끌어 옮기는 중 놓일 위치 선(::after)과는 겹치지 않게 뺌) */
-  html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick):not([data-active], [aria-current="page"], [data-drop-position]):hover::after,
+  html[data-glass] .mantine-AppShell-navbar .mantine-NavLink-root:not([data-active], [aria-current="page"], [data-drop-position]):hover::after,
   html[data-glass] .project-card:hover::after {
     content: "";
     position: absolute;
@@ -5426,4 +5444,42 @@ html[data-glass] .mantine-AppShell-main [data-entering="fade"] {
   html[data-glass] .ws-day[data-in-month]:active::after {
     transform: var(--glass-press-position, none);
   }
+}
+
+/* 근무 상황표 달력: 바깥 상자 하나를 상단 활성 탭과 같은 선택 유리(--glass-seg-*: 바탕·광택·테두리·안쪽 하이라이트)로 표현
+   날짜 칸은 그대로(구분선·주말·오늘·근무 종류 색), 공통 칸 재질의 테두리 빛 층(::before)은 테두리가 두 겹으로 보여 끔
+   공통 칸 규칙(:is 안 선택자가 길어 우선순위가 높음)보다 뒤에 두고 같은 우선순위로 맞춤 */
+html[data-glass] .mantine-AppShell-main .ws-calendar-frame.glass-panel.glass-frame:is(.ws-calendar-frame) {
+  background-color: var(--ws-cal-bg);
+  background-image: var(--ws-cal-image);
+  /* 공통 칸의 결 무늬 크기(180px)가 광택에 반복 적용되지 않게 */
+  background-size: auto;
+  background-repeat: no-repeat;
+  border-color: var(--ws-cal-border);
+  box-shadow: var(--ws-cal-shadow);
+}
+
+/* 글래스 달력 한 장의 유리판: 두 테마 같은 구조(맑은 반투명 면 + 위쪽만 옅은 하이라이트 + 가는 윤곽 + 위 빛·아래 그늘 1px), 색·투명도만 테마별
+   하이라이트는 위 30%에서 끝나 아래로 갈수록 탁해지지 않음. 날짜 칸: 평일은 판 그대로, 쉬는 날(토·일·공휴일)은 살짝, 이번 달 밖은 한 단계 더 어둡게 */
+html[data-glass][data-mantine-color-scheme="light"] .ws-calendar-frame {
+  --ws-cal-bg: rgb(255 255 255 / 0.62);
+  --ws-cal-image: linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 30%);
+  --ws-cal-border: rgb(17 24 39 / 0.14);
+  --ws-cal-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(17 24 39 / 0.04);
+  --ws-head-bg: rgb(17 24 39 / 0.025);
+  --ws-rest-bg: rgb(17 24 39 / 0.04);
+  --ws-outside-bg: rgb(17 24 39 / 0.08);
+}
+
+html[data-glass][data-mantine-color-scheme="dark"] .ws-calendar-frame {
+  --ws-cal-bg: rgb(var(--atm-fog) / 0.07);
+  --ws-cal-image: linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0) 30%);
+  --ws-cal-border: rgb(var(--atm-fog) / 0.2);
+  --ws-cal-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 rgb(0 0 0 / 0.2);
+  --ws-rest-bg: rgb(0 0 0 / 0.16);
+  --ws-outside-bg: rgb(0 0 0 / 0.3);
+}
+
+html[data-glass] .mantine-AppShell-main .ws-calendar-frame.glass-panel.glass-frame:is(.ws-calendar-frame)::before {
+  content: none;
 }

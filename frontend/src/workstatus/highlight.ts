@@ -4,7 +4,7 @@
 // 글래스 화면은 달력 오늘 칸과 같은 공통 토큰(--glass-today-*), 글래스 밖은 기존 값
 export const CURRENT_HIGHLIGHT_BACKGROUND ="var(--glass-today-bg, light-dark(#fffdf0, rgba(255, 212, 59, 0.07)))";
 // 노란 선 (라이트는 흰 바탕에서 보이게 한 단계 진한 노랑)
-export const CURRENT_HIGHLIGHT_LINE = "var(--glass-today-ring, light-dark(#fab005, rgba(252, 196, 25, 0.85)))";
+export const CURRENT_HIGHLIGHT_LINE = "var(--glass-today-ring, light-dark(#f59f00, rgba(252, 196, 25, 0.95)))";
 // 달력 칸처럼 칸 경계선이 따로 있는 곳: 안쪽 그림자로 테두리 (칸 크기가 바뀌지 않게)
 export const CURRENT_HIGHLIGHT_RING = `inset 0 0 0 1px ${CURRENT_HIGHLIGHT_LINE}`;
 // 카드처럼 자기 테두리가 있는 곳: 테두리 색

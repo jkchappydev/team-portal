@@ -1,10 +1,9 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMediaQuery } from "@mantine/hooks";
 import { ActionIcon, Alert, Badge, Box, Button, Checkbox, Collapse, Group, Paper, Progress, Skeleton, Stack, Table, Text, Title, UnstyledButton } from "@mantine/core";
-import { ToneBadge } from "../members/RankBadge";
+import { RankBadge, ToneBadge } from "../members/RankBadge";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { JOB_RANKS } from "../api/members";
 import { listSpaces } from "../api/spaces";
 import type { SpaceDto, SpaceSection } from "../api/spaces";
 import { getTeamWeeklyReport } from "../api/weeklyReports";
@@ -161,9 +160,9 @@ function MobileMember({ member: m, work, done, projectName }: {
         <Box style={{ minWidth: 0 }}>
           <Group gap={6} wrap="nowrap">
             <Text size="sm" fw={600}>{m.name}</Text>
-            {m.jobRank && <Text size="xs" c="dimmed">{JOB_RANKS.find((r) => r.value === m.jobRank)?.label}</Text>}
+            {m.jobRank && <RankBadge rank={m.jobRank} />}
           </Group>
-          {work && <Text size="xs" c="dimmed" mt={2}>{work}</Text>}
+          {work && <Text size="xs" c="dimmed" mt={2}>비고: {work}</Text>}
         </Box>
         {m.previousPlanCount > 0 && (
           <Text size="xs" c={rate < 0.5 ? "red.8" : "dimmed"} style={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}
@@ -201,7 +200,6 @@ export function WeeklyReportPage() {
   const [hidden, setHidden] = useState<number[]>(loadHidden);
   // 좁은 화면은 표 대신 팀원별 목록, 프로젝트 고르기는 제출 줄 오른쪽 버튼으로 접어 둠
   const mobile = useMediaQuery("(max-width: 47.99em)") ?? false;
-  const [filterOpen, setFilterOpen] = useState(false);
   const toggleColumn = (id: number) => {
     const next = hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id];
     setHidden(next);
@@ -281,7 +279,8 @@ export function WeeklyReportPage() {
       {etcColumn && (
         <>
           <Box mt={mobile ? 4 : 0}><Checkbox size="xs" label={etcColumn.name} styles={groupCheckboxStyles} checked={!hidden.includes(etcColumn.id)} onChange={() => toggleColumn(etcColumn.id)} /></Box>
-          {filterHint("프로젝트를 고르지 않은 항목")}
+          {/* 넓은 화면 2열 칸 자리만 채움 (설명 문구 없음) */}
+          {!mobile && <Box />}
         </>
       )}
     </Box>
@@ -337,8 +336,7 @@ export function WeeklyReportPage() {
 
       {mobile ? (
         // 좁은 화면: 제출 줄 오른쪽에 프로젝트 고르기 버튼, 누르면 그 아래로 체크 목록을 펼침
-        <Paper withBorder radius="var(--radius-lg)" px={16} py={12}>
-          <Group justify="space-between" wrap="nowrap" gap={12}>
+        <MobileFilterPanel shown={columns.length} total={allColumns.length} border={border} filter={projectFilter}>
             <Group gap={10} wrap="nowrap">
               <Text size="sm" c="dimmed">제출</Text>
               <Progress w={mobile ? 56 : 96} size={6} color="green" value={members.length ? (submitted / members.length) * 100 : 0}
@@ -347,21 +345,7 @@ export function WeeklyReportPage() {
               {team.isPending ? <Skeleton h={12} w={32} radius="sm" animate={false} />
                 : <Text size="sm" fw={700} style={{ fontVariantNumeric: "tabular-nums" }}>{submitted} / {members.length}</Text>}
             </Group>
-            {allColumns.length > 0 && (
-              <UnstyledButton className="wr-filter-toggle" onClick={() => setFilterOpen((v) => !v)} aria-expanded={filterOpen}
-                aria-label={`프로젝트 고르기 (${columns.length} / ${allColumns.length} 표시)`}>
-                <Text span size="sm" c="dimmed">프로젝트</Text>
-                <Text span size="sm" style={{ fontVariantNumeric: "tabular-nums" }}>{columns.length} / {allColumns.length}</Text>
-                <span aria-hidden style={{ display: "inline-flex", transition: "transform 120ms", transform: filterOpen ? "rotate(-90deg)" : "rotate(90deg)" }}>
-                  <ChevronLineIcon direction="right" size={14} />
-                </span>
-              </UnstyledButton>
-            )}
-          </Group>
-          <Collapse expanded={filterOpen} transitionDuration={180}>
-            <Box pt={12} mt={12} style={{ borderTop: border }}>{projectFilter}</Box>
-          </Collapse>
-        </Paper>
+        </MobileFilterPanel>
       ) : (
         <>
           <Paper withBorder radius="var(--radius-lg)" px={18} py={12}>
@@ -442,9 +426,9 @@ export function WeeklyReportPage() {
                         {/* 이름·직급은 줄바꿈하지 않음 */}
                         <Group gap={6} wrap="nowrap" style={{ whiteSpace: "nowrap" }}>
                           <Text size="sm" fw={600}>{m.name}</Text>
-                          {m.jobRank && <Text size="xs" c="dimmed">{JOB_RANKS.find((r) => r.value === m.jobRank)?.label}</Text>}
+                          {m.jobRank && <RankBadge rank={m.jobRank} />}
                         </Group>
-                        {work && <Text size="xs" c="dimmed">{work}</Text>}
+                        {work && <Text size="xs" c="dimmed">비고: {work}</Text>}
                       </Table.Td>
                       {columns.length === 0 ? <Table.Td /> : columns.map((c) => (
                         <Table.Td key={c.id} bg={selected === c.id ? "var(--mantine-color-default-hover)" : undefined}>
@@ -519,5 +503,40 @@ export function WeeklyReportPage() {
       </Paper>
     </Stack>
     </PageGate>
+  );
+}
+
+// 좁은 화면 제출 줄 + 프로젝트 고르기 접기 영역
+// 열림 상태를 이 안에만 두어 펼치고 접을 때 화면 전체(표)를 다시 그리지 않음 (예전에는 누를 때마다 표까지 다시 그려 움직임이 늦게 시작됨)
+function MobileFilterPanel({ shown, total, border, filter, children }: {
+  shown: number;
+  total: number;
+  border: string;
+  filter: ReactNode;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Paper withBorder radius="var(--radius-lg)" px={16} py={12}>
+      <Group justify="space-between" wrap="nowrap" gap={12}>
+        {children}
+        {total > 0 && (
+          <UnstyledButton className="wr-filter-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}
+            aria-label={`프로젝트 고르기 (${shown} / ${total} 표시)`}>
+            <Text span size="sm" c="dimmed">프로젝트</Text>
+            <Text span size="sm" style={{ fontVariantNumeric: "tabular-nums" }}>{shown} / {total}</Text>
+            <span aria-hidden style={{ display: "inline-flex", transition: "transform 120ms", transform: open ? "rotate(-90deg)" : "rotate(90deg)" }}>
+              <ChevronLineIcon direction="right" size={14} />
+            </span>
+          </UnstyledButton>
+        )}
+      </Group>
+      {/* 바깥 여백(margin) 대신 안쪽 여백만 써서 펼칠 때 잰 높이와 펼친 뒤 높이가 같게 함 (margin은 펼친 뒤 영역 밖으로 빠져 끝에서 8px 튀었음) */}
+      <Collapse expanded={open} transitionDuration={180} keepMountedMode="display-none">
+        <Box pt={12}>
+          <Box pt={12} style={{ borderTop: border }}>{filter}</Box>
+        </Box>
+      </Collapse>
+    </Paper>
   );
 }
