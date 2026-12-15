@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Alert, Button, Group, Input, Modal, Select, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listMembers } from "../api/members";
-import { createWorkStatus, deleteWorkStatus, listWorkStatuses, updateWorkStatus } from "../api/workStatuses";
+import { createWorkStatus, deleteWorkStatus, updateWorkStatus } from "../api/workStatuses";
 import type { HalfDayPeriod, WorkStatusDto, WorkStatusRequest, WorkStatusType } from "../api/workStatuses";
 import { TYPE_COLORS, TYPE_LABELS, TYPE_ORDER, chipBarColor } from "./types";
 import { leaveChain } from "./leaveChain";
 import { DEFAULT_END_TIME, DEFAULT_START_TIME, buildTimeOptions } from "./timeOptions";
+import { workStatusMonthQuery } from "./monthQueries";
 import { DateField } from "../layout/DateField";
 
 // 종류별 입력 규칙 (백엔드 WorkStatusValidator와 동일)
@@ -109,10 +110,7 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
   });
   // 따로 등록했지만 날짜가 이어지는 같은 팀원의 연차 (삭제할 때 함께 지울지 고름)
   const monthQueries = useQueries({
-    queries: monthsAround(editing).map(({ year, month }) => ({
-      queryKey: ["workStatuses", year, month],
-      queryFn: () => listWorkStatuses(year, month),
-    })),
+    queries: monthsAround(editing).map(({ year, month }) => workStatusMonthQuery(year, month)),
   });
   const chain = editing ? leaveChain(editing, monthQueries.flatMap((q) => q.data ?? [])) : [];
   const remove = useMutation({

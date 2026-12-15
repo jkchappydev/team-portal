@@ -1398,6 +1398,7 @@ html.table-handle-dragging-cursor * {
    가라앉은 막대 안 칸 사이 구분선 없이, 고른 칸만 떠 있는 면 (크기 지정과 상관없이 탭과 같은 28px 높이·글자) */
 .mantine-SegmentedControl-root {
   --sc-radius: var(--radius-sm);
+  --sc-transition-duration: 0ms;
   padding: 3px;
   border-radius: var(--radius-lg);
   background: var(--sunken-bg);
@@ -2579,11 +2580,9 @@ body.bn-column-resizing {
   .server-table-title { white-space: normal; word-break: keep-all; line-height: 1.3; overflow-wrap: anywhere; }
 }
 
-/* 휴지통 표 머리글은 얇게, 삭제 버튼은 빨간 글자 (올리면 옅은 회색 바탕) */
+/* 휴지통 표 머리글 */
 .trash-table thead th { font-size: var(--mantine-font-size-xs); font-weight: 400; color: var(--mantine-color-dimmed); letter-spacing: 0.02em; }
 
-/* 휴지통 영구 삭제: 평소엔 회색, 마우스를 올리거나 키보드로 가면 빨강 (Mantine이 색 변수를 인라인으로 넣어 특정도를 높여 지정) */
-.trash-purge.trash-purge:not(:disabled):is(:hover, :focus-visible) { color: var(--mantine-color-red-filled); background-color: var(--mantine-color-red-light); }
 /* 항목 아이콘 칸: 페이지·파일 아이콘 크기가 달라도 이름이 같은 선에서 시작 */
 .trash-item-icon { display: inline-flex; flex: none; width: 18px; justify-content: center; }
 /* 하위 페이지 펼침: 이름 뒤 "하위 N ›" 옅은 글자 버튼 */
@@ -3529,7 +3528,7 @@ html[data-glass][data-mantine-color-scheme="light"] {
   --glass-seg-border: rgb(17 24 39 / 0.08);
   --glass-seg-edge: rgb(17 24 39 / 0.06);
   --glass-seg-shadow: 0 1px 2px rgb(17 24 39 / 0.08), 0 1px 1px rgb(17 24 39 / 0.03);
-  --glass-track-bg: rgb(17 24 39 / 0.045);
+  --glass-track-bg: rgb(255 255 255 / 0.35);
   --glass-track-shadow: inset 0 1px 2px rgb(17 24 39 / 0.04);
   --glass-soft-bg: rgb(255 255 255 / 0.85);
   --glass-soft-border: rgb(17 24 39 / 0.1);
@@ -3546,9 +3545,6 @@ html[data-glass][data-mantine-color-scheme="light"] {
   --glass-gauge-fill: linear-gradient(90deg, #a3abb8, #5b6475);
   --glass-alert-fill: 100%;
   --glass-alert-edge-mix: rgb(17 24 39);
-  --glass-today-bg: rgb(250 176 5 / 0.07);
-  --glass-today-ring: rgb(230 160 0 / 0.55);
-  --glass-today-edge: rgb(255 255 255 / 0.6);
   /* 입력: 흰 면 + 옅은 잉크 테두리, 포커스는 테두리와 옅은 바깥 고리 */
   --glass-input-bg: rgb(255 255 255 / 0.85);
   --glass-input-bg-hover: #fff;
@@ -4140,6 +4136,10 @@ html[data-glass] .server-picker {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
 }
 
+html[data-glass][data-mantine-color-scheme="light"] .server-picker {
+  background-color: var(--glass-track-bg);
+}
+
 /* 공통 칸 틀: Paper가 아닌 자체 상자·표(근무 상황표 달력·연차 표, 외부 연락처 한 줄 보기 표)를 공통 칸(.glass-panel)으로 감쌀 때 씀
    안쪽의 불투명 요일 머리·표 머리·짝수 달 바탕(--mantine-color-default-hover)만 반투명으로 (유리 면이 비치게) */
 html[data-glass] .glass-frame {
@@ -4336,9 +4336,9 @@ html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pic
     transform var(--motion-slow) var(--motion-ease), --glare-a var(--motion-slow) var(--motion-ease);
 }
 
-/* 5. 사이드바·서버 선택 줄 선택 표시 (탭은 미끄러짐 없이 지금 탭 자체에 선택 면): 두 테마 모두 지금 항목 뒤에 별도 선택 면을 두고 GSAP이 위치·크기를 미끄러지듯 옮김
+/* 5. 사이드바 선택 표시: 두 테마 모두 지금 항목 뒤에 별도 선택 면을 두고 GSAP이 위치·크기를 미끄러지듯 옮김
    (motion/useSlidingIndicator.ts) 지금 항목 자체의 선택 배경은 끔. 글래스 화면은 유리 광택 */
-:root :is(.sidebar-nav-indicator, .server-pick-indicator) {
+:root .sidebar-nav-indicator {
   display: block;
   position: absolute;
   left: 0;
@@ -4353,14 +4353,10 @@ html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pic
 }
 
 .sidebar-nav-indicator { display: none; border-radius: var(--radius-md); }
-.server-pick-indicator { display: none; border-radius: var(--radius-sm); }
-.server-picker { position: relative; }
-.server-picker > .server-pick { position: relative; z-index: 1; }
 .sidebar-nav { position: relative; }
 .sidebar-nav .mantine-NavLink-root { position: relative; z-index: 1; }
 
-:root .sidebar-nav .mantine-NavLink-root:is([data-active], [aria-current="page"]),
-:root .server-pick[data-active] {
+:root .sidebar-nav .mantine-NavLink-root:is([data-active], [aria-current="page"]) {
   --nl-bg: transparent;
   --nl-hover: transparent;
   background-color: transparent;
@@ -4369,7 +4365,7 @@ html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pic
   box-shadow: none;
 }
 
-html[data-glass] :is(.sidebar-nav-indicator, .server-pick-indicator) {
+html[data-glass] .sidebar-nav-indicator {
   background-image: none;
   background-color: var(--glass-raised-bg);
   border-color: transparent;
@@ -4382,7 +4378,7 @@ html[data-glass] .sidebar-nav-indicator {
 }
 
 /* 유리 광택 규칙이 지금 메뉴·탭 자체에 그리던 면은 선택 표시가 대신하고, 줄에는 마우스를 따라오는 반사광만 남김 */
-html[data-glass] :is(.sidebar-nav .mantine-NavLink-root:is([data-active], [aria-current="page"]), .server-pick[data-active]) {
+html[data-glass] .sidebar-nav .mantine-NavLink-root:is([data-active], [aria-current="page"]) {
   background-color: transparent;
   background-image: var(--row-glare);
   box-shadow: none;
@@ -4391,7 +4387,7 @@ html[data-glass] :is(.sidebar-nav .mantine-NavLink-root:is([data-active], [aria-
 /* 눌러서 선택 표시가 미끄러져 오는 중인 줄(motion/useSlidingIndicator.ts data-indicator-pending): 선택된 줄과 같이 취급
    hover 회색 바탕·윤곽은 누르는 즉시 빼서 다가오는 선택 면과 겹치지 않게 하고, 떠오른 2px는 선택 면 자리로 내려앉음
    마우스가 그대로 머물러도 선택이 반영되면 선택된 줄 규칙(hover 바탕 없음)으로 이어져 다시 나타나지 않음, 반사광은 유지 (두 테마·글래스 여부 공통) */
-html:root[data-mantine-color-scheme] :is(.sidebar-nav .mantine-NavLink-root, .server-pick)[data-indicator-pending][data-indicator-pending] {
+html:root[data-mantine-color-scheme] .sidebar-nav .mantine-NavLink-root[data-indicator-pending][data-indicator-pending] {
   --nl-hover: transparent;
   background-color: transparent;
   box-shadow: none;
@@ -4563,24 +4559,6 @@ html[data-glass] .ws-type-option:not([data-active]) {
   transition: border-color var(--motion-normal) var(--motion-ease), background-color var(--motion-normal) var(--motion-ease);
 }
 
-html[data-glass] .ws-type-option[data-active] {
-  color: var(--atm-text);
-  background-color: var(--glass-seg-bg);
-  background-image: none;
-  border-color: var(--glass-seg-border);
-  border-top-color: var(--glass-seg-edge);
-  box-shadow: var(--glass-seg-shadow);
-}
-
-/* 라이트: 공통 선택(흰 면)만으로는 고르지 않은 흰 유리 칸과 구분이 안 되어, 다크와 같은 구조(옅게 물든 면 + 위 광택 + 또렷한 외곽선 + 위 빛·아래 그늘)로 */
-html[data-glass][data-mantine-color-scheme="light"] .ws-type-option[data-active] {
-  background-color: var(--glass-selected-bg);
-  background-image: var(--glass-selected-image);
-  border-color: rgb(var(--atm-fog) / 0.28);
-  border-top-color: rgb(var(--atm-fog) / 0.18);
-  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(var(--atm-fog) / 0.08), 0 1px 2px rgb(17 24 39 / 0.08);
-}
-
 /* 날짜 달력(공통 DateField): 펼친 면은 드롭다운 유리, 날짜·월·연 칸은 선택 메뉴와 같은 광택 언어
    마우스를 올리면 옅은 유리, 고른 날짜는 선택 광택, 오늘은 옅은 실버 테두리, 주말 빨강·흐린 다른 달 날짜는 그대로 */
 html[data-glass] :is(.mantine-DatePickerInput-day, .mantine-DatePickerInput-monthsListControl, .mantine-DatePickerInput-yearsListControl, .mantine-DatePickerInput-calendarHeaderControl, .mantine-DatePickerInput-calendarHeaderLevel):not([data-disabled], [data-selected]) {
@@ -4662,13 +4640,22 @@ html[data-glass] :is(.mantine-Tabs-list, .mantine-SegmentedControl-root) {
   box-shadow: var(--glass-track-shadow);
 }
 
-html[data-glass] :is(.mantine-Tabs-root .mantine-Tabs-tab[data-active], .mantine-SegmentedControl-indicator) {
+html[data-glass] :is(.mantine-Tabs-root .mantine-Tabs-tab[data-active], .mantine-SegmentedControl-indicator, .server-pick[data-active], .ws-type-option[data-active]) {
   color: var(--atm-text);
   background-color: var(--glass-seg-bg);
   background-image: none;
   border-color: var(--glass-seg-border);
   border-top-color: var(--glass-seg-edge);
   box-shadow: var(--glass-seg-shadow);
+}
+
+/* 라이트 모드 보기 전환·서버·근무 종류 선택 칸의 옅은 유리 면과 윤곽선 */
+html[data-glass][data-mantine-color-scheme="light"] :is(.mantine-SegmentedControl-indicator, .server-pick[data-active], .ws-type-option[data-active]) {
+  background-color: var(--glass-selected-bg);
+  background-image: var(--glass-selected-image);
+  border-color: rgb(var(--atm-fog) / 0.28);
+  border-top-color: rgb(var(--atm-fog) / 0.18);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(var(--atm-fog) / 0.08), 0 1px 2px rgb(17 24 39 / 0.08);
 }
 
 /* 사용할 수 없는 버튼: 회색 사각형 대신 같은 알약 모양의 흐린 유리 (주요·보조·색 지정 버튼 모두, 모양이 바뀌지 않게) */
@@ -5004,7 +4991,7 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
     .org-member-row,
     .sidebar-handle,
     .wr-filter-toggle,
-    .mantine-ActionIcon-root:is([data-variant="subtle"], [data-variant="transparent"]):not(:disabled, [data-disabled])):hover {
+    .mantine-ActionIcon-root:is([data-variant="subtle"], [data-variant="transparent"]):not(:disabled, [data-disabled], .trash-purge)):hover {
     background-color: var(--glass-hover-bg);
     background-image: var(--glass-hover-image);
     box-shadow: var(--glass-hover-shadow);
@@ -5038,9 +5025,17 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
     filter: none;
   }
 
-  html[data-glass] :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled, [data-disabled], .glass-panel *):hover {
+  html[data-glass] :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled, [data-disabled], .glass-panel *, .trash-purge):hover {
     background-color: var(--glass-soft-bg-hover);
     border-color: var(--glass-soft-border-hover);
+  }
+
+  :is(.mantine-Button-root, .mantine-ActionIcon-root).trash-purge:not(:disabled, [data-disabled]):hover {
+    --trash-purge-tint: var(--mantine-color-red-6);
+    color: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-3));
+    background-color: color-mix(in srgb, var(--trash-purge-tint) 12%, transparent);
+    border-color: color-mix(in srgb, var(--trash-purge-tint) 35%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
   }
 
   html[data-glass] :is(.home-cta, .mantine-Button-root:is([data-variant="filled"], :not([data-variant])):not([style*="--button-bg"], .bn-toolbar *)):not(:disabled, [data-disabled]):hover::after {

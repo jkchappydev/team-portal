@@ -25,6 +25,7 @@ describe("근무 상황표 좁은 화면", () => {
     globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
   });
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 19, 9, 0));
     // 좁은 화면(sm 미만)으로 보이게 함
@@ -87,5 +88,26 @@ describe("근무 상황표 좁은 화면", () => {
     // 주소에서 지운 뒤에도 이번 달(11월)로 돌아가지 않음
     expect(screen.getByTestId("search").textContent).toBe("");
     expect(screen.queryByTestId("ws-day-2026-11-30")).toBeNull();
+  });
+
+  it("이번 달을 받은 뒤 이전·다음 달 근무 상황과 공휴일을 미리 받아 둔다 (연도 경계 포함)", async () => {
+    renderPage("/work-status?month=2026-12");
+    expect(await screen.findByTestId("ws-day-2026-12-31")).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(listWorkStatuses).toHaveBeenCalledWith(2026, 11);
+      expect(listWorkStatuses).toHaveBeenCalledWith(2027, 1);
+      expect(listHolidays).toHaveBeenCalledWith(2026, 11);
+      expect(listHolidays).toHaveBeenCalledWith(2027, 1);
+    });
+  });
+
+  it("미리 받은 달로 옮기면 다시 요청하지 않고 바로 보여 준다", async () => {
+    renderPage();
+    expect(await screen.findByTitle("가상 팀원 연차")).toBeTruthy();
+    await vi.waitFor(() => expect(listWorkStatuses).toHaveBeenCalledWith(2026, 12));
+    const before = vi.mocked(listWorkStatuses).mock.calls.filter(([y, m]) => y === 2026 && m === 12).length;
+    fireEvent.click(screen.getByLabelText("다음 달"));
+    expect(screen.getByTestId("ws-day-2026-12-31")).toBeTruthy();
+    expect(vi.mocked(listWorkStatuses).mock.calls.filter(([y, m]) => y === 2026 && m === 12)).toHaveLength(before);
   });
 });

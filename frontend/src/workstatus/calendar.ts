@@ -98,6 +98,12 @@ export function parseMonthParam(value: string | null): { year: number; month: nu
   return month >= 1 && month <= 12 ? { year: Number(match[1]), month } : null;
 }
 
+// 기준 달에서 delta개월 옮긴 연·월 (연도 경계 포함)
+export function shiftMonth(year: number, month: number, delta: number): { year: number; month: number } {
+  const d = new Date(year, month - 1 + delta, 1);
+  return { year: d.getFullYear(), month: d.getMonth() + 1 };
+}
+
 // 근무 상황 기간을 "11/20(금)" 또는 "11/20(금) ~ 11/21(토)"처럼 짧게 표시 (날짜는 YYYY-MM-DD)
 export function formatDateRange(start: string, end: string): string {
   const toMs = (value: string) => {

@@ -324,7 +324,6 @@ function FormRow({ form, selected, dropLine, onSelect, onDelete, onDragStart, on
       </UnstyledButton>
       {/* 삭제는 휴지통 버튼(확인 창), 다운로드는 오른쪽 미리보기 제목 줄 */}
       <Box className="form-row-menu">
-        {/* 휴지통 영구 삭제와 같은 모양: 회색 아이콘, 마우스를 올리면 빨강 (index.css .trash-purge) */}
         <Tooltip label="삭제" withArrow openDelay={300}>
           <ActionIcon className="trash-purge" variant="subtle" color="gray" aria-label={`${form.name} 삭제`} onClick={onDelete}>
             <TrashIcon />

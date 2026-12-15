@@ -30,7 +30,6 @@ export function SeatChart({ admin }: { admin: boolean }) {
     <Stack gap="sm">
       <Group justify="space-between">
         <Title order={5}>자리 배치도</Title>
-        {/* 관리자 조작: 변경은 회색 테두리 버튼, 삭제는 휴지통과 같은 회색 아이콘(올리면 빨강, 빨간 버튼은 확인 창에만) */}
         {admin && (
           <Group gap={4}>
             <FileButton accept={ACCEPT} onChange={(file) => file && upload.mutate(file)}>

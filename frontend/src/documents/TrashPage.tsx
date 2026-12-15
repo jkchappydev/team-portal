@@ -491,8 +491,8 @@ export function TrashPage() {
     <Box maw={PAGE_MAX_WIDTH}>
       <PageHeader mb="md">
         <PageTitle>휴지통</PageTitle>
-        {/* 비우기도 평소엔 회색 버튼, 빨강은 확인 창의 영구 삭제에만 */}
         <Button
+          className="trash-purge"
           variant="default"
           fw={400}
           leftSection={<TrashIcon />}

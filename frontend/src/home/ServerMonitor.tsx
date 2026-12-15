@@ -1,11 +1,10 @@
 import type { RequiredQuery } from "../layout/PageGate";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Group, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getServerStatuses, SERVERS_STREAM_URL } from "../api/monitor";
 import type { ServerStatusDto } from "../api/monitor";
 import { ClockIcon, ServerStatusBadge } from "../monitoring/MonitorIcons";
-import { useSlidingIndicator } from "../motion/useSlidingIndicator";
 import { ServerGauge } from "./ServerGauge";
 import type { ServerGaugeProps } from "./ServerGauge";
 
@@ -168,14 +167,10 @@ function ServerOverviewView({ selection, picker }: { selection: ServerSelection;
 // 같은 폭 칸을 화면 폭에 맞춰 나란히 (좁으면 여러 줄), 칸마다 상태 점·이름·IP
 export function ServerPicker({ selection }: { selection: ServerSelection; variant?: ServerPickerVariant }) {
   const { list, current, select } = selection;
-  // 선택한 서버 뒤를 따라 미끄러지는 선택 표시 (사이드바 메뉴와 같은 공통 모션 훅, 다크 모드에서만 보임)
-  const pickerRef = useRef<HTMLDivElement>(null);
-  const indicatorRef = useSlidingIndicator(pickerRef, ".server-pick[data-active]", `${current?.serverName}|${list.length}`);
   if (list.length <= 1 || !current) return null;
 
   return (
-    <div ref={pickerRef} className="server-picker" role="group" aria-label="서버 선택">
-      <span ref={indicatorRef} className="server-pick-indicator" aria-hidden />
+    <div className="server-picker" role="group" aria-label="서버 선택">
       {list.map((s) => {
         const { title, address } = splitServerName(s.serverName);
         const active = s.serverName === current.serverName;

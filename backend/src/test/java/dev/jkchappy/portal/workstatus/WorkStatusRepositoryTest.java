@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -23,6 +24,9 @@ class WorkStatusRepositoryTest {
 
   @Autowired
   private MemberRepository memberRepository;
+
+  @Autowired
+  private JdbcTemplate jdbcTemplate;
 
   private int count(String ym) {
     YearMonth month = YearMonth.parse(ym);
@@ -39,6 +43,17 @@ class WorkStatusRepositoryTest {
     assertThat(count("2026-10")).isEqualTo(1);
     assertThat(count("2026-11")).isEqualTo(1);
     assertThat(count("2026-12")).isEqualTo(0);
+  }
+
+  // 월 조회는 종료일 우선 인덱스를 쓰고, 지난 기록 전체를 훑던 시작일 우선 인덱스는 없어야 함
+  @Test
+  void periodIndex_isEndDateFirst() {
+    assertThat(jdbcTemplate.queryForList(
+      "select indexdef from pg_indexes where tablename = 'work_status' and indexname = 'idx_work_status_end_start'",
+      String.class)).singleElement().asString().contains("(end_date, start_date)");
+    assertThat(jdbcTemplate.queryForObject(
+      "select count(*) from pg_indexes where tablename = 'work_status' and indexname = 'idx_work_status_period'",
+      Integer.class)).isZero();
   }
 
   @Test

@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { ActionIcon, Alert, Anchor, Box, Group, Skeleton, Text, Title } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { listHolidays } from "../api/holidays";
 import { LIVE_TOPICS, useLiveRefresh } from "../api/live";
-import { listWorkStatuses } from "../api/workStatuses";
+import { holidayMonthQuery, workStatusMonthQuery } from "./monthQueries";
 import type { WorkStatusDto } from "../api/workStatuses";
 import { useCurrentUser } from "../user/currentUser";
-import { buildMonthGrid, expandToWeekdays, parseMonthParam } from "./calendar";
+import { buildMonthGrid, expandToWeekdays, parseMonthParam, shiftMonth } from "./calendar";
 import type { CalendarDay } from "./calendar";
 import { DayLabel } from "./DayLabel";
 import { calculateWeekMinHeight } from "./calendarLayout";
@@ -166,14 +165,20 @@ export function WorkStatusPage() {
 
   // 화면 진입 필수 데이터: 이번 달 근무 상황·공휴일 (받기 전에는 공통 로딩 표시, layout/PageGate)
   // 진입 뒤 다른 달로 옮겨 캐시가 없는 달을 받는 동안(loading)은 달력 칸에 자리 표시
-  const statusQuery = useQuery({
-    queryKey: ["workStatuses", year, month],
-    queryFn: () => listWorkStatuses(year, month),
-  });
-  const holidayQuery = useQuery({
-    queryKey: ["holidays", year, month],
-    queryFn: () => listHolidays(year, month),
-  });
+  const statusQuery = useQuery(workStatusMonthQuery(year, month));
+  const holidayQuery = useQuery(holidayMonthQuery(year, month));
+
+  // 이번 달을 받은 뒤 이전·다음 달을 미리 받아 둠 (달을 옮기면 기다림 없이 바로 표시)
+  const queryClient = useQueryClient();
+  const loaded = statusQuery.isSuccess;
+  useEffect(() => {
+    if (!loaded) return;
+    for (const delta of [-1, 1]) {
+      const near = shiftMonth(year, month, delta);
+      void queryClient.prefetchQuery(workStatusMonthQuery(near.year, near.month));
+      void queryClient.prefetchQuery(holidayMonthQuery(near.year, near.month));
+    }
+  }, [loaded, year, month, queryClient]);
   const { data: items = [], error, isPending: loading } = statusQuery;
   const { data: holidays = [], error: holidayError } = holidayQuery;
   const grid = useMemo(() => buildMonthGrid(year, month), [year, month]);
@@ -181,9 +186,9 @@ export function WorkStatusPage() {
   const holidaysByDate = useMemo(() => groupHolidaysByDate(holidays), [holidays]);
 
   const moveMonth = (delta: number) => {
-    const d = new Date(year, month - 1 + delta, 1);
-    setYear(d.getFullYear());
-    setMonth(d.getMonth() + 1);
+    const next = shiftMonth(year, month, delta);
+    setYear(next.year);
+    setMonth(next.month);
   };
 
   // 날짜 칸 클릭 또는 등록 버튼으로 신규 등록 폼 열기
