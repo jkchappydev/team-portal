@@ -47,7 +47,3 @@ export function finePointer(): boolean {
     && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 }
 
-// 다크 모드
-export function darkScheme(): boolean {
-  return typeof document !== "undefined" && document.documentElement.getAttribute("data-mantine-color-scheme") === "dark";
-}

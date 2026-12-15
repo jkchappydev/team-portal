@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMediaQuery } from "@mantine/hooks";
-import type { CSSProperties } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { ActionIcon, Alert, Box, Button, Group, Menu, Modal, Paper, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../api/client";
@@ -47,7 +47,8 @@ export function LaptopsPage() {
     return () => clearInterval(timer);
   }, []);
   const [month, setMonth] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() }));
-  const [dialog, setDialog] = useState<{ loan: LoanDto | null; seq: number } | null>(null);
+  // laptopId: 새 예약 창에서 처음 골라 둘 노트북 (카드를 눌러 열 때)
+  const [dialog, setDialog] = useState<{ loan: LoanDto | null; seq: number; laptopId?: number } | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const [deleting, setDeleting] = useState<LoanDto | null>(null);
   // 삭제 확인 창이 닫히는 동안에도 문구 유지
@@ -125,11 +126,22 @@ export function LaptopsPage() {
       <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
         {laptops.map((laptop) => {
           const status = laptopStatus(laptop, around, today);
+          // 지금 사용할 수 있는 노트북만 카드를 눌러 바로 예약 (사용 중·반납 전은 누를 수 없음)
+          const reservable = status.label === "사용 가능";
+          const reserve = () => setDialog({ loan: null, seq: Date.now(), laptopId: laptop.id });
           return (
             // 왼쪽 세로 막대 색으로 상태 (주황 사용 중, 빨강 반납 전, 초록 사용 가능), 아래 줄에 시간·담당자
             <Paper key={laptop.id} withBorder radius="md" py="md" pr="md" pl={30} className="laptop-card"
               style={{ "--laptop-status": `var(--mantine-color-${status.color}-${status.shade})` } as CSSProperties}
-              aria-label={`${laptop.name} ${status.label}`}>
+              aria-label={`${laptop.name} ${status.label}`}
+              {...(reservable && {
+                "data-reservable": true, role: "button", tabIndex: 0, title: "예약하기", onClick: reserve,
+                onKeyDown: (event: KeyboardEvent) => {
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.preventDefault();
+                  reserve();
+                },
+              })}>
               <Group gap={6} wrap="nowrap" align="baseline">
                 <Text fw={600} truncate>{laptop.name}</Text>
                 {laptop.memo && <Text size="xs" c="dimmed" truncate style={{ flexShrink: 1 }}>{laptop.memo}</Text>}

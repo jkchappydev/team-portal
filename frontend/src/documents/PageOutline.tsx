@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { BlockNoteEditor } from "@blocknote/core";
 import { activeOutlineId, collectOutline, outlineIndent } from "./outline";
 import type { OutlineItem } from "./outline";
+import { pageScroller } from "../layout/pageScroller";
 
 // 위쪽 줄·탭 막대에 가려지지 않게 제목을 이만큼 아래에 맞추고, 이 선을 지난 제목을 지금 읽는 부분으로 봄
 const TOP_OFFSET = 120;
@@ -43,9 +44,10 @@ export function PageOutline({ editor }: { editor: BlockNoteEditor<any, any, any>
       if (!frame) frame = requestAnimationFrame(update);
     };
     update();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    // 넓은 화면은 본문 스크롤 영역(.app-scroll), 좁은 화면은 문서가 스크롤하므로 어느 쪽이든 받도록 capture
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onScroll, { capture: true });
       cancelAnimationFrame(frame);
     };
   }, [items]);
@@ -54,7 +56,10 @@ export function PageOutline({ editor }: { editor: BlockNoteEditor<any, any, any>
   const go = (id: string) => {
     const el = headingElement(id);
     if (!el) return;
-    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - TOP_OFFSET, behavior: "smooth" });
+    const delta = el.getBoundingClientRect().top - TOP_OFFSET;
+    const scroller = pageScroller();
+    if (scroller) scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: "smooth" });
+    else window.scrollTo({ top: window.scrollY + delta, behavior: "smooth" });
   };
 
   return (

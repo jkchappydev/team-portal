@@ -38,7 +38,7 @@ export function WeekPicker({ week, onSelect, children }: Props) {
     <Popover opened={opened} onChange={setOpened} position="bottom-start" width={280} shadow="md" withinPortal>
       <Popover.Target>
         <UnstyledButton onClick={open} aria-label="주 선택" aria-haspopup="dialog" aria-expanded={opened} className="page-row week-picker-target" px={6}
-          style={{ borderRadius: 6, minWidth: 0 }}>
+          style={{ borderRadius: "var(--radius-sm)", minWidth: 0 }}>
           {children}
         </UnstyledButton>
       </Popover.Target>

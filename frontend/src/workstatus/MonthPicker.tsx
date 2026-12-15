@@ -34,7 +34,7 @@ export function MonthPicker({ year, month, onSelect, children }: Props) {
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom" width={240} shadow="md" withinPortal>
       <Popover.Target>
-        <UnstyledButton onClick={open} aria-label="연월 선택" aria-haspopup="dialog" className="page-row" px={6} style={{ borderRadius: 6 }}>
+        <UnstyledButton onClick={open} aria-label="연월 선택" aria-haspopup="dialog" className="page-row" px={6} style={{ borderRadius: "var(--radius-sm)" }}>
           {children}
         </UnstyledButton>
       </Popover.Target>

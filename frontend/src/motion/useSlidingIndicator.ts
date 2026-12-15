@@ -2,6 +2,9 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { MOTION_EASE_CSS, NAV_MOTION, reducedMotion } from "./motion";
 
+// 눌러서 선택 표시가 먼저 출발했지만 아직 선택되지 않은 항목 표시 (index.css가 선택된 항목처럼 hover 바탕·떠오름을 끔)
+export const PENDING_ATTR = "data-indicator-pending";
+
 // 이동 시간·곡선 (화면 전환 공통 값과 감속 곡선)
 const DURATION_MS = NAV_MOTION.indicatorMs;
 const EASE = MOTION_EASE_CSS;
@@ -34,6 +37,15 @@ export function useSlidingIndicator(container: RefObject<HTMLElement | null>, ac
   const indicator = useRef<HTMLSpanElement>(null);
   const placedOn = useRef<HTMLElement | null>(null);
   const movingUntil = useRef(0);
+  // 눌러서 선택 표시를 먼저 옮긴 항목 (선택이 반영되거나 취소될 때까지 한 개만 유지, 빠르게 연달아 누르면 마지막 항목으로 넘어감)
+  const pending = useRef<HTMLElement | null>(null);
+  const setPending = (item: HTMLElement | null) => {
+    if (pending.current === item) return;
+    pending.current?.removeAttribute(PENDING_ATTR);
+    pending.current = item;
+    item?.setAttribute(PENDING_ATTR, "");
+  };
+  const setPendingRef = useRef(setPending);
 
   const place = (animate: boolean, target?: HTMLElement | null) => {
     const list = container.current;
@@ -69,11 +81,17 @@ export function useSlidingIndicator(container: RefObject<HTMLElement | null>, ac
   const placeRef = useRef(place);
   useLayoutEffect(() => {
     placeRef.current = place;
+    setPendingRef.current = setPending;
   });
 
+  // 선택이 바뀌면 새 자리로 이동. 누른 항목이 선택되면 대기 표시를 풀고,
+  // 앞서 누른 항목의 선택이 늦게 반영되는 동안 다른 항목을 이미 눌렀다면 표시는 그 항목에 그대로 둠 (되돌아갔다 다시 오지 않게)
   useLayoutEffect(() => {
-    placeRef.current(true);
-  }, [key]);
+    const list = container.current;
+    const waiting = pending.current;
+    if (waiting && (!list?.contains(waiting) || waiting.matches(activeSelector))) setPendingRef.current(null);
+    placeRef.current(true, pending.current);
+  }, [key, container, activeSelector]);
 
   // 창 크기·접기 등으로 줄 위치가 바뀌면 따라감 (미끄러지는 중이면 계속 미끄러지며, 아니면 바로)
   useEffect(() => {
@@ -103,7 +121,17 @@ export function useSlidingIndicator(container: RefObject<HTMLElement | null>, ac
       if (!item) return;
       const target = event.target as Node | null;
       const clicked = event.type === "pointerup" && !!target && item.contains(target);
-      if (!clicked) placeRef.current(true);
+      if (!clicked) {
+        setPendingRef.current(null);
+        placeRef.current(true);
+      }
+    };
+    // 누른 항목에서 마우스가 벗어나면 대기 표시를 풂 (화면 이동이 막혀 선택이 바뀌지 않은 경우 다시 올렸을 때 hover가 정상으로 보이게)
+    const onPointerOut = (event: PointerEvent) => {
+      const item = pending.current;
+      if (!item || pressed === item) return;
+      const to = event.relatedTarget as Node | null;
+      if ((event.target as Node) && item.contains(event.target as Node) && !(to && item.contains(to))) setPendingRef.current(null);
     };
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -114,19 +142,24 @@ export function useSlidingIndicator(container: RefObject<HTMLElement | null>, ac
       const inner = target.closest("button, [role=\"button\"]");
       if (inner && inner !== item && item.contains(inner)) return;
       pressed = item;
+      // 이미 선택된 항목은 대기 표시 없이 그대로
+      setPendingRef.current(item.matches(activeSelector) ? null : item);
       placeRef.current(true, item);
       window.addEventListener("pointerup", release, true);
       window.addEventListener("pointercancel", release, true);
       list.addEventListener("dragstart", release, true);
     };
     list.addEventListener("pointerdown", onPointerDown);
+    list.addEventListener("pointerout", onPointerOut);
     return () => {
       list.removeEventListener("pointerdown", onPointerDown);
+      list.removeEventListener("pointerout", onPointerOut);
+      setPendingRef.current(null);
       window.removeEventListener("pointerup", release, true);
       window.removeEventListener("pointercancel", release, true);
       list.removeEventListener("dragstart", release, true);
     };
-  }, [container, pressSelector]);
+  }, [container, pressSelector, activeSelector]);
 
   return indicator;
 }

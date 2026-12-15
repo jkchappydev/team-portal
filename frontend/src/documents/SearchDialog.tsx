@@ -50,7 +50,6 @@ export function SearchDialog({ opened, onClose, pick }: Props) {
       size={620}
       yOffset="12vh"
       padding={0}
-      radius="lg"
       overlayProps={{ backgroundOpacity: 0.35 }}
       // 닫은 뒤 사이드바 검색 메뉴로 포커스가 돌아가 파란 테두리가 남지 않게 함
       returnFocus={false}
@@ -150,16 +149,13 @@ function SearchBody({ onClose, pick }: { onClose: () => void; pick?: SearchPick 
               data-index={i}
               onClick={() => open(doc)}
               onMouseEnter={() => setSelected(i)}
+              // 고른 항목 표시는 index.css 목록형 선택 항목 공통(드롭다운 항목과 같은 유리 hover·키보드 선택 테두리·반사광)
+              className="search-result"
+              data-selected={i === selected || undefined}
               w="100%"
               px="sm"
               py={8}
-              style={{
-                borderRadius: 8,
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                background: i === selected ? "var(--mantine-color-default-hover)" : undefined,
-              }}
+              style={{ display: "flex", alignItems: "center", gap: 12 }}
             >
               <Box
                 fz={18}
@@ -170,7 +166,7 @@ function SearchBody({ onClose, pick }: { onClose: () => void; pick?: SearchPick 
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  borderRadius: 6,
+                  borderRadius: "var(--radius-sm)",
                   border: "1px solid var(--mantine-color-default-border)",
                 }}
               >

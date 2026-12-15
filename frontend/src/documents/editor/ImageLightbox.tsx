@@ -32,7 +32,7 @@ export function ImageLightbox() {
       {/* 화면 안에 다 들어오게 원래 비율로 줄여 보임, 이미지를 눌러도 닫힘 */}
       {image && (
         <img src={image.url} alt={image.name} onClick={() => setOpened(false)} draggable={false}
-          style={{ display: "block", maxWidth: "92vw", maxHeight: "88vh", objectFit: "contain", cursor: "zoom-out", borderRadius: 6 }} />
+          style={{ display: "block", maxWidth: "92vw", maxHeight: "88vh", objectFit: "contain", cursor: "zoom-out", borderRadius: "var(--radius-sm)" }} />
       )}
     </Modal>
   );

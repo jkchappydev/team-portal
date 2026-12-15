@@ -304,7 +304,7 @@ function ProfileAppearanceForm({ appearance }: { appearance: Appearance }) {
         <Group gap="sm" wrap="nowrap" px="md" py="sm" aria-label="프로필 이미지 놓는 곳"
           onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}
           style={{
-            borderRadius: 8,
+            borderRadius: "var(--radius-md)",
             border: `1px dashed ${dragging ? "var(--mantine-primary-color-filled)" : "var(--mantine-color-default-border)"}`,
             background: dragging ? "var(--mantine-primary-color-light)" : undefined,
           }}>
@@ -380,7 +380,7 @@ const THEME_SWATCHES = {
 function ThemePreview({ theme }: { theme: MantineColorScheme }) {
   return (
     <Box pos="relative" w={150} h={64} aria-label="화면 테마 미리보기" data-theme={theme}
-      style={{ borderRadius: 6, overflow: "hidden", border: "1px solid var(--mantine-color-default-border)" }}>
+      style={{ borderRadius: "var(--radius-sm)", overflow: "hidden", border: "1px solid var(--mantine-color-default-border)" }}>
       <ThemeMock colors={THEME_SWATCHES[theme === "dark" ? "dark" : "light"]} />
       {theme === "auto" && <ThemeMock colors={THEME_SWATCHES.dark} clipPath="inset(0 0 0 50%)" />}
     </Box>

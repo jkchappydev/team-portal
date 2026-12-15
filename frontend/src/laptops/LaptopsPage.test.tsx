@@ -58,6 +58,19 @@ describe("LaptopsPage", () => {
     await waitFor(() => expect(toggleReturned).toHaveBeenCalledWith(1));
   });
 
+  it("사용 가능한 노트북 카드를 누르면 그 노트북이 골라진 예약 창이 열리고, 사용 중인 카드는 누를 수 없다", async () => {
+    vi.mocked(listLoans).mockResolvedValue([loan(1, {})]);
+    renderPage();
+
+    // 사용 중(그램 1)은 버튼이 아님
+    await screen.findByText("사용 중");
+    expect(screen.queryByRole("button", { name: "그램 1 사용 중" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "그램 2 사용 가능" }));
+    const dialog = await screen.findByRole("dialog", { name: "노트북 예약" });
+    const laptopInput = within(dialog).getAllByLabelText(/^노트북/).find((el) => el.tagName === "INPUT") as HTMLInputElement;
+    expect(laptopInput.value).toBe("그램 2");
+  });
+
   it("다른 사람이 등록한 예약은 수정·삭제 메뉴가 없고, 새 예약은 담당자를 고른 팀 사람 중에서 직접 고른다", async () => {
     vi.mocked(listLoans).mockResolvedValue([loan(1, {})]);
     vi.mocked(createLoan).mockResolvedValue(loan(2, {}));

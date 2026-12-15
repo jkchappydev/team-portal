@@ -28,7 +28,7 @@ const LIST_LIMIT = 5;
 // 아직 기능이 없는 칸 (영역만 잡아 둠)
 function Upcoming({ message }: { message: string }) {
   return (
-    <Box py="xl" style={{ borderRadius: 8, border: "1px dashed var(--mantine-color-default-border)" }}>
+    <Box py="xl" style={{ borderRadius: "var(--radius-md)", border: "1px dashed var(--mantine-color-default-border)" }}>
       <Text size="sm" c="dimmed" ta="center">{message}</Text>
     </Box>
   );
@@ -75,7 +75,7 @@ function WeekStatuses() {
       {failed && <Text size="sm" c="red" mb="xs">근무 현황을 불러오지 못했습니다.</Text>}
       {mobile ? (
         // 좁은 화면: 근무 상황표 날짜 목록처럼 요일마다 한 줄 (요일 | 칩), 오늘은 배경 강조
-        <Box style={{ border: "1px solid var(--mantine-color-default-border)", borderRadius: 8, overflow: "hidden" }}>
+        <Box style={{ border: "1px solid var(--mantine-color-default-border)", borderRadius: "var(--radius-md)", overflow: "hidden" }}>
           {days.map((day, index) => {
             const items = byDay.get(day.date) ?? [];
             const holiday = holidays.get(day.date);
@@ -111,7 +111,7 @@ function WeekStatuses() {
             <Box key={day.date} p="xs" className="home-day" data-today={isToday || undefined} aria-label={weekDayLabel(day)}
               // 오늘은 근무 상황표 달력처럼 옅은 노란 바탕과 노란 테두리로 강조
               style={{
-                borderRadius: 8,
+                borderRadius: "var(--radius-md)",
                 border: `1px solid ${isToday ? CURRENT_HIGHLIGHT_BORDER_COLOR : "var(--mantine-color-default-border)"}`,
                 background: isToday ? CURRENT_HIGHLIGHT_BACKGROUND : undefined,
                 minHeight: 96,

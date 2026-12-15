@@ -26,10 +26,10 @@ const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
 // 월~금 넓게, 일·토 좁게
 const GRID_COLUMNS = "0.5fr repeat(5, 1fr) 0.5fr";
 // 칸 경계선은 다른 화면과 같은 옅은 기본 테두리 (진한 선이면 칸이 칩보다 먼저 보임)
-const CALENDAR_OUTER_BORDER = "var(--mantine-color-default-border)";
-const CALENDAR_CELL_BORDER = "var(--mantine-color-default-border)";
+const CALENDAR_OUTER_BORDER = "var(--sheet-line)";
+const CALENDAR_CELL_BORDER = "var(--sheet-line)";
 // 다크 모드에서 주말·요일 머리가 평일보다 밝아 보이지 않도록 아주 옅게만 구분
-const WEEKEND_BACKGROUND = "light-dark(var(--mantine-color-gray-0), rgba(255, 255, 255, 0.03))";
+const WEEKEND_BACKGROUND = "var(--sheet-weekend-bg, light-dark(var(--mantine-color-gray-0), rgba(255, 255, 255, 0.03)))";
 // 이번 달 밖 칸: 주말 칸과 같은 옅은 바탕에 날짜 숫자만 흐리게 (진한 회색이면 이번 달 칸보다 먼저 눈에 띔)
 const OUTSIDE_MONTH_BACKGROUND = WEEKEND_BACKGROUND;
 // 다크 글래스에서는 index.css가 --ws-head-bg로 반투명 머리를 넣음

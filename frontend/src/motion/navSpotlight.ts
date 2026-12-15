@@ -1,8 +1,8 @@
-// 사이드바 메뉴 줄·서버 선택 항목 반사광 대상 (선택된 줄은 선택 표시 광택이 있어 제외)
-const NAV_ROW = ":is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick):not([data-active], [aria-current=\"page\"])";
+// 사이드바 메뉴 줄·서버 선택 항목 반사광 대상 (선택된 줄도 포함: hover 바탕 없이 선택 영역 안에서 반사광만)
+const NAV_ROW = ":is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick)";
 // 목록형 선택 항목 반사광 대상: Select·MultiSelect·Autocomplete 옵션, 드롭다운·문맥 메뉴 항목, 팀 이동 목록, 주 고르기 목록, 편집기 블록 선택 메뉴 항목 (사용할 수 없는 항목 제외)
 // 항목 모양·상태는 index.css "목록형 선택 항목 공통"과 같은 범위
-export const OPTION_ROW = ":is([data-combobox-option], .mantine-Menu-item, .team-switch-option, .week-picker-row, .bn-suggestion-menu-item):not([data-combobox-disabled], [data-disabled], :disabled)";
+export const OPTION_ROW = ":is([data-combobox-option], .mantine-Menu-item, .team-switch-option, .week-picker-row, .bn-suggestion-menu-item, .search-result):not([data-combobox-disabled], [data-disabled], :disabled)";
 const SPOTLIGHT_ROW = `${NAV_ROW}, ${OPTION_ROW}`;
 
 // 사이드바 메뉴 줄·목록형 선택 항목 안에서 마우스를 따라 움직이는 반사광 (Cursor-following Spotlight)

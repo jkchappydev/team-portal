@@ -18,9 +18,9 @@ import { showToast } from "../toast/toastStore";
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const WEEKS = [1, 2, 3, 4, 5];
 
-const BORDER = "1px solid var(--mantine-color-default-border)";
+const BORDER = "1px solid var(--sheet-line)";
 // 월 구분을 위해 짝수 달 열에 옅은 배경
-const EVEN_MONTH_BG = "var(--mantine-color-default-hover)";
+const EVEN_MONTH_BG = "var(--sheet-band-bg)";
 
 // 가로 스크롤 없이 화면 폭에 맞추도록 고정 레이아웃 + 작은 글자
 // 테두리는 네 변을 따로 지정
@@ -38,7 +38,7 @@ const cell: CSSProperties = {
   overflow: "hidden",
 };
 
-const headCell: CSSProperties = { ...cell, fontWeight: 600, background: "var(--mantine-color-default-hover)" };
+const headCell: CSSProperties = { ...cell, fontWeight: 600, background: "var(--sheet-head-bg)" };
 
 const compactInput = {
   input: { height: 22, minHeight: 22, padding: "0 2px", fontSize: 11, textAlign: "center" as const },
@@ -232,7 +232,7 @@ function AnnualLeaveRow({ item, year, currentMonth, currentWeek, last, admin, re
 
 // 좁은 화면용 요약 표 칸 (PC 표보다 조금 큰 글자)
 const summaryCell: CSSProperties = { ...cell, fontSize: 13, padding: "6px 2px" };
-const summaryHead: CSSProperties = { ...summaryCell, fontWeight: 600, background: "var(--mantine-color-default-hover)" };
+const summaryHead: CSSProperties = { ...summaryCell, fontWeight: 600, background: "var(--sheet-head-bg)" };
 
 // 좁은 화면용 요약 표 한 줄: 이름 | 사용 | 이월 | 확정 | 잔여 (이월·확정은 PC 표처럼 칸에서 바로 수정)
 // 이름을 누르면 그 아래 줄에 월별로 연차를 쓴 날짜(PC 표 칸 메모와 같은 내용)를 펼침
@@ -264,7 +264,7 @@ function AnnualLeaveSummaryRow({ item, year }: { item: AnnualLeaveSummaryDto; ye
       </tr>
       {opened && (
         <tr>
-          <td colSpan={5} style={{ ...summaryCell, textAlign: "left", whiteSpace: "normal", padding: "6px 10px", background: "var(--mantine-color-default-hover)" }}>
+          <td colSpan={5} style={{ ...summaryCell, textAlign: "left", whiteSpace: "normal", padding: "6px 10px", background: "var(--sheet-band-bg)" }}>
             {byMonth.length === 0 ? (
               <Text fz="sm" c="dimmed">사용한 연차가 없습니다.</Text>
             ) : byMonth.map(({ month, dates, days }) => (

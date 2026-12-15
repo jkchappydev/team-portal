@@ -44,7 +44,7 @@ export function WeeklyReportPanel() {
       </Group>
     }>
       {team.isError && <Text size="sm" c="red">주간 업무를 불러오지 못했습니다.</Text>}
-      <Group gap={10} wrap="nowrap" py={8} pl={12} pr={8} style={{ borderRadius: 8 }} bg="var(--mantine-color-default-hover)">
+      <Group gap={10} wrap="nowrap" py={8} pl={12} pr={8} style={{ borderRadius: "var(--radius-md)" }} bg="var(--mantine-color-default-hover)">
         <Text size="sm" c="dimmed" style={{ flexShrink: 0 }}>내 주간 업무</Text>
         <Group gap={8} wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
           {team.isPending ? <Skeleton h={18} w={48} radius="sm" animate={false} />

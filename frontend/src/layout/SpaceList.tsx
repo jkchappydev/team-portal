@@ -63,7 +63,7 @@ export function SpaceList({ spaces, onMove }: Props) {
         {/* 빈 칸도 다른 칸 항목을 끌어 놓을 수 있게 자리를 둠 (끌어 오는 동안 강조) */}
         {spaces.length === 0 && (
           <Text size="xs" c="dimmed" px={8} py={4} data-testid="space-list-empty"
-            style={{ borderRadius: 4, background: slot !== null ? "var(--mantine-color-default-hover)" : undefined }}>
+            style={{ borderRadius: "var(--radius-xs)", background: slot !== null ? "var(--mantine-color-default-hover)" : undefined }}>
             비어 있음
           </Text>
         )}

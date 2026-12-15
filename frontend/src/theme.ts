@@ -12,6 +12,8 @@ export const appTheme = createTheme({
   black: "#212529",
   // 다크 모드 강조 파랑: 기본(8번)은 검정 바탕에 묻혀 밝은 4번으로 (그 위 글자·체크 표시 색은 index.css)
   primaryShade: { light: 6, dark: 4 },
+  // 모서리 곡률 단계: Mantine 기본(2·4·8·16·32px)보다 약 25% 낮춤 (index.css :root --radius-* 토큰과 같은 정책, xl은 둥근 배지·버튼이 그대로 둥글게 남는 크기)
+  radius: { xs: "0.125rem", sm: "0.1875rem", md: "0.375rem", lg: "0.75rem", xl: "1.5rem" },
   components: {
     // 열고 닫는 전환: 시간은 Mantine 기본값 그대로, 모양만 화면 범위별 CSS 변수로 (motion/transitions.ts)
     Modal: Modal.extend({ defaultProps: { returnFocus: false,

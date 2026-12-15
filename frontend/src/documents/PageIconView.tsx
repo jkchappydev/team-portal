@@ -40,7 +40,7 @@ export function PageIcon({ icon, size = "1em", project = false, fallback }: Prop
       referrerPolicy="no-referrer"
       // 폴더 그림은 잘리지 않게 (크기는 CSS가 사이드바 16px로 맞춤)
       style={icon
-        ? { width: size, height: size, objectFit: "cover", borderRadius: 3, verticalAlign: "-0.125em", display: "inline-block" }
+        ? { width: size, height: size, objectFit: "cover", borderRadius: "var(--radius-2xs)", verticalAlign: "-0.125em", display: "inline-block" }
         : { "--icon-size": typeof size === "number" ? `${size}px` : size } as CSSProperties}
     />
   );

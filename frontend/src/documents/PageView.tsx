@@ -192,7 +192,7 @@ export function PageView({ doc, user, breadcrumb, menuItems, onRename, renameErr
                 aria-label="아이콘 변경"
                 className="page-row"
                 // 아이콘·제목·마지막 수정·속성 사이 보이는 간격을 모두 24px로 맞춤 (글자 위아래 여백 포함해 계산)
-                style={{ fontSize: 56, lineHeight: 1.2, borderRadius: 8, padding: "0 4px", marginBottom: 11 }}
+                style={{ fontSize: 56, lineHeight: 1.2, borderRadius: "var(--radius-md)", padding: "0 4px", marginBottom: 11 }}
               >
                 <PageIcon icon={doc.icon} />
               </UnstyledButton>

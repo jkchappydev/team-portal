@@ -259,7 +259,7 @@ export function WbsBoard({ documentId }: Props) {
       </Group>
       {mutationError && <Alert color="red">{errorText(mutationError, "저장하지 못했습니다.")}</Alert>}
       {/* 왼쪽 테두리 위의 끌기 손잡이가 잘리지 않도록 바깥 상자는 내용을 자르지 않음 */}
-      <Box pos="relative" style={{ display: "flex", border: BORDER, borderRadius: 8 }}>
+      <Box pos="relative" style={{ display: "flex", border: BORDER, borderRadius: "var(--radius-md)" }}>
         {/* 끌기 손잡이는 가로 스크롤과 상관없이 테두리선 위에 고정 (스크롤되는 표 밖의 별도 층) */}
         <Box pos="absolute" left={0} top={HEADER_H + ROW_H} w={0} style={{ zIndex: 3 }}>
           {rows.map((row, i) => (
@@ -690,7 +690,7 @@ function GanttBar({ row, rangeStart, summary }: { row: WbsRowDto; rangeStart: st
   }
   return (
     <Box title={title} data-testid={`wbs-bar-${row.id}`} className="wbs-bar"
-      style={{ position: "absolute", left, width, top: 8, height: ROW_H - 17, borderRadius: 3, background: "var(--mantine-color-blue-light)", border: "1px solid var(--mantine-color-blue-4)", overflow: "hidden", boxSizing: "border-box" }}>
+      style={{ position: "absolute", left, width, top: 8, height: ROW_H - 17, borderRadius: "var(--radius-2xs)", background: "var(--mantine-color-blue-light)", border: "1px solid var(--mantine-color-blue-4)", overflow: "hidden", boxSizing: "border-box" }}>
       <Box style={{ width: `${row.actualPercent}%`, height: "100%", background: "var(--mantine-color-blue-filled)" }} />
     </Box>
   );

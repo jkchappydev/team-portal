@@ -108,7 +108,7 @@ export function MyWorkPage() {
 
       {history.isError && <Alert color="red">주간 업무 목록을 불러오지 못했습니다.</Alert>}
       {history.isSuccess && reports.length === 0 && (
-        <Paper withBorder radius={10} px={18} py={24}>
+        <Paper withBorder radius="var(--radius-lg)" px={18} py={24}>
           <Text size="sm" c="dimmed" ta="center">작성한 주간 업무가 없습니다.</Text>
         </Paper>
       )}

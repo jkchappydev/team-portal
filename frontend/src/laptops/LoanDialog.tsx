@@ -15,6 +15,8 @@ interface Props {
   laptops: LaptopDto[];
   // 고칠 대여 (없으면 새 예약)
   loan: LoanDto | null;
+  // 새 예약에서 처음 골라 둘 노트북 (없으면 목록 첫 노트북)
+  laptopId?: number;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -58,7 +60,7 @@ function DateTimeField({ label, value, onChange, error }: {
 // 창은 늘 두고 열고 닫기만 해서 다른 창처럼 열리고 닫히는 애니메이션이 보이게 함 (닫히는 동안은 마지막 내용 유지)
 // seq: 열 때마다 새 값, 입력 칸을 처음 상태로 되돌리는 데 씀
 export function LoanDialog({ dialog, laptops, onClose, onSaved }: {
-  dialog: { loan: LoanDto | null; seq: number } | null;
+  dialog: { loan: LoanDto | null; seq: number; laptopId?: number } | null;
   laptops: LaptopDto[];
   onClose: () => void;
   onSaved: () => void;
@@ -66,14 +68,15 @@ export function LoanDialog({ dialog, laptops, onClose, onSaved }: {
   const shown = useLastValue(dialog);
   return (
     <Modal opened={dialog !== null} onClose={onClose} title={shown?.loan ? "노트북 예약 수정" : "노트북 예약"} centered>
-      {shown && <LoanForm key={shown.seq} laptops={laptops} loan={shown.loan} onClose={onClose} onSaved={onSaved} />}
+      {shown && <LoanForm key={shown.seq} laptops={laptops} loan={shown.loan} laptopId={shown.laptopId} onClose={onClose} onSaved={onSaved} />}
     </Modal>
   );
 }
 
-function LoanForm({ laptops, loan, onClose, onSaved }: Props) {
+function LoanForm({ laptops, loan, laptopId: initialLaptopId, onClose, onSaved }: Props) {
   const start = loan ? new Date(loan.startsAt) : defaultStart();
-  const [laptopId, setLaptopId] = useState<string | null>(loan ? String(loan.laptopId) : laptops[0] ? String(laptops[0].id) : null);
+  const [laptopId, setLaptopId] = useState<string | null>(
+    loan ? String(loan.laptopId) : initialLaptopId ? String(initialLaptopId) : laptops[0] ? String(laptops[0].id) : null);
   const [startsAt, setStartsAt] = useState(toLocalInput(start));
   const [endsAt, setEndsAt] = useState(toLocalInput(loan ? new Date(loan.endsAt) : new Date(start.getTime() + 2 * 3_600_000)));
   const [purpose, setPurpose] = useState(loan?.purpose ?? "");

@@ -249,7 +249,7 @@ export function WeeklyReportPage() {
     setSelected(null);
     navigate(next === currentWeek() ? "/weekly-report" : `/weekly-report?week=${next}`);
   };
-  const border = "1px solid var(--mantine-color-default-border)";
+  const border = "1px solid var(--sheet-line)";
   // 프로젝트 고르기 (넓은 화면은 카드 안, 좁은 화면은 펼침 안): 사이드바처럼 전체 → 내부·외부 프로젝트 묶음 → 기타
   // 묶음 이름이 곧 묶음 체크 상자 (일부만 보이면 반쯤 체크), 그 묶음의 프로젝트는 오른쪽(좁은 화면은 아래)
   const check = (c: (typeof allColumns)[number]) => (
@@ -337,7 +337,7 @@ export function WeeklyReportPage() {
 
       {mobile ? (
         // 좁은 화면: 제출 줄 오른쪽에 프로젝트 고르기 버튼, 누르면 그 아래로 체크 목록을 펼침
-        <Paper withBorder radius={10} px={16} py={12}>
+        <Paper withBorder radius="var(--radius-lg)" px={16} py={12}>
           <Group justify="space-between" wrap="nowrap" gap={12}>
             <Group gap={10} wrap="nowrap">
               <Text size="sm" c="dimmed">제출</Text>
@@ -364,7 +364,7 @@ export function WeeklyReportPage() {
         </Paper>
       ) : (
         <>
-          <Paper withBorder radius={10} px={18} py={12}>
+          <Paper withBorder radius="var(--radius-lg)" px={18} py={12}>
             <Group gap={10} wrap="nowrap">
               <Text size="sm" c="dimmed">제출</Text>
               <Progress w={mobile ? 56 : 96} size={6} color="green" value={members.length ? (submitted / members.length) * 100 : 0}
@@ -375,7 +375,7 @@ export function WeeklyReportPage() {
             </Group>
           </Paper>
           {allColumns.length > 0 && (
-            <Paper withBorder radius={10} px={18} py={12}>
+            <Paper withBorder radius="var(--radius-lg)" px={18} py={12}>
               {projectFilter}
             </Paper>
           )}
@@ -384,7 +384,7 @@ export function WeeklyReportPage() {
 
       {mobile ? (
         // 좁은 화면: 표 대신 팀원마다 한 덩어리 (메인 "이번 주 주간 업무"처럼 프로젝트 태그 + 내용), 고르지 않은 프로젝트의 이번 주 항목은 뺌
-        <Paper withBorder radius={10} component="ul" m={0} p={0} style={{ listStyle: "none", overflow: "hidden" }} aria-label="팀원별 주간 업무">
+        <Paper withBorder radius="var(--radius-lg)" component="ul" m={0} p={0} style={{ listStyle: "none", overflow: "hidden" }} aria-label="팀원별 주간 업무">
           {team.isPending && Array.from({ length: SKELETON_MEMBERS }, (_, index) => (
             <li key={`skeleton-${index}`} aria-hidden style={{ padding: "12px 16px" }}>
               <Skeleton h={12} w={72} radius="sm" animate={false} mb={8} />
@@ -398,7 +398,7 @@ export function WeeklyReportPage() {
           ))}
         </Paper>
       ) : (
-        <Paper ref={wrapRef} withBorder radius={10} className="wr-team-wrap" style={{ overflow: "hidden", position: "relative" }}>
+        <Paper ref={wrapRef} withBorder radius="var(--radius-lg)" className="wr-team-wrap" style={{ overflow: "hidden", position: "relative" }}>
           {/* 표 자체 스크롤 막대는 숨기고, 머리글 바로 아래 막대(프로젝트 열 아래에만)와 스크롤 위치를 맞춤 */}
           <div ref={viewRef} className="wr-team-scroll" onScroll={onViewScroll}
             onWheel={onViewInput} onTouchStart={onViewInput} onPointerDown={onViewInput} onKeyDown={onViewInput} onFocus={onViewInput}>
@@ -499,7 +499,7 @@ export function WeeklyReportPage() {
         </Paper>
       )}
 
-      <Paper withBorder radius={10} px={mobile ? 16 : 18} py={mobile ? 12 : 16} component="section" aria-label="이슈 · 요청">
+      <Paper withBorder radius="var(--radius-lg)" px={mobile ? 16 : 18} py={mobile ? 12 : 16} component="section" aria-label="이슈 · 요청">
         <Title order={2} fz={15} fw={600} mb={6}>
           이슈 · 요청 {!team.isPending && <Text span size="sm" c="dimmed" fw={400} ml={4}>{issues.length}건</Text>}
         </Title>

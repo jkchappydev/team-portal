@@ -45,7 +45,7 @@ export function ProjectGallery() {
               {/* 실제 카드와 같은 칸 나눔으로 카드 모양 자리 표시 한 줄 (폭에 따라 넘치는 카드는 가림) */}
               <div style={{ height: PROJECT_CARD_HEIGHT, overflow: "hidden" }}>
                 <SimpleGrid type="container" cols={CARD_COLS} spacing="xs">
-                  {Array.from({ length: 7 }, (_, index) => <Skeleton key={index} h={PROJECT_CARD_HEIGHT} radius={8} animate={false} />)}
+                  {Array.from({ length: 7 }, (_, index) => <Skeleton key={index} h={PROJECT_CARD_HEIGHT} radius="var(--radius-md)" animate={false} />)}
                 </SimpleGrid>
               </div>
             </section>

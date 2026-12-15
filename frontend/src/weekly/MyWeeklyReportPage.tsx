@@ -122,7 +122,7 @@ function ItemRows({ label, rows, onChange, spaces, withProgress }: {
 // 작성 화면 구역 카드 (나의 업무 읽기 화면도 같이 씀)
 export function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <Paper withBorder radius={10} p={20} component="section" aria-label={title}>
+    <Paper withBorder radius="var(--radius-lg)" p={20} component="section" aria-label={title}>
       <Group justify="space-between" align="baseline" mb="sm" gap="xs">
         <Title order={2} fz={16} fw={600}>{title}</Title>
         {hint && <Text size="sm" c="dimmed">{hint}</Text>}
@@ -138,7 +138,7 @@ function SideList({ title, empty, entries, spaces, done, onAdd }: {
   spaces: SpaceDto[]; done: Row[]; onAdd: (item: WeeklyReportItem) => void;
 }) {
   return (
-    <Paper radius={10} p={16} bg="var(--mantine-color-default-hover)" component="section" aria-label={title}>
+    <Paper radius="var(--radius-lg)" p={16} bg="var(--mantine-color-default-hover)" component="section" aria-label={title}>
       <Group justify="space-between" mb={6}>
         <Title order={3} fz={14} fw={600}>{title}</Title>
         <Text size="xs" c="dimmed">{entries.length}개</Text>

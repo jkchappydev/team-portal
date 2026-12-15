@@ -268,7 +268,7 @@ function TrashRow({ item, checked, expanded, busy, pending, onToggleCheck, onTog
         </Table.Td>
       </Table.Tr>
       {expanded && item.children.map((child) => (
-        <Table.Tr key={child.id} data-testid={`trash-child-${child.id}`} data-depth={child.depth} bg="var(--mantine-color-default-hover)">
+        <Table.Tr key={child.id} data-testid={`trash-child-${child.id}`} data-depth={child.depth} bg="var(--sheet-band-bg)">
           <Table.Td />
           <Table.Td colSpan={4}>
             <Group gap={6} wrap="nowrap" pl={24 + (child.depth - 1) * INDENT} style={{ minWidth: 0 }}>

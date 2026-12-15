@@ -104,7 +104,7 @@ export function HistoryModal({ opened, documentId, title, onClose }: Props) {
                     aria-current={active || undefined}
                     px="xs"
                     py={6}
-                    style={{ borderRadius: 6 }}
+                    style={{ borderRadius: "var(--radius-sm)" }}
                     onClick={() => {
                       setSelectedId(entry.id);
                       setConfirming(false);
@@ -168,7 +168,7 @@ export function HistoryModal({ opened, documentId, title, onClose }: Props) {
             )}
             {restore.error && <Alert color="red">{restore.error instanceof Error ? restore.error.message : "되돌리지 못했습니다."}</Alert>}
             {versionError && <Alert color="red">이 시점 본문을 불러오지 못했습니다.</Alert>}
-            <ScrollArea style={{ flex: 1, border: "1px solid var(--mantine-color-default-border)", borderRadius: 8 }}>
+            <ScrollArea style={{ flex: 1, border: "1px solid var(--mantine-color-default-border)", borderRadius: "var(--radius-md)" }}>
               <Box py="md" px="xs">
                 {version ? (
                   <Suspense fallback={<Loader size="sm" />}>

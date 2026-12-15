@@ -29,16 +29,16 @@ export function AppLayout() {
   const ownPadding = /^\/(documents|files|wbs|spaces)\//.test(pathname);
   // 주소가 바뀌면 본문을 다시 만들지 않고 투명도만 0에서 1로 (사이드바는 그대로)
   const mainRef = useRef<HTMLDivElement>(null);
-  // 다크 모드·다크 글래스(메인) 범위의 모션 사용 여부
+  // 글래스 범위·화면 전환 모션 사용 여부 (다크·라이트 공통)
   const motion = useGlassMotion();
-  const motionDarkRef = useRef(motion.dark);
-  // 칸 첫 등장을 쓰는 화면인지 (다크 글래스 + 칸 모션 화면 + 동작 줄이기 아님)
+  const motionTransitionsRef = useRef(motion.transitions);
+  // 칸 첫 등장을 쓰는 화면인지 (글래스 + 칸 모션 화면 + 동작 줄이기 아님)
   const motionEnterRef = useRef(motion.glass && motion.panels);
   useLayoutEffect(() => {
-    motionDarkRef.current = motion.dark;
+    motionTransitionsRef.current = motion.transitions;
     motionEnterRef.current = motion.glass && motion.panels;
   });
-  // 다크 글래스 재질 범위를 문서 맨 위(html)에 표시 (index.css html[data-glass])
+  // 글래스 재질 범위를 문서 맨 위(html)에 표시 (index.css html[data-glass])
   // CSS html:has(...)는 스타일을 다시 계산할 때마다 문서 전체를 뒤져 마우스 반응이 무거워져서 속성으로 대신함
   useLayoutEffect(() => {
     if (!motion.design) return;
@@ -105,8 +105,8 @@ export function AppLayout() {
         fade.cancel();
       };
     }
-    // 다크 모드: 옅게 나타나며 살짝 떠오름 (앞 전환이 끝나기 전에 옮기면 앞 것을 멈추고 새로 시작)
-    if (motionDarkRef.current) {
+    // 칸 모션이 없는 화면: 옅게 나타나며 살짝 떠오름 (앞 전환이 끝나기 전에 옮기면 앞 것을 멈추고 새로 시작)
+    if (motionTransitionsRef.current) {
       const tween = gsap.fromTo(main, { autoAlpha: 0, y: 6 },
         { autoAlpha: 1, y: 0, duration: MOTION.slow, ease: MOTION.ease, overwrite: true, clearProps: "opacity,visibility,transform" });
       return () => { tween.kill(); gsap.set(main, { clearProps: "opacity,visibility,transform" }); };
@@ -151,18 +151,18 @@ export function AppLayout() {
       enterStopRef.current = null;
     };
   }, [pathname]);
-  // 다크 글래스(메인) 범위에 들어오거나 나갈 때 사이드바·상단 바도 재질이 바뀌므로 본문과 함께 옅게 다시 나타남
+  // 글래스 범위에 들어오거나 나갈 때 사이드바·상단 바도 재질이 바뀌므로 본문과 함께 옅게 다시 나타남
   // (메인 안팎이 아닌 일반 화면 이동에서는 사이드바·상단 바가 그대로라 움직이지 않음, 누르는 메뉴가 깜박이지 않게)
   const glassRef = useRef(motion.glass);
   useLayoutEffect(() => {
     const was = glassRef.current;
     glassRef.current = motion.glass;
-    if (was === motion.glass || !motion.dark) return;
+    if (was === motion.glass || !motion.transitions) return;
     const chrome = document.querySelectorAll<HTMLElement>(".mantine-AppShell-navbar, .mantine-AppShell-header");
     const tween = gsap.fromTo(chrome, { opacity: 0.55 },
       { opacity: 1, duration: MOTION.slow, ease: MOTION.ease, overwrite: true, clearProps: "opacity" });
     return () => { tween.kill(); gsap.set(chrome, { clearProps: "opacity" }); };
-  }, [motion.glass, motion.dark]);
+  }, [motion.glass, motion.transitions]);
   // 스크롤바 자리는 index.css(html scrollbar-gutter: stable)가 늘 비워 두므로,
   // 모달이 배경 스크롤을 막을 때 고정 헤더 오른쪽을 스크롤바 폭만큼 더 당기는 기본 보정은 끔 (두 번 보정되어 헤더가 좁아짐)
   return <AppShell
@@ -201,8 +201,10 @@ export function AppLayout() {
     </Transition>
     {/* 메뉴 화면은 회색 바탕 위에 흰 칸, 페이지·파일·일정 편집 화면은 흰 바탕 */}
     <AppShell.Main className={ownPadding ? undefined : "app-main-muted"}>
-      {/* 넓은 화면 전용 탭 막대: 본문 영역 맨 위에 붙어 스크롤해도 남음 (좁은 화면은 공간이 좁아 두지 않음) */}
+      {/* 넓은 화면 전용 탭 막대: 본문 영역 맨 위, 스크롤 영역 바깥이라 화면 오른쪽 끝까지 채워짐 (좁은 화면은 공간이 좁아 두지 않음) */}
       {!mobile && user && <AppTabBar />}
+      {/* 넓은 화면은 탭 막대 아래 본문만 스크롤하고 스크롤바 자리를 늘 비워 둠 (index.css .app-scroll), 좁은 화면은 감싸기만 하고 문서 전체 스크롤 그대로 */}
+      <div className="app-scroll" data-testid="app-scroll">
       {/* 메뉴 화면은 위쪽도 왼쪽과 같은 여백, 아래쪽도 위쪽과 같은 여백 (모든 화면 공통, 사이드바 제외) */}
       {user && (
         <Box ref={mainRef} px={ownPadding ? 0 : { base: 0, sm: 24 }} pt={ownPadding ? 0 : { base: 0, sm: 24 }}
@@ -212,6 +214,7 @@ export function AppLayout() {
           </PageLoadContext.Provider>
         </Box>
       )}
+      </div>
       {/* 새로 접수된 CS 토스트 (모든 화면) */}
       {user && <NewCsToasts />}
       {/* 본문 이미지 펼쳐보기 창 (편집기 도구 막대의 펼치기 버튼이 엶) */}
