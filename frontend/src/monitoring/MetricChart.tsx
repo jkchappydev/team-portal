@@ -134,7 +134,13 @@ function segments(points: ChartPoint[], bucketMs: number): ChartPoint[][] {
 }
 
 // 기간 동안의 값 하나를 선으로 (마우스를 올리면 가장 가까운 점의 시각과 값)
-export function MetricChart({ title, icon, color, points, from, to, bucketMs, kind }: MetricChartProps) {
+// 그래프 기간(from~to) 안의 기록만 (서버 묶음 구간의 첫 시각이 from보다 앞서면 선이 왼쪽 눈금 글자 쪽으로 나감)
+export function pointsInRange(points: ChartPoint[], from: number, to: number): ChartPoint[] {
+  return points.filter((p) => p.t >= from && p.t <= to);
+}
+
+export function MetricChart({ title, icon, color, points: allPoints, from, to, bucketMs, kind }: MetricChartProps) {
+  const points = pointsInRange(allPoints, from, to);
   const { ref, width } = useElementSize();
   const [hover, setHover] = useState<ChartPoint | null>(null);
 

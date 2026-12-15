@@ -4018,6 +4018,16 @@ html[data-glass] :is(
   .glass-panel .mantine-Anchor-root:not(.mantine-Table-table *)
 ) {
   background-image: none;
+/* 근무 상황 입력 창 잔여 연차 게이지: 사용한 구간은 모니터링 정상 막대와 같은 그라데이션,
+   차감 예정 구간은 근무 종류 색(인라인)을 그대로 두고 같은 방향의 명암만 얹음 */
+html[data-glass] .ws-leave-gauge > div:not([data-preview]) {
+  background: var(--glass-gauge-fill);
+}
+
+html[data-glass] .ws-leave-gauge > div[data-preview] {
+  background-image: linear-gradient(90deg, rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.22));
+}
+
   background-color: var(--glass-raised-bg);
   box-shadow: var(--glass-raised-shadow);
 }
