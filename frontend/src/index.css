@@ -2852,10 +2852,12 @@ html[data-pointer-block-drag] .bn-side-menu {
 }
 
 /* 주간 업무 주 고르기 달력의 한 줄(한 주): 마우스를 올리면 줄 전체 강조, 보고 있는 주는 진하게, 이번 주는 옅게 */
+/* 연월 선택 창의 월 칸: 주 선택 줄과 같은 hover·이번 달·선택 표시 (아래 :is(.week-picker-row, .month-picker-option) 규칙 공용) */
+.month-picker-option { padding: 6px 0; border-radius: var(--radius-sm); font-size: var(--mantine-font-size-sm); text-align: center; }
 .week-picker-row { display: grid; grid-template-columns: repeat(7, 1fr); padding: 4px 0; border-radius: var(--radius-sm); }
-.week-picker-row:hover { background: var(--mantine-color-default-hover); }
-.week-picker-row[data-current] { background: var(--mantine-primary-color-light); }
-.week-picker-row[data-selected] { background: var(--mantine-primary-color-filled); color: var(--mantine-color-white); }
+:is(.week-picker-row, .month-picker-option):hover { background: var(--mantine-color-default-hover); }
+:is(.week-picker-row, .month-picker-option)[data-current] { background: var(--mantine-primary-color-light); }
+:is(.week-picker-row, .month-picker-option)[data-selected] { background: var(--mantine-primary-color-filled); color: var(--mantine-color-white); }
 
 
 /* 사이드바 칸 접기 머리글 (layout/SidebarSectionHeader, 노션 방식)
@@ -4465,7 +4467,7 @@ html[data-glass] .project-card[data-tilt] {
    켜고 끌 때는 세기(--glare-a)만 전환해 자연스럽게 나타나고 서서히 사라짐 (선택된 줄은 선택 표시 광택이 있어 제외) */
 /* 반사광 공통 정의: 사이드바 메뉴 줄·서버 선택·목록형 선택 항목(motion/navSpotlight.ts SPOTLIGHT_ROW와 같은 범위)이 이 값 하나를 씀
    --glare-x·y는 상속되지 않는 항목별 값이라 각 항목에서 계산되도록 항목 선택자에 선언, 색·세기는 테마 토큰(--glass-glare·-2·-k)만 다름 */
-html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick, .sidebar-handle, [data-combobox-option], .mantine-Menu-item, .team-switch-option, .week-picker-row, .bn-suggestion-menu-item, .search-result) {
+html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick, .sidebar-handle, [data-combobox-option], .mantine-Menu-item, .team-switch-option, :is(.week-picker-row, .month-picker-option), .bn-suggestion-menu-item, .search-result) {
   /* 세기: 중심 0.28(이전 0.14는 움직임이 거의 보이지 않아 높임), 반경 100px로 좁혀 빛이 따라오는 위치가 또렷하게
      선택된 줄도 같은 빛을 쓰도록 변수로 둠 (사이드바 선택된 줄은 선택 면 층에 함께 그려 선택 면 위에 보임) */
   --row-glare: radial-gradient(100px circle at var(--glare-x) var(--glare-y), rgb(var(--glass-glare) / calc(0.28 * var(--glass-glare-k) * var(--glare-a))), rgb(var(--glass-glare-2) / calc(0.09 * var(--glass-glare-k) * var(--glare-a))) 38%, transparent 70%);
@@ -4860,7 +4862,7 @@ html[data-glass] .week-picker-target[aria-expanded="true"] {
   box-shadow: var(--glass-hover-shadow);
 }
 
-html[data-glass] .week-picker-row[data-current]:not([data-selected]) {
+html[data-glass] :is(.week-picker-row, .month-picker-option)[data-current]:not([data-selected]) {
   background: none;
   box-shadow: var(--glass-current-ring);
 }
@@ -4878,7 +4880,7 @@ html[data-glass] {
   --glass-option-selected-hover-bg: rgb(var(--atm-fog) / 0.2);
 }
 
-html[data-glass] :is([data-combobox-option], .mantine-Menu-item, .team-switch-option, .week-picker-row, .bn-suggestion-menu-item, .search-result) {
+html[data-glass] :is([data-combobox-option], .mantine-Menu-item, .team-switch-option, :is(.week-picker-row, .month-picker-option), .bn-suggestion-menu-item, .search-result) {
   border-radius: var(--glass-option-radius);
   border-color: transparent;
   background-color: transparent;
@@ -4898,30 +4900,30 @@ html[data-glass] [data-combobox-option] {
   padding: 6px 11px;
 }
 
-html[data-glass] :is([data-combobox-option], .mantine-Menu-item, .team-switch-option, .week-picker-row, .bn-suggestion-menu-item, .search-result)[data-spotlight] {
+html[data-glass] :is([data-combobox-option], .mantine-Menu-item, .team-switch-option, :is(.week-picker-row, .month-picker-option), .bn-suggestion-menu-item, .search-result)[data-spotlight] {
   --glare-a: 1;
 }
 
 /* 마우스를 올린 항목 (Mantine 메뉴가 data-hovered를 붙이는 경우 포함) */
-html[data-glass] :is([data-combobox-option]:hover, .mantine-Menu-item:is(:hover, [data-hovered]), .team-switch-option:hover, .week-picker-row:hover, .bn-suggestion-menu-item:hover, .search-result:hover):not([data-combobox-disabled], [data-disabled], :disabled) {
+html[data-glass] :is([data-combobox-option]:hover, .mantine-Menu-item:is(:hover, [data-hovered]), .team-switch-option:hover, :is(.week-picker-row, .month-picker-option):hover, .bn-suggestion-menu-item:hover, .search-result:hover):not([data-combobox-disabled], [data-disabled], :disabled) {
   background-color: var(--glass-option-hover-bg);
   box-shadow: var(--glass-option-hover-shadow);
 }
 
 /* 키보드로 옮긴 항목: hover 면 + 또렷한 테두리 (자동완성·Select는 입력에 포커스가 남아 data-combobox-selected로 표시, 메뉴·목록은 실제 포커스,
    편집기 블록 선택 메뉴는 본문에 포커스가 남아 aria-selected로 표시, 검색 팝업 결과는 입력에 포커스가 남아 data-selected로 표시) */
-html[data-glass] :is([data-combobox-option][data-combobox-selected], .mantine-Menu-item:focus-visible, .team-switch-option:focus-visible, .week-picker-row:focus-visible, .bn-suggestion-menu-item[aria-selected="true"], .search-result[data-selected]) {
+html[data-glass] :is([data-combobox-option][data-combobox-selected], .mantine-Menu-item:focus-visible, .team-switch-option:focus-visible, :is(.week-picker-row, .month-picker-option):focus-visible, .bn-suggestion-menu-item[aria-selected="true"], .search-result[data-selected]) {
   background-color: var(--glass-option-hover-bg);
   box-shadow: var(--glass-option-hover-shadow), var(--glass-option-focus-ring);
   outline: none;
 }
 
 /* 선택된 주는 주간 목록의 선택 면을 사용 */
-html[data-glass][data-mantine-color-scheme="light"] .week-picker-row[data-selected] {
+html[data-glass][data-mantine-color-scheme="light"] :is(.week-picker-row, .month-picker-option)[data-selected] {
   background-image: var(--row-glare), var(--glass-selected-image);
 }
 
-html[data-glass] .week-picker-row[data-selected] {
+html[data-glass] :is(.week-picker-row, .month-picker-option)[data-selected] {
   color: var(--atm-text);
   background-color: var(--glass-selected-bg);
   border-color: transparent;
@@ -4941,7 +4943,7 @@ html[data-glass] :is([data-combobox-option][data-checked]:not([data-combobox-dis
   background-color: var(--glass-option-selected-hover-bg);
 }
 
-html[data-glass] .week-picker-row[data-selected]:hover {
+html[data-glass] :is(.week-picker-row, .month-picker-option)[data-selected]:hover {
   background-color: var(--glass-option-selected-hover-bg);
   box-shadow: var(--glass-selected-shadow);
 }

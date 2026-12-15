@@ -49,17 +49,17 @@ export function MonthPicker({ year, month, onSelect, children }: Props) {
             const selected = viewYear === year && m === month;
             const current = viewYear === now.getFullYear() && m === now.getMonth() + 1;
             return (
-              <Button
+              // 주 선택 창(WeekPicker)의 주 줄과 같은 표시: 선택은 선택 면, 이번 달은 테두리 빛
+              <UnstyledButton
                 key={m}
-                size="xs"
-                px={0}
-                variant={selected ? "filled" : current ? "light" : "subtle"}
-                color={selected || current ? undefined : "gray"}
+                className="month-picker-option"
+                data-selected={selected || undefined}
+                data-current={current || undefined}
                 aria-pressed={selected}
                 onClick={() => select(viewYear, m)}
               >
                 {m}월
-              </Button>
+              </UnstyledButton>
             );
           })}
         </Box>

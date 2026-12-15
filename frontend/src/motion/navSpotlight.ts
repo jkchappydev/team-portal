@@ -2,7 +2,7 @@
 const NAV_ROW = ":is(.mantine-AppShell-navbar .mantine-NavLink-root, .sidebar-handle, .server-pick)";
 // 목록형 선택 항목 반사광 대상: Select·MultiSelect·Autocomplete 옵션, 드롭다운·문맥 메뉴 항목, 팀 이동 목록, 주 고르기 목록, 편집기 블록 선택 메뉴 항목 (사용할 수 없는 항목 제외)
 // 항목 모양·상태는 index.css "목록형 선택 항목 공통"과 같은 범위
-export const OPTION_ROW = ":is([data-combobox-option], .mantine-Menu-item, .team-switch-option, .week-picker-row, .bn-suggestion-menu-item, .search-result):not([data-combobox-disabled], [data-disabled], :disabled)";
+export const OPTION_ROW = ":is([data-combobox-option], .mantine-Menu-item, .team-switch-option, .week-picker-row, .month-picker-option, .bn-suggestion-menu-item, .search-result):not([data-combobox-disabled], [data-disabled], :disabled)";
 // 삭제 버튼(보조 버튼 모양 + 빨간 글자): 마우스를 따라오는 붉은 반사광 (색은 index.css "삭제 버튼")
 const DANGER_BUTTON = ".danger-button:not(:disabled, [data-disabled])";
 const SPOTLIGHT_ROW = `${NAV_ROW}, ${OPTION_ROW}, ${DANGER_BUTTON}`;
