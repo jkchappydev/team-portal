@@ -48,7 +48,8 @@ describe("TopBar", () => {
 
   // 팀 이름을 바꾸기 전에 골라 둔 팀("개발팀")은 서버가 거절하므로 지우고 내 팀으로 돌아감
   it("브라우저에 골라 둔 팀이 지금 팀 목록에 없으면 선택을 지운다", async () => {
-    localStorage.setItem("portal.activeTeam", "개발팀");
+    // 조직 개편 등으로 지금 팀 목록에서 사라진 예전 팀 이름
+    localStorage.setItem("portal.activeTeam", "예전팀");
     renderTopBar(false, { ...user, developer: true, team: "개발팀" });
     await waitFor(() => expect(localStorage.getItem("portal.activeTeam")).toBeNull());
   });
