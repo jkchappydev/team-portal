@@ -103,7 +103,7 @@ export function LaptopListDialog({ opened, laptops, onClose }: { opened: boolean
         <Text size="sm" mb="md">대여 기록이 있는 노트북은 삭제할 수 없습니다. 삭제하면 되돌릴 수 없습니다.</Text>
         <Group justify="flex-end">
           <Button variant="default" onClick={() => setDeleting(null)}>취소</Button>
-          <Button color="red" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>삭제</Button>
+          <Button variant="default" className="danger-button" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>삭제</Button>
         </Group>
       </Modal>
     </Modal>

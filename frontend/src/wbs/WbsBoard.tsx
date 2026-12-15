@@ -712,7 +712,7 @@ function DeleteTaskModal({ row, pending, error, onClose, onConfirm }: {
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>취소</Button>
           {/* 다른 삭제 확인 창과 같이 삭제 버튼에 포커스를 두어 Enter로 확정 */}
-          <Button color="red" loading={pending} onClick={onConfirm} data-autofocus>삭제</Button>
+          <Button variant="default" className="danger-button" loading={pending} onClick={onConfirm} data-autofocus>삭제</Button>
         </Group>
       </Stack>
     </Modal>

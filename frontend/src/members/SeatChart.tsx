@@ -75,7 +75,7 @@ export function SeatChart({ admin }: { admin: boolean }) {
         {remove.error && <Alert color="red" mb="sm">{remove.error.message}</Alert>}
         <Group justify="flex-end">
           <Button variant="default" onClick={() => setConfirmDelete(false)}>취소</Button>
-          <Button color="red" loading={remove.isPending} onClick={() => remove.mutate()}>삭제</Button>
+          <Button variant="default" className="danger-button" loading={remove.isPending} onClick={() => remove.mutate()}>삭제</Button>
         </Group>
       </Modal>
     </Stack>

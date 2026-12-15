@@ -3,7 +3,9 @@ const NAV_ROW = ":is(.mantine-AppShell-navbar .mantine-NavLink-root, .sidebar-ha
 // 목록형 선택 항목 반사광 대상: Select·MultiSelect·Autocomplete 옵션, 드롭다운·문맥 메뉴 항목, 팀 이동 목록, 주 고르기 목록, 편집기 블록 선택 메뉴 항목 (사용할 수 없는 항목 제외)
 // 항목 모양·상태는 index.css "목록형 선택 항목 공통"과 같은 범위
 export const OPTION_ROW = ":is([data-combobox-option], .mantine-Menu-item, .team-switch-option, .week-picker-row, .bn-suggestion-menu-item, .search-result):not([data-combobox-disabled], [data-disabled], :disabled)";
-const SPOTLIGHT_ROW = `${NAV_ROW}, ${OPTION_ROW}`;
+// 삭제 버튼(보조 버튼 모양 + 빨간 글자): 마우스를 따라오는 붉은 반사광 (색은 index.css "삭제 버튼")
+const DANGER_BUTTON = ".danger-button:not(:disabled, [data-disabled])";
+const SPOTLIGHT_ROW = `${NAV_ROW}, ${OPTION_ROW}, ${DANGER_BUTTON}`;
 
 // 사이드바 메뉴 줄·목록형 선택 항목 안에서 마우스를 따라 움직이는 반사광 (Cursor-following Spotlight)
 // 문서 전체에 포인터 이동 하나만 듣고 (항목·드롭다운마다 따로 만들지 않음, Portal로 그린 드롭다운 항목도 같은 처리)

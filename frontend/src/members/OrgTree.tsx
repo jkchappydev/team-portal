@@ -395,7 +395,7 @@ export function OrgTree({ members, renderMemberActions, renderMemberBadges, canD
         {remove.error && <Alert color="red" mb="sm" style={{ whiteSpace: "pre-line" }}>{errorText(remove.error)}</Alert>}
         <Group justify="flex-end">
           <Button variant="default" onClick={() => setDeleting(null)}>취소</Button>
-          <Button color="red" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting)}>삭제</Button>
+          <Button variant="default" className="danger-button" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting)}>삭제</Button>
         </Group>
       </Modal>
     </Stack>

@@ -3478,6 +3478,8 @@ html[data-glass] {
   --glass-glare: 236 244 247;
   --glass-glare-2: 220 232 236;
   --glass-glare-k: 1;
+  --glass-danger-glare: 255 135 135; /* 삭제 버튼 붉은 반사광 (red-4) */
+  --glass-danger-glare-a: 0.22;
   --glass-card-glare: 255 255 255;
   --glass-card-glare-k: 1;
   --glass-chrome-bg: rgb(14 28 34 / 0.28);
@@ -3567,6 +3569,8 @@ html[data-glass][data-mantine-color-scheme="light"] {
   --glass-glare: 100 116 145;
   --glass-glare-2: 130 145 170;
   --glass-glare-k: 0.6;
+  --glass-danger-glare: 250 82 82; /* red-6 */
+  --glass-danger-glare-a: 0.14;
   --glass-card-glare: 100 116 145;
   --glass-card-glare-k: 0.6;
   --glass-chrome-bg: rgb(255 255 255 / 0.62);
@@ -3979,6 +3983,27 @@ html[data-glass] :is(.mantine-Button-root, .mantine-ActionIcon-root):is([data-va
   box-shadow: var(--glass-seg-shadow);
 }
 
+/* 삭제 버튼: 취소 버튼과 같은 보조(default) 버튼 모양·유리 면·테두리에 글자만 빨강
+   마우스를 올리면 버튼 안에서 마우스를 따라오는 옅은 붉은 반사광 (위치는 motion/navSpotlight.ts가 --glare-x·y로 넘김) */
+.danger-button:not(:disabled, [data-disabled]) {
+  color: var(--mantine-color-red-text);
+}
+
+html[data-glass] .mantine-Button-root.danger-button:not(:disabled, [data-disabled]) {
+  color: var(--mantine-color-red-4);
+  background-image: radial-gradient(56px circle at var(--glare-x) var(--glare-y), rgb(var(--glass-danger-glare) / calc(var(--glass-danger-glare-a) * var(--glare-a))), transparent 70%);
+  transition: background-color var(--motion-normal) var(--motion-ease), border-color var(--motion-normal) var(--motion-ease),
+    box-shadow var(--motion-normal) var(--motion-ease), transform var(--motion-fast) var(--motion-ease), --glare-a var(--motion-slow) var(--motion-ease);
+}
+
+html[data-glass][data-mantine-color-scheme="light"] .mantine-Button-root.danger-button:not(:disabled, [data-disabled]) {
+  color: var(--mantine-color-red-7);
+}
+
+html[data-glass] .mantine-Button-root.danger-button[data-spotlight] {
+  --glare-a: 1;
+}
+
 /* 6. 모니터링 막대: 은빛 선 (번지는 빛 없음), 경고·위험 색은 의미라 유지 */
 html[data-glass] .server-gauge-track {
   background: rgb(var(--atm-fog) / 0.08);
@@ -3995,6 +4020,16 @@ html[data-glass] .server-gauge-bar[data-level="warn"] {
 
 html[data-glass] .server-gauge-bar[data-level="danger"] {
   background: var(--glass-gauge-danger);
+}
+
+/* 근무 상황 입력 창 잔여 연차 게이지: 사용한 구간은 모니터링 정상 막대와 같은 그라데이션,
+   차감 예정 구간은 근무 종류 색(인라인)을 그대로 두고 같은 방향의 명암만 얹음 */
+html[data-glass] .ws-leave-gauge > div:not([data-preview]) {
+  background: var(--glass-gauge-fill);
+}
+
+html[data-glass] .ws-leave-gauge > div[data-preview] {
+  background-image: linear-gradient(90deg, rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.22));
 }
 
 html[data-glass] .server-table-value {
@@ -4018,16 +4053,6 @@ html[data-glass] :is(
   .glass-panel .mantine-Anchor-root:not(.mantine-Table-table *)
 ) {
   background-image: none;
-/* 근무 상황 입력 창 잔여 연차 게이지: 사용한 구간은 모니터링 정상 막대와 같은 그라데이션,
-   차감 예정 구간은 근무 종류 색(인라인)을 그대로 두고 같은 방향의 명암만 얹음 */
-html[data-glass] .ws-leave-gauge > div:not([data-preview]) {
-  background: var(--glass-gauge-fill);
-}
-
-html[data-glass] .ws-leave-gauge > div[data-preview] {
-  background-image: linear-gradient(90deg, rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.22));
-}
-
   background-color: var(--glass-raised-bg);
   box-shadow: var(--glass-raised-shadow);
 }

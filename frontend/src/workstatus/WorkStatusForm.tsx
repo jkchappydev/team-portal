@@ -269,10 +269,10 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
           <Group justify="flex-end" gap="xs">
             <Button variant="default" onClick={() => setConfirmDelete(false)}>취소</Button>
             {chain.length > 1 && (
-              <Button color="red" variant="outline" loading={remove.isPending} onClick={() => remove.mutate([editing!.id])}>이 연차만 삭제</Button>
+              <Button variant="default" className="danger-button" loading={remove.isPending} onClick={() => remove.mutate([editing!.id])}>이 연차만 삭제</Button>
             )}
             {/* 삭제 버튼은 수정 창의 삭제 버튼과 같은 빨간 테두리·글자 모양 */}
-            <Button color="red" variant="outline" loading={remove.isPending} data-autofocus
+            <Button variant="default" className="danger-button" loading={remove.isPending} data-autofocus
               onClick={() => remove.mutate(chain.length > 1 ? chain.map((i) => i.id) : [editing!.id])}>
               {chain.length > 1 ? `${chain.length}건 모두 삭제` : "삭제"}
             </Button>
@@ -282,7 +282,7 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
       {/* 삭제는 취소·저장처럼 테두리가 있는 버튼 (주 동작이 아니라 빨간 테두리·글자만) */}
       <Group justify="space-between">
         {editing ? (
-          <Button color="red" variant="outline" disabled={confirmDelete} onClick={() => setConfirmDelete(true)}>삭제</Button>
+          <Button variant="default" className="danger-button" disabled={confirmDelete} onClick={() => setConfirmDelete(true)}>삭제</Button>
         ) : <span />}
         <Group>
           <Button variant="default" onClick={onClose}>취소</Button>

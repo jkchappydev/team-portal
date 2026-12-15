@@ -46,7 +46,7 @@ function ConfirmModal({ opened, title, message, confirmLabel, pending, onClose, 
         <Text size="sm">{message}</Text>
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>취소</Button>
-          <Button color="red" loading={pending} onClick={onConfirm}>{confirmLabel}</Button>
+          <Button variant="default" className="danger-button" loading={pending} onClick={onConfirm}>{confirmLabel}</Button>
         </Group>
       </Stack>
     </Modal>

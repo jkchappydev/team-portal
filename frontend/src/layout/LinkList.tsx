@@ -206,7 +206,7 @@ function LinkRow({ link, dropLine, onEdit, onShowInfo, onDragStart, onDragEnd }:
           {remove.error && <Alert color="red">링크를 삭제하지 못했습니다.</Alert>}
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setConfirmDelete(false)}>취소</Button>
-            <Button color="red" loading={remove.isPending} onClick={() => remove.mutate()} data-autofocus>삭제</Button>
+            <Button variant="default" className="danger-button" loading={remove.isPending} onClick={() => remove.mutate()} data-autofocus>삭제</Button>
           </Group>
         </Stack>
       </Modal>

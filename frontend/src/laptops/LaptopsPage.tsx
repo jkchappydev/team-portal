@@ -277,7 +277,7 @@ export function LaptopsPage() {
         <Text size="sm" mb="md">{deletingShown ? `${deletingShown.laptopName} · ${formatPeriod(deletingShown.startsAt, deletingShown.endsAt)}` : ""} 삭제하면 되돌릴 수 없습니다.</Text>
         <Group justify="flex-end">
           <Button variant="default" onClick={() => setDeleting(null)}>취소</Button>
-          <Button color="red" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>삭제</Button>
+          <Button variant="default" className="danger-button" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>삭제</Button>
         </Group>
       </Modal>
     </Stack>

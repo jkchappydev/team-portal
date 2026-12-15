@@ -30,7 +30,7 @@ export function DeletePageModal({ opened, title, kind = "PAGE", pending, error, 
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>취소</Button>
           {/* 창이 열리면 삭제 버튼에 포커스가 있어 Enter로 바로 삭제 */}
-          <Button color="red" loading={pending} onClick={onConfirm} data-autofocus>삭제</Button>
+          <Button variant="default" className="danger-button" loading={pending} onClick={onConfirm} data-autofocus>삭제</Button>
         </Group>
       </Stack>
     </Modal>

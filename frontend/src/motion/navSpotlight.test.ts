@@ -35,6 +35,17 @@ describe("installNavSpotlight", () => {
     expect(document.getElementById("team")!.hasAttribute("data-spotlight")).toBe(true);
   });
 
+  it("삭제 버튼은 사용할 수 있을 때만 반사광을 켠다", () => {
+    document.body.innerHTML = `
+      <button class="mantine-Button-root danger-button" id="delete"><span id="text">삭제</span></button>
+      <button class="mantine-Button-root danger-button" id="off" disabled></button>`;
+    stop = installNavSpotlight();
+    move(document.getElementById("text")!);
+    expect(document.getElementById("delete")!.hasAttribute("data-spotlight")).toBe(true);
+    move(document.getElementById("off")!);
+    expect(document.getElementById("off")!.hasAttribute("data-spotlight")).toBe(false);
+  });
+
   it("편집기 블록 선택 메뉴 항목도 같은 반사광을 켠다", () => {
     document.body.innerHTML = `<div class="bn-suggestion-menu"><div class="bn-suggestion-menu-item" id="item"><span id="title">제목 1</span></div></div>`;
     stop = installNavSpotlight();

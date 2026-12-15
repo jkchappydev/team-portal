@@ -281,7 +281,7 @@ export function FormsPage() {
           {remove.error && <Alert color="red">파일을 삭제하지 못했습니다.</Alert>}
           <Group justify="flex-end">
             <Button variant="default" onClick={closeDelete}>취소</Button>
-            <Button color="red" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)} data-autofocus>삭제</Button>
+            <Button variant="default" className="danger-button" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)} data-autofocus>삭제</Button>
           </Group>
         </Stack>
       </Modal>
