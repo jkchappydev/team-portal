@@ -7,7 +7,7 @@ import { updateAnnualLeave } from "../api/annualLeaves";
 import type { AnnualLeaveSummaryDto, LeaveUsageDayDto } from "../api/annualLeaves";
 import { leaveWeekRangeLabel } from "./calendar";
 import { annualLeaveQuery } from "./annualLeaveQuery";
-import { CURRENT_HIGHLIGHT_BACKGROUND, CURRENT_HIGHLIGHT_LINE, currentMonthOf, currentWeekOf } from "./highlight";
+import { CURRENT_HIGHLIGHT_BACKGROUND, CURRENT_HIGHLIGHT_LINE, CURRENT_MONTH_HIGHLIGHT_BACKGROUND, currentMonthOf, currentWeekOf } from "./highlight";
 import { useCurrentUser } from "../user/currentUser";
 import { useMemberReorder } from "../members/useMemberReorder";
 import { useActiveTeam } from "../useActiveTeam";
@@ -120,9 +120,9 @@ function UsageCell({ testId, days, dates, style, frame }: {
   );
 }
 
-// 이번 달 열은 머리글부터 사용 칸까지 같은 노란 배경, 그 외 짝수 달은 옅은 회색
+// 이번 달 열은 머리글부터 사용 칸까지 옅은 강조 배경, 그 외 짝수 달은 옅은 회색
 function monthBg(month: number, currentMonth: number | null): string | undefined {
-  if (month === currentMonth) return CURRENT_HIGHLIGHT_BACKGROUND;
+  if (month === currentMonth) return CURRENT_MONTH_HIGHLIGHT_BACKGROUND;
   return month % 2 === 0 ? EVEN_MONTH_BG : undefined;
 }
 
@@ -132,13 +132,14 @@ function lastRow(last: boolean): CSSProperties {
 }
 
 type CurrentWeek = ReturnType<typeof currentWeekOf>;
-// 이번 주 열은 주 번호 머리글부터 마지막 팀원 줄까지 노란 1px 사각형으로 둘러쌈 (근무 상황표 오늘 칸과 같은 선)
-// 칸 테두리·안쪽 그림자로 그리면 줄 사이 회색 선이 노란 선 위로 올라오므로 칸 위 별도 층(index.css [data-week-frame]::after)으로 그림
+// 이번 주 열은 주 번호 머리글부터 마지막 팀원 줄까지 강조 1px 사각형으로 둘러쌈 (근무 상황표 오늘 칸과 같은 선)
+// 칸 테두리·안쪽 그림자로 그리면 줄 사이 회색 선이 강조 선 위로 올라오므로 칸 위 별도 층(index.css [data-week-frame]::after)으로 그림
 // 선 색은 light-dark()라 CSS 압축기를 거치지 않도록 인라인 변수로 넘기고, 위아래로 1px 넘쳐 그리도록 잘림 해제
 function weekFrame(month: number, week: number, currentWeek: CurrentWeek, edge: { top?: boolean; bottom?: boolean }) {
   if (currentWeek?.month !== month || currentWeek.week !== week) return { attr: undefined, style: {} };
   const attr = [edge.top && "top", edge.bottom && "bottom"].filter(Boolean).join(" ") || "middle";
-  const style = { position: "relative", overflow: "visible", "--week-frame-line": CURRENT_HIGHLIGHT_LINE } as CSSProperties;
+  // 이번 주 열 바탕은 근무 상황표 오늘 칸과 같은 강조 바탕 (이번 달 바탕 위에 덮어씀)
+  const style = { position: "relative", overflow: "visible", background: CURRENT_HIGHLIGHT_BACKGROUND, "--week-frame-line": CURRENT_HIGHLIGHT_LINE } as CSSProperties;
   return { attr, style };
 }
 
@@ -380,7 +381,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
                   key={month}
                   colSpan={WEEKS.length}
                   data-current-month={month === currentMonth || undefined}
-                  style={{ ...headCell, borderTop: MONTH_BORDER, borderRight: MONTH_BORDER, borderBottom: MONTH_BORDER, background: month === currentMonth ? CURRENT_HIGHLIGHT_BACKGROUND : headCell.background }}
+                  style={{ ...headCell, borderTop: MONTH_BORDER, borderRight: MONTH_BORDER, borderBottom: MONTH_BORDER, background: month === currentMonth ? CURRENT_MONTH_HIGHLIGHT_BACKGROUND : headCell.background }}
                 >
                   {month}월
                 </th>
