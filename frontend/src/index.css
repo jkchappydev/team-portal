@@ -3493,6 +3493,13 @@ html[data-glass] {
   --glass-badge-edge: 45%;
   --glass-badge-radius: var(--radius-sm);
   --glass-badge-shadow: inset 0 1px 0 rgb(var(--glass-hi) / 0.1);
+  /* 이름표(Pill: 담당자 선택·MultiSelect·TagsInput): 짙은 단색 대신 옅게 비치는 면 + 가는 외곽선, 글자는 제목색·제거(X)는 보조 글자색 */
+  --glass-pill-bg: rgb(var(--glass-hi) / 0.07);
+  --glass-pill-edge: rgb(var(--glass-hi) / 0.2);
+  --glass-pill-hi: rgb(var(--glass-hi) / 0.08);
+  --glass-pill-text: var(--glass-text-title);
+  --glass-pill-remove: var(--glass-text-2);
+  --glass-pill-remove-hover: rgb(var(--glass-hi) / 0.1);
   --glass-card-glare: 255 255 255;
   --glass-card-glare-k: 1;
   --glass-chrome-bg: rgb(14 28 34 / 0.28);
@@ -3592,6 +3599,11 @@ html[data-glass][data-mantine-color-scheme="light"] {
   --glass-badge-fill: 65%;
   --glass-badge-edge: 75%;
   --glass-badge-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  /* 흰 입력창 위에서도 칸이 갈리도록 옅은 회청색 면 + 진한 외곽선 */
+  --glass-pill-bg: rgb(17 24 39 / 0.05);
+  --glass-pill-edge: rgb(17 24 39 / 0.16);
+  --glass-pill-hi: rgb(255 255 255 / 0.65);
+  --glass-pill-remove-hover: rgb(17 24 39 / 0.07);
   --glass-card-glare: 100 116 145;
   --glass-card-glare-k: 0.6;
   --glass-chrome-bg: rgb(255 255 255 / 0.62);
@@ -4290,6 +4302,25 @@ html[data-glass] :is(.tone-badge.tone-badge, .server-status-badge) {
   border-color: color-mix(in srgb, var(--tone-border) var(--glass-badge-edge), transparent);
   border-radius: var(--glass-badge-radius);
   box-shadow: var(--glass-badge-shadow);
+}
+
+/* 이름표(Pill): 담당자 선택·MultiSelect·TagsInput 공통, 외곽선은 안쪽 그림자로 그려 크기·곡률은 그대로 (위쪽 둘째 줄에 배지와 같은 옅은 빛) */
+html[data-glass] .mantine-Pill-root {
+  background-color: var(--glass-pill-bg);
+  box-shadow: inset 0 0 0 1px var(--glass-pill-edge), inset 0 2px 0 var(--glass-pill-hi);
+  color: var(--glass-pill-text);
+}
+
+html[data-glass] .mantine-Pill-remove {
+  color: var(--glass-pill-remove);
+}
+
+/* 제거(X) hover: 작은 버튼 공통 반사광은 그대로 두고, 면은 이름표 오른쪽 끝 곡률을 따라 안에 칠해 이름표 밖으로 튀어나온 상자로 보이지 않게 (공통 hover보다 우선하도록 선택자를 한 단계 높임) */
+html[data-glass] .mantine-Pill-root[class] .mantine-Pill-remove.mantine-CloseButton-root:hover {
+  color: var(--glass-text-strong);
+  background-color: var(--glass-pill-remove-hover);
+  border-radius: 0 var(--pill-radius, 1000rem) var(--pill-radius, 1000rem) 0;
+  box-shadow: none;
 }
 
 /* 5. 본문 바탕색(--mantine-color-body)을 칠한 큰 영역은 칸 면과 같은 반투명으로 (달력 상자 등, 인라인 스타일이라 !important) */
@@ -5010,6 +5041,13 @@ html[data-glass] .selection-well {
   --icon-hit-x: 0px;
   --icon-hit-pad-x: 2px;
   --icon-hit-y: 28px;
+}
+
+/* 이름표(Pill)의 제거(X) 버튼: 이름표 사이 간격(가로·세로 8px)의 절반까지만 넓혀 옆·위아래 이름표와 겹치지 않게 (좁은 화면도 같음) */
+.mantine-Pill-root {
+  --icon-hit-x: calc(100% + 8px);
+  --icon-hit-y: calc(100% + 8px);
+  --icon-hit-pad-x: 0px;
 }
 
 /* Mantine 아이콘 버튼은 overflow: hidden이라 넓힌 층이 잘려 누를 수 없으므로 잘림 해제 (면·반사광은 배경이라 버튼 밖으로 나가지 않음) */
