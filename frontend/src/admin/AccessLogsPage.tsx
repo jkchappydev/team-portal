@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useDebouncedValue, useMediaQuery } from "@mantine/hooks";
-import { Alert, Badge, Box, Group, Pagination, Paper, Select, Stack, Table, Text, TextInput } from "@mantine/core";
+import { Alert, Box, Group, Pagination, Paper, Select, Stack, Table, Text, TextInput } from "@mantine/core";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ACCESS_LOGS_KEY, searchAccessLogs } from "../api/accessLogs";
 import type { AccessEvent, AccessLogDto } from "../api/accessLogs";
 import { listMembers } from "../api/members";
 import { useCurrentUser } from "../user/currentUser";
+import { ToneBadge } from "../members/RankBadge";
 import { PageHeader, PAGE_MAX_WIDTH, PageTitle } from "../layout/PageTitle";
 import { PageGate } from "../layout/PageGate";
 import { actorLabel, browserLabel, detailLabel, EVENT_LABELS, eventLabel, formatDateTime, isWarning, targetLabel } from "./accessLogFormat";
@@ -165,12 +166,11 @@ export function AccessLogsPage() {
   );
 }
 
-// 주의 기록은 빨간 글자, 나머지는 회색
+// 주의 기록은 빨간 배지, 나머지는 회색 (직책·상태 배지와 같은 공통 배지)
 function EventBadge({ log }: { log: AccessLogDto }) {
   return (
-    <Badge variant="light" color={isWarning(log) ? "red" : "gray"} radius="sm" fw={500} maw="none"
-      styles={{ root: { textTransform: "none", flexShrink: 0 }, label: { overflow: "visible" } }}>
+    <ToneBadge tone={isWarning(log) ? "red" : "gray"} style={{ maxWidth: "none", flexShrink: 0 }}>
       {eventLabel(log)}
-    </Badge>
+    </ToneBadge>
   );
 }

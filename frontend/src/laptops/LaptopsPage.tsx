@@ -89,7 +89,7 @@ export function LaptopsPage() {
   const returnCell = (loan: LoanDto) => loan.returnedOn ? (
     <Text size="sm" c="dimmed" title={`반납일 ${formatDate(loan.returnedOn)}`}>{returnLabel(loan.returnedOn, loan.endsAt)}</Text>
   ) : (
-    <Button className="laptop-return" size="compact-sm" variant="light" color="red" fw={500} onClick={() => { returned.reset(); setReturning(loan); }}>반납하기</Button>
+    <Button className="laptop-return danger-button" size="compact-sm" variant="default" fw={500} onClick={() => { returned.reset(); setReturning(loan); }}>반납하기</Button>
   );
   const loanMenu = (loan: LoanDto) => (
     <Menu position="bottom-end" withinPortal>
@@ -269,7 +269,7 @@ export function LaptopsPage() {
         <Text size="sm" mb="md">{returningShown ? `${returningShown.laptopName} · ${formatPeriod(returningShown.startsAt, returningShown.endsAt)}` : ""} 오늘 날짜로 반납 처리합니다.</Text>
         <Group justify="flex-end">
           <Button variant="default" onClick={() => setReturning(null)}>취소</Button>
-          <Button color="red" loading={returned.isPending} onClick={() => returning && returned.mutate(returning.id)}>반납하기</Button>
+          <Button variant="default" className="danger-button" loading={returned.isPending} onClick={() => returning && returned.mutate(returning.id)}>반납하기</Button>
         </Group>
       </Modal>
       <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title="예약을 삭제하시겠습니까?" centered>
