@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentMonthOf, currentWeekOf } from "./highlight";
-
-describe("currentMonthOf", () => {
-  it("올해면 이번 달, 다른 해면 null을 돌려준다", () => {
-    const now = new Date(2026, 10, 4);
-    expect(currentMonthOf(2026, now)).toBe(11);
-    expect(currentMonthOf(2025, now)).toBeNull();
-  });
-});
+import { currentWeekOf } from "./highlight";
 
 describe("currentWeekOf", () => {
   it("오늘이 속한 월·주를 백엔드 주 계산과 같게 돌려준다", () => {

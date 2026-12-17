@@ -7,7 +7,7 @@ import { updateAnnualLeave } from "../api/annualLeaves";
 import type { AnnualLeaveSummaryDto, LeaveUsageDayDto } from "../api/annualLeaves";
 import { leaveWeekRangeLabel } from "./calendar";
 import { annualLeaveQuery } from "./annualLeaveQuery";
-import { CURRENT_HIGHLIGHT_BACKGROUND, CURRENT_HIGHLIGHT_LINE, CURRENT_MONTH_HIGHLIGHT_BACKGROUND, currentMonthOf, currentWeekOf } from "./highlight";
+import { CURRENT_HIGHLIGHT_BACKGROUND, CURRENT_HIGHLIGHT_LINE, currentWeekOf } from "./highlight";
 import { useCurrentUser } from "../user/currentUser";
 import { useMemberReorder } from "../members/useMemberReorder";
 import { useActiveTeam } from "../useActiveTeam";
@@ -120,9 +120,8 @@ function UsageCell({ testId, days, dates, style, frame }: {
   );
 }
 
-// 이번 달 열은 머리글부터 사용 칸까지 옅은 강조 배경, 그 외 짝수 달은 옅은 회색
-function monthBg(month: number, currentMonth: number | null): string | undefined {
-  if (month === currentMonth) return CURRENT_MONTH_HIGHLIGHT_BACKGROUND;
+// 짝수 달은 옅은 회색 (이번 달도 다른 달과 같은 바탕, 강조는 이번 주 열만)
+function monthBg(month: number): string | undefined {
   return month % 2 === 0 ? EVEN_MONTH_BG : undefined;
 }
 
@@ -146,7 +145,6 @@ function weekFrame(month: number, week: number, currentWeek: CurrentWeek, edge: 
 interface AnnualLeaveRowProps {
   item: AnnualLeaveSummaryDto;
   year: number;
-  currentMonth: number | null;
   currentWeek: CurrentWeek;
   last: boolean;
   admin: boolean;
@@ -205,7 +203,7 @@ function useBalanceInputs(item: AnnualLeaveSummaryDto, year: number) {
   };
 }
 
-function AnnualLeaveRow({ item, year, currentMonth, currentWeek, last, admin, reorder }: AnnualLeaveRowProps) {
+function AnnualLeaveRow({ item, year, currentWeek, last, admin, reorder }: AnnualLeaveRowProps) {
   const inputs = useBalanceInputs(item, year);
   // 월-주 → 사용 일수와 날짜
   const usage = new Map(item.weeklyUsages.map((u) => [`${u.month}-${u.week}`, u]));
@@ -229,7 +227,7 @@ function AnnualLeaveRow({ item, year, currentMonth, currentWeek, last, admin, re
             days={weekUsage?.days}
             dates={weekUsage?.dates ?? []}
             frame={frame.attr}
-            style={{ ...(week === WEEKS.length ? monthEndCell : cell), ...lastRow(last), background: monthBg(month, currentMonth), ...frame.style }}
+            style={{ ...(week === WEEKS.length ? monthEndCell : cell), ...lastRow(last), background: monthBg(month), ...frame.style }}
           />
         );
       }))}
@@ -318,7 +316,6 @@ function SkeletonRows({ columns }: { columns: number }) {
 export function AnnualLeaveTable({ year }: { year: number }) {
   // 좁은 화면(sm 미만)은 주 단위 표 대신 이름·사용·이월·확정·잔여 요약 표
   const mobile = useMediaQuery("(max-width: 47.99em)") ?? false;
-  const currentMonth = currentMonthOf(year);
   const currentWeek = currentWeekOf(year);
   // 연차 표는 팀 전용이라 고른 팀이 바뀌면 다시 받음 (팀은 요청 머리글로 감)
   const activeTeam = useActiveTeam();
@@ -380,8 +377,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
                 <th
                   key={month}
                   colSpan={WEEKS.length}
-                  data-current-month={month === currentMonth || undefined}
-                  style={{ ...headCell, borderTop: MONTH_BORDER, borderRight: MONTH_BORDER, borderBottom: MONTH_BORDER, background: month === currentMonth ? CURRENT_MONTH_HIGHLIGHT_BACKGROUND : headCell.background }}
+                  style={{ ...headCell, borderTop: MONTH_BORDER, borderRight: MONTH_BORDER, borderBottom: MONTH_BORDER }}
                 >
                   {month}월
                 </th>
@@ -403,7 +399,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
                       data-testid={`week-head-${month}-${week}`}
                       data-current-week={(currentWeek?.month === month && currentWeek.week === week) || undefined}
                       data-week-frame={frame.attr}
-                      style={{ ...(week === WEEKS.length ? monthEndCell : cell), fontSize: 10, fontWeight: 400, color: "var(--mantine-color-dimmed)", background: monthBg(month, currentMonth), borderBottom: MONTH_BORDER,
+                      style={{ ...(week === WEEKS.length ? monthEndCell : cell), fontSize: 10, fontWeight: 400, color: "var(--mantine-color-dimmed)", background: monthBg(month), borderBottom: MONTH_BORDER,
                         ...frame.style }}
                     >
                       {week}
@@ -419,7 +415,6 @@ export function AnnualLeaveTable({ year }: { year: number }) {
                 key={`${year}-${item.memberId}-${item.confirmedDays}-${item.carriedDays}`}
                 item={item}
                 year={year}
-                currentMonth={currentMonth}
                 currentWeek={currentWeek}
                 last={index === data.length - 1}
                 admin={!!user?.admin}
