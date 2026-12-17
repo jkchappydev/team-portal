@@ -20,7 +20,7 @@ import { useLastValue } from "./useLastValue";
 import { useCurrentUser } from "../user/currentUser";
 import { useActiveTeam } from "../useActiveTeam";
 import { showsMonitoring, useViewedTeam } from "./teamMenus";
-import { useSlidingIndicator } from "../motion/useSlidingIndicator";
+import { useNavSelection } from "../motion/useNavSelection";
 
 interface Props {
   user: MemberDto | null;
@@ -67,10 +67,10 @@ export function Sidebar({ user }: Props) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["spaces"] }),
   });
 
-  // 메뉴 선택 표시: 메뉴 뒤 한 장의 선택 면이 누르는 순간 새 메뉴로 미끄러짐 (transform만 바꿔 본문 렌더링과 무관하게 부드럽게)
+  // 메뉴 선택 표시: 누르는 순간 새 메뉴가 선택으로 보이고, 선택 면은 각 메뉴 줄에서 나타나고 사라짐 (미끄러지는 이동 없음)
   const { pathname } = useLocation();
   const navRef = useRef<HTMLDivElement>(null);
-  const indicatorRef = useSlidingIndicator(navRef, ".mantine-NavLink-root:is([data-active], [aria-current=\"page\"])",
+  useNavSelection(navRef, ".mantine-NavLink-root:is([data-active], [aria-current=\"page\"])",
     `${pathname}|${spaces.length}`, ".mantine-NavLink-root[href]:not([target=\"_blank\"])");
 
   return (
@@ -82,7 +82,6 @@ export function Sidebar({ user }: Props) {
       <ScrollArea style={{ flex: 1 }} mr="calc(var(--mantine-spacing-sm) * -1)" offsetScrollbars="y" scrollbarSize={8}
         scrollHideDelay={0} data-testid="sidebar-scroll">
         <Stack ref={navRef} gap={4} pr="sm" className="sidebar-nav">
-          <span ref={indicatorRef} className="sidebar-nav-indicator" aria-hidden />
           {/* 나만 보는 메뉴 묶음 (맨 위라 구분선 없이 머리글만, 검색은 상단 바) */}
           <Group mih={22}>
             <Text className="sidebar-group-label" span>개인</Text>

@@ -4096,6 +4096,10 @@ html[data-glass] .server-table-row {
   html[data-glass] * { transition: none !important; }
 }
 
+/* 동작 줄이기: 사이드바 선택 면도 옅어지는 전환 없이 바로 바뀜 (가상 요소는 위 * 규칙에 포함되지 않음) */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-nav .mantine-NavLink-root::before { transition: none; }
+}
 
 /* 선택 메뉴·선택 탭·보조 버튼 공통 유리 (검색창은 아래 입력 공통 재질): 단색 반투명 면 + 위·왼쪽 가장자리 실버 빛 (광택은 hover일 때만) */
 html[data-glass] :is(
@@ -4514,7 +4518,7 @@ html[data-glass] .project-card[data-tilt] {
    --glare-x·y는 상속되지 않는 항목별 값이라 각 항목에서 계산되도록 항목 선택자에 선언, 색·세기는 테마 토큰(--glass-glare·-2·-k)만 다름 */
 html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pick, .sidebar-handle, [data-combobox-option], .mantine-Menu-item, .team-switch-option, :is(.week-picker-row, .month-picker-option), .bn-suggestion-menu-item, .search-result) {
   /* 세기: 중심 0.28(이전 0.14는 움직임이 거의 보이지 않아 높임), 반경 100px로 좁혀 빛이 따라오는 위치가 또렷하게
-     선택된 줄도 같은 빛을 쓰도록 변수로 둠 (사이드바 선택된 줄은 줄 바탕에 그려 아래 미끄러지는 선택 면 위에 보임) */
+     선택된 줄도 같은 빛을 쓰도록 변수로 둠 (사이드바 선택된 줄은 선택 면 층에 함께 그려 선택 면 위에 보임) */
   --row-glare: radial-gradient(100px circle at var(--glare-x) var(--glare-y), rgb(var(--glass-glare) / calc(0.28 * var(--glass-glare-k) * var(--glare-a))), rgb(var(--glass-glare-2) / calc(0.09 * var(--glass-glare-k) * var(--glare-a))) 38%, transparent 70%);
   background-image: var(--row-glare), var(--spotlight-base-image, none);
 }
@@ -4548,29 +4552,34 @@ html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pic
     transform var(--motion-slow) var(--motion-ease), --glare-a var(--motion-slow) var(--motion-ease);
 }
 
-/* 5. 사이드바 선택 표시: 메뉴 줄 뒤에 놓인 한 장의 선택 면(.sidebar-nav-indicator)이 선택된 줄로 미끄러짐 (motion/useSlidingIndicator.ts)
-   위치는 transform만 CSS 전환으로 바꿔 합성 단계에서 움직임 (레이아웃·다시 그리기 없음, 본문 렌더링·데이터 조회로 바빠도 끊기지 않음)
-   면은 자기 합성 층(will-change)에 한 번 그려 두고 옮기기만 함, 유리 바탕 흐림(backdrop-filter)은 쓰지 않음 (움직일 때마다 뒤를 다시 흐리게 계산하지 않게)
-   줄에는 z-index를 줘 선택 면(z-index 0) 위에 아이콘·글자·반사광이 놓임 */
-.sidebar-nav { position: relative; }
+/* 5. 사이드바 선택 표시: 선택 면은 각 메뉴 줄의 ::before 층 (줄 사이를 미끄러지는 별도 표시 없음)
+   주소가 바뀌거나 메뉴를 누르면 이전 줄의 선택 면은 옅어지며 사라지고 새 줄의 선택 면은 옅게 나타남 (투명도만 전환)
+   누르는 순간 바로 바뀌도록 motion/useNavSelection.ts가 누른 줄에 data-nav-selecting, 목록에 data-nav-switching을 붙임
+   줄에는 z-index를 줘 ::before(z-index -1)가 줄 바탕 위·아이콘과 글자 아래에 놓임 */
 .sidebar-nav .mantine-NavLink-root { position: relative; z-index: 1; }
 
-.sidebar-nav-indicator {
+.sidebar-nav .mantine-NavLink-root::before {
+  content: "";
   position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 0;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
   pointer-events: none;
-  visibility: hidden;
-  will-change: transform;
-  contain: layout paint style;
+  opacity: 0;
   background-color: var(--selected-bg);
   background-image: var(--selected-bg-image);
   border: 1px solid var(--selected-border);
   box-shadow: var(--selected-shadow);
+  transition: opacity var(--motion-slow) ease-out; /* 누르는 즉시 시작해 끝으로 갈수록 부드럽게 (감속 곡선은 앞 50ms에 대부분 바뀌어 옅어지는 느낌이 없음) */
 }
 
-/* 줄 자체의 선택 바탕은 끄고 선택 면만 씀 (두 겹이 겹쳐 보이지 않게) */
+/* 선택된 줄(다른 줄을 눌러 둔 동안은 제외)과 눌러서 먼저 선택으로 보이는 줄 */
+.sidebar-nav:not([data-nav-switching]) .mantine-NavLink-root:is([data-active], [aria-current="page"])::before,
+.sidebar-nav .mantine-NavLink-root[data-nav-selecting]::before {
+  opacity: 1;
+}
+
+/* 줄 자체의 선택 바탕은 끄고 ::before 층만 씀 (두 겹이 겹쳐 보이지 않게) */
 :root .sidebar-nav .mantine-NavLink-root:is([data-active], [aria-current="page"]) {
   --nl-bg: transparent;
   --nl-hover: transparent;
@@ -4580,26 +4589,27 @@ html[data-glass] :is(.mantine-AppShell-navbar .mantine-NavLink-root, .server-pic
   box-shadow: none;
 }
 
-/* 글래스: 선택 면은 반투명 유리 + 광택, 윤곽은 실제 1px border 한 줄만 (안쪽 그림자 윤곽을 겹치면 두 줄로 보임) */
-html[data-glass] .sidebar-nav-indicator {
+/* 글래스: 선택 면은 반투명 유리 + 광택, 윤곽은 실제 1px border 한 줄만 (안쪽 그림자 윤곽을 겹치면 두 줄로 보임)
+   마우스를 따라오는 반사광은 선택 면 위에 보이도록 같은 층에 그림 (--row-glare는 줄에서 좌표가 계산된 값을 물려받음) */
+html[data-glass] .sidebar-nav .mantine-NavLink-root::before {
   background-color: var(--glass-nav-selected-bg);
-  background-image: var(--glass-nav-selected-image);
+  background-image: var(--row-glare), var(--glass-nav-selected-image);
   border-color: var(--glass-nav-selected-border);
   box-shadow: var(--glass-nav-selected-shadow);
 }
 
-/* 선택된 줄 자체에는 바탕 없이 마우스를 따라오는 반사광만 (선택 면 위에 겹쳐 보임) */
+/* 선택된 줄 자체에는 바탕을 그리지 않음 (반사광은 위 선택 면 층에서) */
 html[data-glass] .sidebar-nav .mantine-NavLink-root:is([data-active], [aria-current="page"]) {
   background-color: transparent;
-  background-image: var(--row-glare);
+  background-image: none;
   box-shadow: none;
 }
 
-/* 눌러서 선택 면이 다가오는 줄: 선택된 줄과 같이 취급해 hover 바탕·윤곽·떠오름을 바로 뺌 (반사광은 유지) */
+/* 눌러서 먼저 선택으로 보이는 줄: 선택된 줄과 같이 취급해 hover 바탕·윤곽·떠오름을 바로 뺌 (반사광은 선택 면 층에서 유지) */
 html:root[data-mantine-color-scheme] .sidebar-nav .mantine-NavLink-root[data-nav-selecting][data-nav-selecting] {
   --nl-hover: transparent;
   background-color: transparent;
-  background-image: var(--row-glare, none);
+  background-image: none;
   box-shadow: none;
   transform: none;
   transition: color var(--motion-normal) var(--motion-ease), transform var(--motion-slow) var(--motion-ease), --glare-a var(--motion-slow) var(--motion-ease);
