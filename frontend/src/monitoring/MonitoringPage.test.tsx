@@ -138,6 +138,19 @@ describe("MonitoringPage", () => {
     expect(localStorage.getItem("monitor-history-range")).toBe("7d");
   });
 
+  it("사용 기록을 받는 동안에도 그래프 네 칸의 제목과 자리를 그대로 둔다 (칸 높이가 줄었다 늘어나지 않게)", async () => {
+    vi.mocked(getServiceStatus).mockResolvedValue({ checkedAt: null, portalDatabase: null, apps: [], databases: [] });
+    vi.mocked(getServerHistory).mockReturnValue(new Promise(() => {}));
+    await renderPage();
+
+    const history = await screen.findByRole("region", { name: "사용 기록" });
+    for (const title of ["CPU 사용률", "메모리 사용률", "네트워크 수신", "네트워크 송신"]) {
+      expect(within(history).getByText(title)).toBeTruthy();
+    }
+    expect(history.querySelectorAll(".metric-chart-placeholder")).toHaveLength(4);
+    expect(within(history).queryByText("기록이 없습니다.")).toBeNull();
+  });
+
   it("마지막 확인 대신 다음 새로고침까지 남은 초를 보여준다", async () => {
     // 10초 전에 확인 -> 다음 확인 결과는 32초 뒤라 22초 남음
     vi.mocked(getServiceStatus).mockResolvedValue({ checkedAt: new Date(Date.now() - 10_000).toISOString(),

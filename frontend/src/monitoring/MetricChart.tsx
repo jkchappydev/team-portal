@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { PointerEvent, ReactNode } from "react";
-import { Box, Paper, Text } from "@mantine/core";
+import { Box, Paper, Skeleton, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { useDrawPaths } from "../motion/useDrawPaths";
 
@@ -27,6 +27,23 @@ export interface MetricChartProps {
 }
 
 const HEIGHT = 200;
+
+// 그래프 칸 제목 (아이콘은 선 색으로 칠함)
+function ChartTitle({ title, icon, color }: Pick<MetricChartProps, "title" | "icon" | "color">) {
+  return (
+    <Text size="sm" fw={600} mb="sm" className="icon-text">{icon && <span className="metric-chart-icon" style={{ color }}>{icon}</span>}{title}</Text>
+  );
+}
+
+// 사용 기록을 받는 동안의 그래프 칸: 제목과 같은 크기의 빈 자리만 (받은 뒤 칸 높이가 줄었다 늘어나지 않게)
+export function MetricChartPlaceholder({ title, icon, color }: Pick<MetricChartProps, "title" | "icon" | "color">) {
+  return (
+    <Paper withBorder radius="md" p="md" className="metric-chart-placeholder" aria-busy>
+      <ChartTitle title={title} icon={icon} color={color} />
+      <Skeleton h={HEIGHT} radius="sm" animate={false} />
+    </Paper>
+  );
+}
 // 그래프 칸 둘레 여백 (왼쪽은 y축 글자 칸, 차트 종류마다 글자 길이가 달라 아래에서 정함)
 const BASE_MARGIN = { top: 8, right: 16, bottom: 22 };
 // y축 글자 칸: 백분율은 "100%"만큼, 전송량은 "12.5 MB/s"만큼 (짧은 글자에 넓은 칸을 주면 차트가 오른쪽으로 쏠림)
@@ -178,7 +195,7 @@ export function MetricChart({ title, icon, color, points: allPoints, from, to, b
 
   return (
     <Paper withBorder radius="md" p="md">
-      <Text size="sm" fw={600} mb="sm" className="icon-text">{icon && <span className="metric-chart-icon" style={{ color }}>{icon}</span>}{title}</Text>
+      <ChartTitle title={title} icon={icon} color={color} />
       <Box ref={ref} pos="relative" h={HEIGHT}>
         {width > 0 && (
           <svg ref={svgRef} width={width} height={HEIGHT} role="img" aria-label={summary} className="metric-chart">

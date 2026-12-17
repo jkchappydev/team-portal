@@ -4,7 +4,7 @@ import { Group, Paper, SegmentedControl, SimpleGrid, Stack, Text, Title } from "
 import { useQuery } from "@tanstack/react-query";
 import { getServerHistory } from "../api/monitor";
 import type { HistoryPointDto, HistoryRange, ServerStatusDto } from "../api/monitor";
-import { MetricChart, formatRate } from "./MetricChart";
+import { MetricChart, MetricChartPlaceholder, formatRate } from "./MetricChart";
 import { CpuIcon, DownloadIcon, MemoryIcon, NetworkIcon, UploadIcon } from "./MonitorIcons";
 import type { ChartPoint } from "./MetricChart";
 
@@ -64,9 +64,11 @@ export function ServerHistory({ server }: { server: ServerStatusDto }) {
             onChange={(value) => { setRange(value as HistoryRange); writeRange(value as HistoryRange); }} />
         </Group>
         {isError && <Text size="sm" c="red">사용 기록을 불러오지 못했습니다.</Text>}
-        {data && (
+        {/* 받는 동안(처음·서버나 기간을 바꾼 직후)에도 그래프 칸 자리를 같은 크기로 둬 칸 높이가 줄었다 늘어나지 않게 */}
+        {(data || !isError) && (
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
             {CHARTS.map((chart) => {
+              if (!data) return <MetricChartPlaceholder key={chart.key} title={chart.title} icon={chart.icon} color={chart.color} />;
               const points: ChartPoint[] = data.points.map((p) => ({ t: Date.parse(p.at), v: p[chart.key] }));
               return (
                 <MetricChart key={chart.key} title={chart.title} icon={chart.icon} color={chart.color} kind={chart.kind}
