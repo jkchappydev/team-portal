@@ -25,12 +25,15 @@ function PlainAddBlockButton() {
     suggestionMenu.openSuggestionMenu("/");
   };
   return (
+    // 누르기는 아이콘이 아니라 버튼에 둠 (작은 아이콘 버튼은 넓힌 클릭 영역 층(index.css ::after)이 아이콘 위를 덮어
+    // 아이콘에만 달면 어디를 눌러도 동작하지 않음, BlockNote 기본 + 버튼은 아이콘에 닮)
     <Components.SideMenu.Button
       className="bn-button"
       label={dict.side_menu.add_block_label}
+      onClick={add}
       icon={(
         // BlockNote 기본 + 아이콘과 같은 모양
-        <svg viewBox="0 0 1024 1024" width={24} height={24} fill="currentColor" onClick={add}>
+        <svg viewBox="0 0 1024 1024" width={24} height={24} fill="currentColor">
           <path d="M482 152h60q8 0 8 8v704q0 8-8 8h-60q-8 0-8-8V160q0-8 8-8Z" />
           <path d="M192 474h672q8 0 8 8v60q0 8-8 8H160q-8 0-8-8v-60q0-8 8-8Z" />
         </svg>
