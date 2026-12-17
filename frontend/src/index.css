@@ -25,6 +25,10 @@ body {
 }
 
 /* 노션식 목록 줄: 마우스를 올리면 옅게 강조 */
+/* 문서 제목 위 큰 이모지 아이콘: 이모지 글꼴(Segoe UI Emoji 등)은 글자 칸 안에서 그림이 아래로 치우쳐 hover 바탕 바닥에 붙음
+   칸 크기·간격은 그대로 두고 그림만 살짝 올려 위아래 여백을 맞춤 (이미지 아이콘은 해당 없음) */
+.page-title-icon > span { display: inline-block; transform: translateY(-0.05em); }
+
 .page-row:hover {
   background: var(--mantine-color-default-hover);
 }
