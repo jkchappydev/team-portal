@@ -3,15 +3,14 @@ import type { RefObject } from "react";
 
 // 눌러서 먼저 선택으로 보이는 항목 (주소가 바뀌어 실제로 선택되거나 취소될 때까지)
 export const SELECTING_ATTR = "data-nav-selecting";
-// 목록에 눌러 둔 항목이 있는 동안 표시 (index.css가 지금 선택된 항목의 선택 면을 먼저 흐리게 함)
-export const SWITCHING_ATTR = "data-nav-switching";
 
-// 사이드바 메뉴 선택을 누르는 순간 바로 바꿔 보이게 함 (선택 면 자체는 각 줄의 ::before, 나타나고 사라지는 것은 CSS 전환)
+// 사이드바 메뉴 선택을 누르는 순간 바로 바꿔 보이게 함 (선택 면 이동은 motion/useSlidingIndicator.ts)
 // container: 항목들을 담는 요소, activeSelector: 주소 기준으로 지금 선택된 항목
 // key: 선택이 바뀌었음을 알리는 값 (주소 등), pressSelector: 눌러서 화면을 옮기는 항목
+// onSelectingChange: 눌러서 먼저 선택으로 보이는 항목이 바뀔 때 (null이면 주소 기준 선택으로 돌아감)
 // 새 화면을 그리는 일과 무관하게 속성만 바꾸므로 본문 로딩·등장 애니메이션과 서로 기다리지 않음
 export function useNavSelection(container: RefObject<HTMLElement | null>, activeSelector: string, key: string,
-  pressSelector: string) {
+  pressSelector: string, onSelectingChange?: (item: HTMLElement | null) => void) {
   // 눌러서 먼저 선택으로 보이는 항목 (한 개만, 빠르게 연달아 누르면 마지막 항목으로 넘어감)
   const selecting = useRef<HTMLElement | null>(null);
   const setSelecting = (item: HTMLElement | null) => {
@@ -19,10 +18,7 @@ export function useNavSelection(container: RefObject<HTMLElement | null>, active
     selecting.current?.removeAttribute(SELECTING_ATTR);
     selecting.current = item;
     item?.setAttribute(SELECTING_ATTR, "");
-    const list = container.current;
-    if (!list) return;
-    if (item) list.setAttribute(SWITCHING_ATTR, "");
-    else list.removeAttribute(SWITCHING_ATTR);
+    onSelectingChange?.(item);
   };
   const setSelectingRef = useRef(setSelecting);
   useLayoutEffect(() => {
