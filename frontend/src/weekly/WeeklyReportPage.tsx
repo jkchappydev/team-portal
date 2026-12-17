@@ -18,7 +18,7 @@ import { WeekPicker } from "./WeekPicker";
 import { useActiveTeam } from "../useActiveTeam";
 import { addWeeks, currentWeek, weekDays, weekFromParam, weekRange, weekTitle } from "./week";
 import { PageTitle } from "../layout/PageTitle";
-import { ItemContent } from "./ItemContent";
+import { ItemContent, ItemProgressBadge } from "./ItemContent";
 import { PageGate } from "../layout/PageGate";
 
 // 표 열 폭: 고정 열(팀원 180 · 지난주 진행 사항 136 · 다음 주 진행 예정 사항 320)과 프로젝트 열 하나 (index.css .wr-pin-* 와 같은 값)
@@ -113,12 +113,17 @@ function projectColumns(spaces: SpaceDto[]): { id: number; name: string; section
   return [...columns, { id: NO_PROJECT, name: "기타", section: null }];
 }
 
+// 프로젝트 칸 업무 한 줄: 앞에 진행 상태 배지(메인 이번 주 주간 업무와 같음), 내용이 여러 줄이면 첫 줄 내용 시작 위치에 맞춰 이어짐
+// 한글은 단어 단위로 줄바꿈하고(keep-all), 긴 영문·주소는 칸을 넘지 않게 아무 곳에서나 줄바꿈
 function ItemText({ item }: { item: WeeklyReportItem }) {
   return (
-    <Text size="sm" lh={1.5}>
-      <ItemContent item={item} />
-      {item.progress !== null && item.progress < 100 && <Text span size="xs" c="dimmed" ml={4}>{item.progress}%</Text>}
-    </Text>
+    <Group gap={6} wrap="nowrap" align="flex-start">
+      <ItemProgressBadge progress={item.progress} />
+      <Text size="sm" lh="20px" style={{ wordBreak: "keep-all", overflowWrap: "anywhere", minWidth: 0 }}>
+        <ItemContent item={item} />
+        {item.progress !== null && item.progress < 100 && <Text span size="xs" c="dimmed" ml={4}>{item.progress}%</Text>}
+      </Text>
+    </Group>
   );
 }
 
@@ -137,6 +142,7 @@ function MobileItem({ project, item, showProgress }: { project: string; item: We
   return (
     <Group gap={8} wrap="nowrap" align="flex-start">
       <Text size="sm" lh="20px" fw={500} style={{ flexShrink: 0 }}>{project}</Text>
+      {showProgress && <ItemProgressBadge progress={item.progress} />}
       <Text size="sm" lh="20px" style={{ wordBreak: "keep-all", overflowWrap: "anywhere", minWidth: 0 }}>
         <ItemContent item={item} />
         {showProgress && item.progress !== null && item.progress < 100 && <Text span size="xs" c="dimmed" ml={4}>{item.progress}%</Text>}

@@ -9,7 +9,7 @@ import { useCurrentUser } from "../user/currentUser";
 import { currentWeek, formatStamp } from "../weekly/week";
 import { useActiveTeam } from "../useActiveTeam";
 import { Panel } from "./Panel";
-import { ItemContent } from "../weekly/ItemContent";
+import { ItemContent, ItemProgressBadge } from "../weekly/ItemContent";
 
 const tagStyle = { flexShrink: 0, textTransform: "none" } as const;
 
@@ -79,17 +79,12 @@ export function WeeklyReportPanel() {
                 <Text size="sm" fw={600} w={120} style={{ flexShrink: 0 }} truncate>{g.name}</Text>
                 <Stack gap={3} style={{ flex: 1, minWidth: 0 }}>
                   {g.items.map(({ who, item }, i) => {
-                    // 진행률을 적지 않았거나 0%(일정에서 가져온 시작 전 작업·화살표로 들어간 0 포함)면 진행 상태 배지를 붙이지 않음
-                    const hasProgress = item.progress !== null && item.progress > 0;
-                    const ongoing = hasProgress && item.progress! < 100;
+                    // 진행 상태 배지는 모아보기와 공통 (진행 중 1~99%면 내용 뒤에 진행률)
+                    const ongoing = item.progress !== null && item.progress > 0 && item.progress < 100;
                     return (
                       <Group key={i} gap={6} wrap="nowrap" align="flex-start">
                         <ToneBadge tone="gray" style={tagStyle}>{who}</ToneBadge>
-                        {hasProgress && (
-                          <ToneBadge tone={ongoing ? "green" : "blue"} style={tagStyle}>
-                            {ongoing ? "진행" : "완료"}
-                          </ToneBadge>
-                        )}
+                        <ItemProgressBadge progress={item.progress} />
                         <Text size="sm" lh="20px" style={{ wordBreak: "keep-all", overflowWrap: "anywhere" }}>
                           <ItemContent item={item} />
                           {ongoing && <Text span size="xs" c="dimmed" ml={4}>{item.progress}%</Text>}

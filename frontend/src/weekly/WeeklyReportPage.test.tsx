@@ -126,6 +126,26 @@ describe("WeeklyReportPage", () => {
     expect(heads()).toEqual(["팀 포털", "서버 운영", "고객사 A", "기타"]);
   });
 
+  it("표의 프로젝트 칸 업무 앞에 메인과 같은 진행 상태 배지를 붙인다 (진행률이 없거나 0%면 배지 없음)", async () => {
+    const item = (content: string, progress: number | null) => ({ content, spaceId: 1, progress,
+      documentId: null, documentTitle: null, followTitle: false } as unknown as MemberWeeklyReport["done"][number]);
+    vi.mocked(listSpaces).mockResolvedValue([{ id: 1, name: "팀 포털", description: null, documentCount: 0, homeDocumentId: null,
+      kind: "PROJECT" as const, section: "INTERNAL" as const, icon: null, cover: null }]);
+    vi.mocked(getTeamWeeklyReport).mockResolvedValue({ weekStart: WEEK, members: [
+      member(5, "임채원", { status: "SUBMITTED", done: [item("로그인 화면 수정", 60), item("배포 스크립트 정리", 100), item("회의 참석", null), item("자료 조사", 0)] }),
+    ] });
+    renderPage(true);
+    const badgeOf = async (content: string) => {
+      const row = (await screen.findByText(content)).closest(".mantine-Group-root");
+      return row?.querySelector(".tone-badge")?.textContent ?? null;
+    };
+    expect(await badgeOf("로그인 화면 수정")).toBe("진행");
+    expect(await badgeOf("배포 스크립트 정리")).toBe("완료");
+    expect(await badgeOf("회의 참석")).toBeNull();
+    expect(await badgeOf("자료 조사")).toBeNull();
+    expect(screen.getByText("60%")).toBeTruthy();
+  });
+
   it("좁은 화면은 표 대신 팀원별로 이번 주·다음 주 항목을 프로젝트 태그와 함께 보여준다", async () => {
     // 좁은 화면 미디어 쿼리만 맞음
     const original = window.matchMedia;
