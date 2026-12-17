@@ -6,7 +6,7 @@ export const OPTION_ROW = ":is([data-combobox-option], .mantine-Menu-item, .team
 // 삭제 버튼(보조 버튼 모양 + 빨간 글자): 마우스를 따라오는 붉은 반사광 (색은 index.css "삭제 버튼")
 const DANGER_BUTTON = ".danger-button:not(:disabled, [data-disabled])";
 // 작은 아이콘 버튼(더보기·닫기·다운로드·삭제·쪽 이동·탭 닫기): 버튼 크기에 맞춘 작은 반사광 (편집기 도구 막대·사용할 수 없는 버튼 제외, 색은 index.css "작은 아이콘 버튼 반사광")
-const ICON_BUTTON = ":is(.mantine-ActionIcon-root, .mantine-CloseButton-root, .mantine-Pagination-control, .app-tab-close):not(.bn-toolbar *, :disabled, [data-disabled])";
+const ICON_BUTTON = ":is(.mantine-ActionIcon-root, .mantine-CloseButton-root, .mantine-Pagination-control, .app-tab-close):not(.bn-toolbar *, .bn-side-menu *, :disabled, [data-disabled])";
 const SPOTLIGHT_ROW = `${NAV_ROW}, ${OPTION_ROW}, ${DANGER_BUTTON}, ${ICON_BUTTON}`;
 
 // 사이드바 메뉴 줄·목록형 선택 항목 안에서 마우스를 따라 움직이는 반사광 (Cursor-following Spotlight)

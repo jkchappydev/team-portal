@@ -46,12 +46,13 @@ describe("installNavSpotlight", () => {
     expect(document.getElementById("off")!.hasAttribute("data-spotlight")).toBe(false);
   });
 
-  it("작은 아이콘 버튼은 반사광을 켜고, 편집기 도구 막대·사용할 수 없는 버튼은 제외한다", () => {
+  it("작은 아이콘 버튼은 반사광을 켜고, 편집기 도구 막대·블록 옆 메뉴(+ ⠿)·사용할 수 없는 버튼은 제외한다", () => {
     document.body.innerHTML = `
       <button class="mantine-ActionIcon-root" id="more"><span id="dots">⋯</span></button>
       <button class="mantine-CloseButton-root" id="close"></button>
       <button class="mantine-ActionIcon-root" id="disabled" disabled></button>
-      <div class="bn-toolbar"><button class="mantine-ActionIcon-root" id="tool"></button></div>`;
+      <div class="bn-toolbar"><button class="mantine-ActionIcon-root" id="tool"></button></div>
+      <div class="bn-side-menu"><button class="mantine-ActionIcon-root bn-button" id="add"><svg id="plus"></svg></button></div>`;
     stop = installNavSpotlight();
     move(document.getElementById("dots")!);
     expect(document.getElementById("more")!.hasAttribute("data-spotlight")).toBe(true);
@@ -62,6 +63,8 @@ describe("installNavSpotlight", () => {
     expect(document.getElementById("disabled")!.hasAttribute("data-spotlight")).toBe(false);
     move(document.getElementById("tool")!);
     expect(document.getElementById("tool")!.hasAttribute("data-spotlight")).toBe(false);
+    move(document.getElementById("plus")!);
+    expect(document.getElementById("add")!.hasAttribute("data-spotlight")).toBe(false);
   });
 
   it("편집기 블록 선택 메뉴 항목도 같은 반사광을 켠다", () => {
