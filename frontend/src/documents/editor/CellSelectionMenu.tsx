@@ -49,11 +49,14 @@ interface HandlePosition {
   key: string;
   top: number;
   left: number;
+  // 위쪽 변 가운데 손잡이 위치
+  topEdge: number;
+  center: number;
   // 버튼이 붙은 변 (메뉴도 그쪽으로 엶)
   side: "left" | "right";
 }
 
-// 노션처럼 표에서 여러 칸을 고르면 선택 범위 오른쪽 가운데에 버튼을 띄우고, 누르면 색·셀 병합·내용 지우기 메뉴를 보여줌
+// 노션처럼 표에서 여러 칸을 고르면 선택 범위 오른쪽 가운데와 위쪽 가운데에 버튼을 띄우고, 누르면 색·셀 병합·내용 지우기 메뉴를 보여줌
 export function CellSelectionMenu() {
   const Components = useComponentsContext()!;
   const editor = useBlockNoteEditor();
@@ -86,8 +89,10 @@ export function CellSelectionMenu() {
       const top = Math.min(...rects.map((r) => r.top));
       const bottom = Math.max(...rects.map((r) => r.bottom));
       const side = dragSide(editor);
-      const left = side === "left" ? Math.min(...rects.map((r) => r.left)) : Math.max(...rects.map((r) => r.right));
-      setPosition({ key: selectionKey, top: (top + bottom) / 2, left, side });
+      const minLeft = Math.min(...rects.map((r) => r.left));
+      const maxRight = Math.max(...rects.map((r) => r.right));
+      const left = side === "left" ? minLeft : maxRight;
+      setPosition({ key: selectionKey, top: (top + bottom) / 2, left, topEdge: top, center: (minLeft + maxRight) / 2, side });
     };
     place();
     window.addEventListener("scroll", place, true);
@@ -133,14 +138,16 @@ export function CellSelectionMenu() {
     }
   };
 
-  return createPortal(
-    <Components.Generic.Menu.Root position={position.side === "left" ? "left-start" : "right-start"} portalElement={portalElement}>
+  // 옆 변 가운데(세로 막대)와 위쪽 변 가운데(가로 막대) 손잡이: 어느 쪽을 눌러도 같은 메뉴
+  const handle = (edge: "side" | "top") => (
+    <Components.Generic.Menu.Root key={edge} portalElement={portalElement}
+      position={edge === "top" ? "bottom-start" : position.side === "left" ? "left-start" : "right-start"}>
       <Components.Generic.Menu.Trigger>
         <button
           type="button"
-          className="cell-selection-handle"
+          className={edge === "top" ? "cell-selection-handle cell-selection-handle-top" : "cell-selection-handle"}
           aria-label="셀 메뉴"
-          style={{ top: position.top, left: position.left }}
+          style={edge === "top" ? { top: position.topEdge, left: position.center } : { top: position.top, left: position.left }}
           // 눌러도 편집기 칸 선택이 풀리지 않게 함
           onMouseDown={(e) => e.preventDefault()}
         >
@@ -171,7 +178,8 @@ export function CellSelectionMenu() {
           내용 지우기
         </Components.Generic.Menu.Item>
       </Components.Generic.Menu.Dropdown>
-    </Components.Generic.Menu.Root>,
-    document.body,
+    </Components.Generic.Menu.Root>
   );
+
+  return createPortal(<>{handle("side")}{handle("top")}</>, document.body);
 }

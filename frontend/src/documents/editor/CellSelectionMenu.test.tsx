@@ -76,7 +76,11 @@ describe("CellSelectionMenu", () => {
       const sel = CellSelection.create(state.doc, cellPos(editor, anchor[0], anchor[1]), cellPos(editor, head[0], head[1]));
       editor.prosemirrorView.dispatch(state.tr.setSelection(sel));
     });
-    fireEvent.click(await screen.findByLabelText("셀 메뉴"));
+    // 옆 변 가운데와 위쪽 변 가운데에 손잡이 두 개
+    const handles = await screen.findAllByLabelText("셀 메뉴");
+    expect(handles).toHaveLength(2);
+    expect(handles[1].classList.contains("cell-selection-handle-top")).toBe(true);
+    fireEvent.click(handles[_dir === "오른쪽" ? 0 : 1]);
     const colorItem = (await screen.findByText("색")).closest("button")!;
     fireEvent.mouseEnter(colorItem);
     fireEvent.pointerEnter(colorItem);

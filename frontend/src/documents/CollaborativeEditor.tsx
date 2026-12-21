@@ -22,6 +22,7 @@ import { NotionFormattingToolbarController } from "./editor/FormattingToolbarPos
 import { FORMAT_SHORTCUTS, formatShortcutsExtension } from "./editor/formatShortcuts";
 import { activeTableCellExtension } from "./editor/activeTableCell";
 import { tableHandleDragExtension } from "./editor/tableHandleDrag";
+import { ClippedExtendButton, ClippedTableHandle } from "./editor/tableHandleClip";
 import { checkListAnimationExtension } from "./editor/checkListAnimation";
 import { blockDropExtension, notionDropCursor } from "./editor/blockDrop";
 import { calloutBackspaceExtension } from "./editor/calloutBackspace";
@@ -618,7 +619,7 @@ function EditorView({ session, documentId, user, editable, spaceId }: EditorView
         <PageCopyContext.Provider value={pageCopy}>
           <AlignedSideMenuController sideMenu={NotionSideMenu} />
         </PageCopyContext.Provider>
-        <TableHandlesController tableCellHandle={HiddenCellButton} />
+        <TableHandlesController tableCellHandle={HiddenCellButton} tableHandle={ClippedTableHandle} extendButton={ClippedExtendButton} />
         {/* 여러 칸을 고르면 선택 범위 옆에 색·셀 병합·콘텐츠 삭제 메뉴 버튼 */}
         <CellSelectionMenu />
         {/* 기본 슬래시 메뉴에 "/콜아웃"(인용 아래), "/2단"·"/3단", "/페이지"·"/일정" 추가 */}

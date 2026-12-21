@@ -157,7 +157,7 @@ export function MyWorkPage() {
               </Group>
               <Group gap={10}>
                 <Text size="xs" c="dimmed">{stampOf(selected)}</Text>
-                <Button component={Link} to={`/weekly-report/write?week=${selected.weekStart}`} variant="default" size="compact-sm">
+                <Button component={Link} to={`/weekly-report/write?week=${selected.weekStart}`} variant="default" size="xs">
                   수정
                 </Button>
               </Group>

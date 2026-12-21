@@ -237,7 +237,7 @@ export function AppTabBar() {
         </Menu.Dropdown>
       </Menu>
       <Tooltip label={full ? `탭은 ${MAX_TABS}개까지 열 수 있습니다` : "새 탭"} withArrow>
-        <ActionIcon variant="subtle" color="gray" size="sm" aria-label="새 탭" disabled={full}
+        <ActionIcon className="app-tab-add" variant="subtle" color="gray" size="sm" aria-label="새 탭" disabled={full}
           onClick={() => apply(openTab(state))}>
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2}
             strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
