@@ -8,6 +8,9 @@ function setup() {
       <p id="text">일반 글</p>
       <a id="page" class="page-block" href="/documents/2" contenteditable="false"><span id="page-title">하위 페이지</span></a>
       <input id="check" type="checkbox" />
+      <div class="bn-file-block-content-wrapper" contenteditable="false">
+        <div class="bn-visual-media-wrapper"><img id="image" class="bn-visual-media" /><div id="resize" class="bn-resize-handle"></div></div>
+      </div>
     </div>
     <div class="bn-formatting-toolbar"><button id="bold">B</button></div>`;
   return document.querySelector(".ProseMirror")!;
@@ -38,5 +41,10 @@ describe("toolbarDismiss", () => {
     expect(shouldOnlyDismiss(document.getElementById("bold"), editor, true)).toBe(false);
     expect(shouldOnlyDismiss(document.body, editor, true)).toBe(false);
     expect(shouldOnlyDismiss(document.getElementById("page"), editor, false)).toBe(false);
+  });
+
+  it("이미지를 선택해 도구 막대가 떠 있어도 크기 조절 손잡이 누름은 막지 않는다", () => {
+    const editor = setup();
+    expect(shouldOnlyDismiss(document.getElementById("resize"), editor, true)).toBe(false);
   });
 });

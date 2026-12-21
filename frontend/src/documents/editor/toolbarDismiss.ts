@@ -4,6 +4,8 @@ import { isInFloatingUi } from "../editorEnd";
 
 // 누르면 바로 동작하는 본문 요소: 링크·페이지 블록(링크)·체크박스·버튼·멘션 등 글이 아닌 요소
 const INTERACTIVE = "a[href], button, input, label, [role='button'], [contenteditable='false']";
+// 막대가 떠 있어도 바로 동작해야 하는 요소: 이미지·영상 크기 조절 손잡이 (이미지를 고르면 막대가 뜨므로 막으면 크기를 바꿀 수 없었음)
+const ALWAYS_ACTIVE = ".bn-resize-handle";
 
 // 서식 도구 막대가 떠 있는지 (글을 고르거나 이미지 등 블록을 골랐을 때)
 export function isFormattingToolbarOpen(doc: Document): boolean {
@@ -13,6 +15,7 @@ export function isFormattingToolbarOpen(doc: Document): boolean {
 // 도구 막대가 떠 있을 때 이 누름은 막대만 닫고 원래 동작(페이지 이동 등)은 하지 않을지
 export function shouldOnlyDismiss(target: EventTarget | null, editorDom: Element, toolbarOpen: boolean): boolean {
   if (!toolbarOpen || !(target instanceof Element) || !editorDom.contains(target) || isInFloatingUi(target)) return false;
+  if (target.closest(ALWAYS_ACTIVE)) return false;
   return target.closest(INTERACTIVE) !== null;
 }
 
