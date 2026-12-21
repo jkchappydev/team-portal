@@ -12,7 +12,7 @@ import { SidebarMenuLink } from "./SidebarMenuLink";
 import { SidebarAddButton } from "./SidebarAddButton";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
 import { SidebarTeamSwitch } from "./SidebarTeamSwitch";
-import { ActivityIcon, ArchiveIcon, LaptopIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, ListChecksIcon, ShieldCheckIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
+import { ActivityIcon, ArchiveIcon, FeedbackIcon, LaptopIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, ListChecksIcon, ShieldCheckIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
 import { SpaceList } from "./SpaceList";
 import { LinkList } from "./LinkList";
 import { markNewItem } from "./reorderAnimation";
@@ -106,6 +106,8 @@ export function Sidebar({ user }: Props) {
             <SidebarMenuLink to="/laptops" label="노트북 관리" icon={<LaptopIcon />} />
             {/* 팀이 함께 쓰는 양식·자료 파일 (올리기·미리보기·다운로드) */}
             <SidebarMenuLink to="/forms" label="공유 보관함" icon={<ArchiveIcon />} />
+            {/* 포털 버그 신고·기능 건의 (누구나 등록, 처리 상태는 관리자가 기록) */}
+            <SidebarMenuLink to="/feedback" label="버그 및 건의" icon={<FeedbackIcon />} />
           </Stack>
           {/* 여기부터 링크까지는 지금 보는 팀의 것 (팀을 바꾸면 이 묶음만 바뀜)
               팀 이름은 하위 머리글(내부 프로젝트 등)보다 진하게, 위에 구분선을 둬 묶음의 제목으로 보이게 함 */}

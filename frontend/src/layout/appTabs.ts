@@ -122,6 +122,7 @@ const MENU_TITLES: Record<string, string> = {
   "/contacts": "외부 연락처",
   "/laptops": "노트북 관리",
   "/forms": "공유 보관함",
+  "/feedback": "버그 및 건의",
   "/monitoring": "모니터링",
   "/weekly-report": "주간 업무",
   "/weekly-report/write": "내 주간 업무",
