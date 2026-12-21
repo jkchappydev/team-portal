@@ -218,6 +218,42 @@ export function lineAt(root: Element, y: number): HTMLElement | null {
   return found;
 }
 
+// 글이 없는 블록(페이지·이미지·구분선 등)과 다음 블록 사이 빈 곳을 누른 경우 줄을 둘 자리
+// afterId 블록 뒤에 빈 줄을 넣음, 바로 아래가 이미 빈 줄이면 emptyId 줄을 그대로 씀 (빈 줄이 쌓이지 않게)
+export function gapAt(root: Element, y: number): { afterId: string; emptyId?: string } | null {
+  const contents = Array.from(root.querySelectorAll<HTMLElement>(".bn-block-content"));
+  for (let i = 0; i < contents.length - 1; i++) {
+    const above = contents[i];
+    const below = contents[i + 1];
+    // 아래 블록은 글 줄 위를 기준으로 봄 (제목은 위 간격이 블록 안쪽 여백이라 그 여백도 빈 곳)
+    const belowInline = below.querySelector(".bn-inline-content");
+    if (above.getBoundingClientRect().bottom > y || (belowInline ?? below).getBoundingClientRect().top <= y) continue;
+    if (above.querySelector(".bn-inline-content")) return null;
+    const afterId = above.closest<HTMLElement>(".bn-block-outer[data-id]")?.dataset.id;
+    if (!afterId) return null;
+    const emptyId = below.dataset.contentType === "paragraph" && belowInline && belowInline.textContent === ""
+      ? below.closest<HTMLElement>(".bn-block-outer[data-id]")?.dataset.id
+      : undefined;
+    return emptyId ? { afterId, emptyId } : { afterId };
+  }
+  return null;
+}
+
+// 노션처럼 페이지 블록·이미지 아래와 다음 블록 사이 빈 곳을 누르면 그 사이에 빈 줄을 넣고 커서를 둠
+// 예전에는 다음 블록(제목 등)의 위 여백이라 눌러도 아무 일이 없어, 페이지 블록 바로 뒤에 글을 쓸 방법이 없었음
+function placeCaretInGap(editor: AnyEditor, y: number): boolean {
+  const view = editor.prosemirrorView;
+  const gap = view && gapAt(view.dom, y);
+  if (!gap || !editor.getBlock(gap.afterId)) return false;
+  const id = gap.emptyId && editor.getBlock(gap.emptyId)
+    ? gap.emptyId
+    : editor.insertBlocks([{ type: "paragraph" }], gap.afterId, "after")[0]?.id;
+  if (!id) return false;
+  editor.setTextCursorPosition(id, "start");
+  editor.focus();
+  return true;
+}
+
 // 노션처럼 글 줄 왼쪽·오른쪽 여백을 누르면 그 줄의 가장 가까운 글자 위치에 커서를 둠
 // 여백은 사각형 선택 시작점이라 누름을 막아 두어, 예전에는 링크 줄 앞 여백을 눌러도 커서가 생기지 않았음
 function placeCaretNear(editor: AnyEditor, x: number, y: number): boolean {
@@ -291,7 +327,9 @@ export function installBlockMarquee(editor: AnyEditor, area: HTMLElement, signal
     }
     clear();
     const root = editorRoot();
-    if (e.button !== 0 || !editor.isEditable || !root || !target || target.closest(NOT_START)) return;
+    if (e.button !== 0 || !editor.isEditable || !root || !target) return;
+    // 블록 안이라도 글이 없는 블록 아래 빈 곳(다음 제목의 위 여백 등)이면 여백처럼 다룸 (떼면 빈 줄을 넣음)
+    if (target.closest(NOT_START) && !(root.contains(target) && !target.closest(".bn-inline-content") && gapAt(root, e.clientY))) return;
     // 노션처럼 페이지 영역 어디서든 시작 (첫 블록 위 빈 곳·속성 줄 여백·본문 아래 등)
     start = anchorAt(root.getBoundingClientRect(), e.clientX, e.clientY);
     pointer = { x: e.clientX, y: e.clientY };
@@ -362,7 +400,7 @@ export function installBlockMarquee(editor: AnyEditor, area: HTMLElement, signal
     if (!start) return;
     const dragged = !!box;
     finishBox();
-    if (!dragged && pressedInEditor) placeCaretNear(editor, e.clientX, e.clientY);
+    if (!dragged && pressedInEditor && !placeCaretNear(editor, e.clientX, e.clientY)) placeCaretInGap(editor, e.clientY);
     pressedInEditor = false;
     // 고른 동안 글자 입력이 블록에 들어가지 않게 편집기 포커스를 뺌
     if (dragged && selected.length > 0) {

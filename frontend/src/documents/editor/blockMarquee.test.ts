@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { BlockNoteEditor } from "@blocknote/core";
 import { SideMenuExtension } from "@blocknote/core/extensions";
-import { anchorAt, blockMarqueeExtension, copyBlocks, installBlockMarquee, marqueeKeyAction, marqueeRect, marqueeSelection, pickMarqueeBlocks, readMarqueeBlocks, lineAt } from "./blockMarquee";
+import { anchorAt, blockMarqueeExtension, copyBlocks, installBlockMarquee, marqueeKeyAction, marqueeRect, marqueeSelection, pickMarqueeBlocks, readMarqueeBlocks, lineAt, gapAt } from "./blockMarquee";
 import { editorSchema } from "./schema";
 import type { MarqueeBlock } from "./blockMarquee";
 
@@ -300,3 +300,48 @@ describe("lineAt", () => {
   });
 });
 
+// 글이 없는 블록(페이지·이미지 등)과 다음 블록 사이 빈 곳 (노션처럼 누르면 그 사이에 빈 줄을 둠)
+describe("gapAt", () => {
+  const setup = () => {
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <div class="bn-block-outer" data-id="text"><div class="bn-block"><div class="bn-block-content" data-content-type="paragraph" id="c-text"><p class="bn-inline-content">글</p></div></div></div>
+      <div class="bn-block-outer" data-id="page"><div class="bn-block"><div class="bn-block-content" data-content-type="page" id="c-page"><a>Next.js</a></div></div></div>
+      <div class="bn-block-outer" data-id="heading"><div class="bn-block"><div class="bn-block-content" data-content-type="heading" id="c-heading"><h2 class="bn-inline-content">ETC</h2></div></div></div>
+      <div class="bn-block-outer" data-id="image"><div class="bn-block"><div class="bn-block-content" data-content-type="image" id="c-image"></div></div></div>
+      <div class="bn-block-outer" data-id="empty"><div class="bn-block"><div class="bn-block-content" data-content-type="paragraph" id="c-empty"><p class="bn-inline-content"></p></div></div></div>`;
+    const place = (id: string, top: number, bottom: number) => {
+      root.querySelector("#" + id)!.getBoundingClientRect = () => ({ top, bottom, left: 0, right: 700, height: bottom - top, width: 700, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    };
+    // 블록은 위아래로 붙어 있고, 제목은 위 간격을 안쪽 여백으로 가져 글 줄이 블록보다 아래에서 시작함
+    const inline = (id: string) => root.querySelector(`#${id} .bn-inline-content`)!;
+    const placeEl = (el: Element, top: number, bottom: number) => {
+      el.getBoundingClientRect = () => ({ top, bottom, left: 0, right: 700, height: bottom - top, width: 700, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    };
+    place("c-text", 0, 40);
+    placeEl(inline("c-text"), 3, 37);
+    place("c-page", 40, 70);
+    place("c-heading", 70, 136);
+    placeEl(inline("c-heading"), 100, 136);
+    place("c-image", 136, 350);
+    place("c-empty", 350, 400);
+    placeEl(inline("c-empty"), 353, 397);
+    return root;
+  };
+
+  it("글이 없는 블록과 다음 제목 글 줄 사이(제목 위 여백)면 그 블록 뒤에 줄을 넣는다", () => {
+    expect(gapAt(setup(), 85)).toEqual({ afterId: "page" });
+  });
+
+  it("바로 아래가 빈 줄이면 새로 넣지 않고 그 줄을 쓴다", () => {
+    expect(gapAt(setup(), 351)).toEqual({ afterId: "image", emptyId: "empty" });
+  });
+
+  it("글 블록 아래 빈 곳이나 블록 위를 누르면 대상이 아니다", () => {
+    const root = setup();
+    expect(gapAt(root, 38)).toBeNull();
+    expect(gapAt(root, 120)).toBeNull();
+    expect(gapAt(root, 60)).toBeNull();
+    expect(gapAt(root, 200)).toBeNull();
+  });
+});
