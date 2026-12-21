@@ -53,12 +53,12 @@ describe("FeedbackPage", () => {
     expect(listFeedback).toHaveBeenLastCalledWith(0);
   });
 
-  it("등록 창에서 제목·내용을 입력해 등록한다", async () => {
+  it("작성 창에서 제목·내용을 입력해 등록한다", async () => {
     vi.mocked(createFeedback).mockResolvedValue(item(3));
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "등록" }));
-    const dialog = await screen.findByRole("dialog", { name: "버그 및 건의 등록" });
+    fireEvent.click(await screen.findByRole("button", { name: "작성하기" }));
+    const dialog = await screen.findByRole("dialog", { name: "버그 및 건의 작성하기" });
     fireEvent.change(within(dialog).getByLabelText(/^제목/), { target: { value: " 엑셀 내보내기 " } });
     fireEvent.change(within(dialog).getByLabelText(/^내용/), { target: { value: "근무 상황표" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "등록" }));
@@ -70,8 +70,8 @@ describe("FeedbackPage", () => {
     vi.mocked(createFeedback).mockResolvedValue(item(3));
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "등록" }));
-    const dialog = await screen.findByRole("dialog", { name: "버그 및 건의 등록" });
+    fireEvent.click(await screen.findByRole("button", { name: "작성하기" }));
+    const dialog = await screen.findByRole("dialog", { name: "버그 및 건의 작성하기" });
     const a = new File(["a"], "a.png", { type: "image/png" });
     const b = new File(["b"], "b.jpg", { type: "image/jpeg" });
     fireEvent.change(within(dialog).getByLabelText("이미지 파일"), { target: { files: [a] } });

@@ -91,7 +91,7 @@ export function FeedbackPage() {
     <Stack maw={PAGE_MAX_WIDTH} gap="lg">
       <PageHeader>
         <PageTitle>버그 및 건의</PageTitle>
-        <Button onClick={() => openDialog(null)}>등록</Button>
+        <Button onClick={() => openDialog(null)}>작성하기</Button>
       </PageHeader>
 
       {error && <Alert color="red">버그 및 건의 목록을 불러오지 못했습니다.</Alert>}

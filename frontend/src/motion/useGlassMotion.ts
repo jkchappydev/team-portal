@@ -21,7 +21,7 @@ export const GLASS_ROUTES: readonly GlassRoute[] = [
   { pattern: /^\/main$/, panels: true, haloMotion: true },
   // 목록·표·대시보드·작성 화면
   {
-    pattern: /^\/(work-status|favorites|my-work|team|contacts|laptops|forms|monitoring|weekly-report|weekly-report\/write|members|access-logs|trash)$/,
+    pattern: /^\/(work-status|favorites|my-work|team|contacts|laptops|forms|monitoring|weekly-report|weekly-report\/write|members|access-logs|trash|feedback)$/,
     panels: true,
     haloMotion: true,
   },

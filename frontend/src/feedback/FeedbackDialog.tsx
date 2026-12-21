@@ -18,7 +18,7 @@ interface Props {
 // 버그 및 건의 등록·수정 창 (제목, 내용, 이미지 여러 장)
 export function FeedbackDialog({ opened, editing, pending, error, onClose, onSubmit }: Props) {
   return (
-    <Modal opened={opened} onClose={onClose} title={editing ? "버그 및 건의 수정" : "버그 및 건의 등록"} centered size="lg">
+    <Modal opened={opened} onClose={onClose} title={editing ? "버그 및 건의 수정" : "버그 및 건의 작성하기"} centered size="lg">
       {/* 열 때마다 입력값을 새로 채우도록 창 내용만 다시 만듦 */}
       {opened && <FeedbackForm editing={editing} pending={pending} error={error} onClose={onClose} onSubmit={onSubmit} />}
     </Modal>
