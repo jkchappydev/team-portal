@@ -17,6 +17,8 @@ interface Props {
   onCancel?: () => void;
   // 미리보기: 저장하지 않고 onSaved만 부름
   preview?: boolean;
+  // 최초 입력: 이름 칸을 비워 두고, 비우면 구글 계정 이름으로 표시된다고 안내
+  firstSetup?: boolean;
 }
 
 // 서버에서 이름을 받기 전 기본 부서 (테스트에서도 씀)
@@ -28,7 +30,10 @@ function withCurrent(options: string[], current: string | null | undefined): str
 }
 
 interface FieldsProps {
+  // 이름 칸을 비웠을 때 쓰이는 지금 이름 (안내용 placeholder)
   name: string;
+  // 이름 칸 아래 안내 문구
+  nameDescription?: string;
   // 원래 부서·팀 (목록에 없는 예전 값도 고를 수 있게 함께 보여 줌)
   originalTeam?: string | null;
   values: MemberInfoValues;
@@ -36,7 +41,7 @@ interface FieldsProps {
 }
 
 // 팀원 정보 입력 칸 (저장 버튼 없이 값만 다룸, 설정 창은 공통 저장 버튼으로 저장)
-export function MemberInfoFields({ name, originalTeam, values, onChange }: FieldsProps) {
+export function MemberInfoFields({ name, nameDescription, originalTeam, values, onChange }: FieldsProps) {
   const set = (patch: Partial<MemberInfoValues>) => onChange({ ...values, ...patch });
   // 고른 부서의 하위 팀 (원래 고른 부서·팀 그대로면 목록에 없는 예전 팀도 함께 보여 줌)
   const { data: allTeams = [] } = useQuery({ queryKey: ["teams"], queryFn: listTeams, staleTime: 5 * 60_000 });
@@ -50,8 +55,9 @@ export function MemberInfoFields({ name, originalTeam, values, onChange }: Field
   const subTeamOptions = subTeamsOf(values.team);
   return (
     <Stack>
-      {/* 이름은 가입한 구글 계정 이름 그대로 보여 주기만 함 */}
-      <TextInput label="이름" value={name} readOnly variant="filled" description="구글 계정 이름으로 표시됩니다." />
+      {/* 이름: 비우면 지금 이름(가입 직후에는 구글 계정 이름) 그대로 */}
+      <TextInput label="이름" placeholder={name} description={nameDescription} value={values.name} maxLength={50}
+        onChange={(e) => set({ name: e.currentTarget.value })} />
       {/* 부서 (화면 용어 부서 = 서버의 team) */}
       <Select label="부서" withAsterisk placeholder="부서 선택" data={teamOptions}
         disabled={teamOptions.length === 0} value={values.team || null}
@@ -77,10 +83,10 @@ export function MemberInfoFields({ name, originalTeam, values, onChange }: Field
 }
 
 // 팀원 정보 입력 양식 (팀원 정보 수정 창과 승인 후 내 정보 입력 화면에서 같이 사용)
-// 이름은 구글 계정 이름 그대로 보여 주기만 하고, 부서·팀·직책·전화번호·내선번호는 모두 필수
-export function MemberInfoForm({ member, submitLabel, onSaved, onCancel, preview = false }: Props) {
+// 이름은 선택(비우면 지금 이름 유지), 부서·직책·전화번호·내선번호는 필수
+export function MemberInfoForm({ member, submitLabel, onSaved, onCancel, preview = false, firstSetup = false }: Props) {
   const departmentName = useDepartmentName();
-  const [values, setValues] = useState(() => toMemberInfoValues(member));
+  const [values, setValues] = useState(() => ({ ...toMemberInfoValues(member), name: firstSetup ? "" : member.name }));
   const save = useMutation({
     mutationFn: () => updateMember(member.id, memberInfoRequest(values, departmentName)),
     onSuccess: onSaved,
@@ -93,6 +99,7 @@ export function MemberInfoForm({ member, submitLabel, onSaved, onCancel, preview
     }}>
       <Stack>
         <MemberInfoFields name={member.name} originalTeam={member.team}
+          nameDescription={firstSetup ? "입력하지 않으면 구글 계정 이름으로 표시됩니다." : undefined}
           values={values} onChange={setValues} />
         {save.error && <Alert color="red">{save.error instanceof ApiError ? save.error.message : "저장하지 못했습니다."}</Alert>}
         <Group justify="flex-end">

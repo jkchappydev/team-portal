@@ -308,7 +308,8 @@ export function MembersPage({ mode = "manage" }: { mode?: "manage" | "list" }) {
           {admin && <Stack gap="sm" style={{ flex: "1 1 320px", minWidth: 0 }}>
             <Group gap="xs">
               <Title order={5}>가입 요청</Title>
-              {pendingCount > 0 && <Badge size="sm" variant="filled">{pendingCount}</Badge>}
+              {/* 개수는 다른 화면의 회색 표시 배지와 같은 모양 (진한 파란 채움은 제목 옆에서 튀어 보임) */}
+              {pendingCount > 0 && <Badge variant="default" size="sm" className="tone-badge" data-tone="gray">{pendingCount}</Badge>}
             </Group>
             {requests.length === 0 ? (
               <Paper withBorder radius="md" p="md"><Text size="sm" c="dimmed">가입 요청이 없습니다.</Text></Paper>

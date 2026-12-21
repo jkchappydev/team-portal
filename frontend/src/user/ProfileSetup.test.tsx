@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { updateMember } from "../api/members";
 import { useCurrentUser } from "./currentUser";
-import { ProfileSetupPreview } from "./ProfileSetup";
+import { ProfileSetup, ProfileSetupPreview } from "./ProfileSetup";
 
 vi.mock("../api/teams", () => ({ getDepartment: vi.fn(async () => "문화콘텐츠사업부"), listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]), listSubTeams: vi.fn(async () => ({})) }));
 vi.mock("../api/members", async (importOriginal) => ({
@@ -56,6 +56,36 @@ describe("최초 가입 정보 입력 미리보기", () => {
 
     expect(await screen.findByText("팀원 목록 화면")).toBeTruthy();
     expect(updateMember).not.toHaveBeenCalled();
+  });
+
+  // 이름은 선택: 비우면 구글 계정 이름 그대로(이름을 보내지 않음), 적으면 그 이름으로 저장
+  it.each([
+    ["", undefined],
+    ["홍길순", "홍길순"],
+  ])("최초 입력에서 이름 칸에 '%s'를 적고 시작하면 이름 %s로 저장한다", async (typed, saved) => {
+    vi.mocked(updateMember).mockResolvedValue({ id: 2, name: saved ?? "홍길동", active: true });
+    render(
+      <MantineProvider>
+        <QueryClientProvider client={new QueryClient()}>
+          <ProfileSetup me={me} />
+        </QueryClientProvider>
+      </MantineProvider>,
+    );
+    const nameInput = screen.getByLabelText("이름") as HTMLInputElement;
+    expect(nameInput.value).toBe("");
+    expect(nameInput.placeholder).toBe("홍길동");
+    expect(screen.getByText("입력하지 않으면 구글 계정 이름으로 표시됩니다.")).toBeTruthy();
+    if (typed) fireEvent.change(nameInput, { target: { value: typed } });
+    await waitFor(() => expect(Array.from(document.querySelectorAll("[data-combobox-option]")).some((o) => o.textContent === "기획팀")).toBe(true));
+    fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "기획팀")!);
+    fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "선임")!);
+    fireEvent.change(screen.getByLabelText(/^전화번호/), { target: { value: "01012345678" } });
+    fireEvent.change(screen.getByLabelText(/^내선번호/), { target: { value: "123" } });
+    fireEvent.click(screen.getByRole("button", { name: "시작하기" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(2, {
+      ...(saved ? { name: saved } : {}),
+      department: "문화콘텐츠사업부", team: "기획팀", subTeam: "", jobRank: "SENIOR", phone: "010-1234-5678", extension: "123",
+    }));
   });
 
   it("개발자가 아니면 근무 상황표로 보낸다", async () => {

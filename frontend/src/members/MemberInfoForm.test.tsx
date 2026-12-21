@@ -22,7 +22,7 @@ function Harness({ initial, originalTeam }: { initial: MemberInfoValues; origina
   );
 }
 
-const empty: MemberInfoValues = { department: "", team: "", subTeam: "", jobRank: null, phone: "", extension: "" };
+const empty: MemberInfoValues = { name: "", department: "", team: "", subTeam: "", jobRank: null, phone: "", extension: "" };
 const options = () => Array.from(document.querySelectorAll("[data-combobox-option]")).map((o) => o.textContent);
 const inputOf = (label: RegExp) => screen.queryAllByLabelText(label).find((el) => el.tagName === "INPUT") as HTMLInputElement | undefined;
 const pick = (label: string) => fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === label)!);

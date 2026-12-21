@@ -13,6 +13,7 @@ import { FilePreview } from "../documents/preview/FilePreview";
 import { useReorderAnimation } from "../layout/reorderAnimation";
 import { useLastValue } from "../layout/useLastValue";
 import { showToast } from "../toast/toastStore";
+import { isOverUploadLimit, oversizeWarning, UPLOAD_LIMIT_NOTICE } from "../api/uploadLimit";
 import { formatFileSize } from "./formFile";
 import { FileKindIcon } from "./FileKindIcon";
 import { TrashIcon } from "../layout/SidebarIcons";
@@ -101,7 +102,11 @@ export function FormsPage() {
   useReorderAnimation(listRef, '[data-flip-id^="form-"]');
 
   // 고른 순서대로 하나씩 올려 목록에도 그 순서로 쌓이게 함 (실패한 파일만 알림)
-  const upload = async (files: File[]) => {
+  const upload = async (picked: File[]) => {
+    // 한도(20MB)를 넘는 파일은 올리지 않고 경고만
+    const tooLarge = picked.filter(isOverUploadLimit);
+    if (tooLarge.length > 0) showToast(oversizeWarning(tooLarge.map((file) => file.name)));
+    const files = picked.filter((file) => !isOverUploadLimit(file));
     if (files.length === 0) return;
     setUploading((count) => count + files.length);
     let last: FormDto | null = null;
@@ -186,7 +191,10 @@ export function FormsPage() {
           <PageTitle>공유 보관함</PageTitle>
           <Text size="sm" c="dimmed">{forms.length}개</Text>
         </Group>
-        <Button loading={uploading > 0} onClick={() => fileInputRef.current?.click()}>파일 올리기</Button>
+        <Group gap="sm">
+          <Text size="xs" c="dimmed">{UPLOAD_LIMIT_NOTICE}</Text>
+          <Button loading={uploading > 0} onClick={() => fileInputRef.current?.click()}>파일 올리기</Button>
+        </Group>
         <input ref={fileInputRef} type="file" multiple hidden aria-label="올릴 파일 선택"
           onChange={(e: ChangeEvent<HTMLInputElement>) => {
             const files = Array.from(e.currentTarget.files ?? []);

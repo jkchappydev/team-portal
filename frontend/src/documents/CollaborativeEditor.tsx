@@ -45,6 +45,7 @@ import { appendBlocksToDocument, isPageMoved, moveBlocksToPage, MOVE_INTO_PAGE_E
 import type { MoveIntoPageDetail } from "./editor/blockMove";
 import { SearchDialog } from "./SearchDialog";
 import { showToast } from "../toast/toastStore";
+import { isOverUploadLimit, oversizeWarning } from "../api/uploadLimit";
 import type { QueryClient } from "@tanstack/react-query";
 import { PageCopyContext } from "./editor/pageCopyContext";
 import type { PageCopyActions } from "./editor/pageCopyContext";
@@ -214,9 +215,18 @@ export default function CollaborativeEditor({ documentId, user, spaceId, onViewe
   );
 }
 
-// 한국어 문구는 코드 버튼 단축키 칸이 비어 있어 Ctrl+E를 채움
+// 한국어 문구는 코드 버튼 단축키 칸이 비어 있어 Ctrl+E를 채움, 파일 블록 업로드 칸에는 용량 한도를 함께 표시
 const editorDictionary = {
   ...ko,
+  file_panel: {
+    ...ko.file_panel,
+    upload: {
+      ...ko.file_panel.upload,
+      file_placeholder: Object.fromEntries(Object.entries(ko.file_panel.upload.file_placeholder)
+        .map(([type, label]) => [type, `${label} (20MB 이하)`])) as typeof ko.file_panel.upload.file_placeholder,
+      upload_error: "업로드하지 못했습니다.",
+    },
+  },
   formatting_toolbar: {
     ...ko.formatting_toolbar,
     code: { ...ko.formatting_toolbar.code, secondary_tooltip: FORMAT_SHORTCUTS.code },
@@ -281,7 +291,14 @@ function EditorView({ session, documentId, user, editable, spaceId }: EditorView
         renderCursor: (cursorUser) => renderCursor(cursorUser as CursorUser),
       },
       // 본문에 넣는 파일은 inline 첨부로 업로드 후 다운로드 URL 사용
-      uploadFile: (file: File) => uploadAttachment(documentId, file, true).then((a) => a.url),
+      // 한도(20MB)를 넘으면 보내지 않고 경고 (서버까지 다 보낸 뒤 거절되지 않게)
+      uploadFile: (file: File) => {
+        if (isOverUploadLimit(file)) {
+          showToast(oversizeWarning([file.name]));
+          return Promise.reject(new Error("file too large"));
+        }
+        return uploadAttachment(documentId, file, true).then((a) => a.url);
+      },
       // 서식(HTML)이 함께 오면 항상 HTML로 붙여넣고, 줄 전체를 선택한 채 붙여넣어도 토글 등 블록 종류를 유지
       pasteHandler: editorPasteHandler,
       // 코드 블록 문법 색칠 (언어별 문법은 필요할 때 불러옴)
@@ -573,13 +590,18 @@ function EditorView({ session, documentId, user, editable, spaceId }: EditorView
 
   // 기본 드롭 처리 대신 떨어뜨린 위치에 여러 파일을 순서대로 넣고 동시에 업로드
   const onDropCapture = (e: DragEvent<HTMLDivElement>) => {
-    const files = Array.from(e.dataTransfer.files);
-    if (!hasFiles(e) || files.length === 0) return;
+    const dropped = Array.from(e.dataTransfer.files);
+    if (!hasFiles(e) || dropped.length === 0) return;
+    // 한도(20MB)를 넘는 파일은 넣지 않고 경고만
+    const tooLarge = dropped.filter(isOverUploadLimit);
+    if (tooLarge.length > 0) showToast(oversizeWarning(tooLarge.map((file) => file.name)));
+    const files = dropped.filter((file) => !isOverUploadLimit(file));
     e.preventDefault();
     e.stopPropagation();
     // 편집기까지 이벤트가 가지 않아 남는 드롭 위치 표시줄 정리
     editor.prosemirrorView?.dom.dispatchEvent(new Event("dragleave"));
     setDropError(null);
+    if (files.length === 0) return;
     const target = dropTargetAt(e.currentTarget, e.clientX, e.clientY);
     void insertDroppedFiles(editor as unknown as DropEditor, files, target,
       (file) => uploadAttachment(documentId, file, true).then((a) => a.url))

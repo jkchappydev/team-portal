@@ -103,14 +103,16 @@ describe("ProfileSettingsModal", () => {
   it("내 정보를 고쳐도 저장 전에는 보내지 않고, 저장하면 보내고 창을 닫은 뒤 저장했습니다 토스트를 띄운다", async () => {
     renderModal();
     const phone = await screen.findByLabelText(/^전화번호/);
-    expect((screen.getAllByLabelText("이름")[0] as HTMLInputElement).readOnly).toBe(true);
+    const nameInput = screen.getAllByLabelText("이름")[0] as HTMLInputElement;
+    expect(nameInput.value).toBe("홍길동");
+    fireEvent.change(nameInput, { target: { value: "홍길순" } });
 
     fireEvent.change(phone, { target: { value: "01099998888" } });
     expect(members.updateMember).not.toHaveBeenCalled();
     fireEvent.click(saveButton());
 
     await waitFor(() => expect(members.updateMember).toHaveBeenCalledWith(3, {
-      department: "문화콘텐츠사업부", team: "운영팀", subTeam: "", jobRank: "SENIOR", phone: "010-9999-8888", extension: "12",
+      name: "홍길순", department: "문화콘텐츠사업부", team: "운영팀", subTeam: "", jobRank: "SENIOR", phone: "010-9999-8888", extension: "12",
     }));
     await waitFor(() => expect(showToast).toHaveBeenCalledWith("저장했습니다"));
     expect(close).toHaveBeenCalled();

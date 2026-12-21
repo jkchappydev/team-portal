@@ -4,10 +4,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteForm, listForms, moveForm, uploadForm } from "../api/forms";
+import { showToast } from "../toast/toastStore";
 import type { FormDto } from "../api/forms";
 import { FormsPage } from "./FormsPage";
 import { formatFileSize } from "./formFile";
 
+vi.mock("../toast/toastStore", () => ({ showToast: vi.fn() }));
 vi.mock("../api/forms", () => ({
   FORMS_KEY: ["forms"],
   listForms: vi.fn(),
@@ -134,6 +136,20 @@ describe("FormsPage", () => {
 
     await waitFor(() => expect(screen.getByTestId("preview").textContent).toBe("출장 보고서.docx"));
     expect(vi.mocked(uploadForm).mock.calls.map(([file]) => file.name)).toEqual(["a.hwp", "출장 보고서.docx"]);
+  });
+
+  it("20MB 이하만 등록 가능하다고 안내하고, 넘는 파일은 올리지 않고 경고한다", async () => {
+    vi.mocked(uploadForm).mockResolvedValue(leave);
+    renderPage();
+    await screen.findByTestId("preview");
+    expect(screen.getByText("20MB 이하의 파일만 등록 가능합니다.")).toBeTruthy();
+    const small = new File(["a"], "a.hwp");
+    const big = new File(["b"], "큰 파일.zip");
+    Object.defineProperty(big, "size", { value: 20 * 1024 * 1024 + 1 });
+    fireEvent.change(screen.getByLabelText("올릴 파일 선택"), { target: { files: [small, big] } });
+    expect(showToast).toHaveBeenCalledWith("20MB를 초과하는 파일은 등록할 수 없습니다. (큰 파일.zip)");
+    await waitFor(() => expect(uploadForm).toHaveBeenCalledTimes(1));
+    expect(uploadForm).toHaveBeenCalledWith(small);
   });
 
   it("바깥 파일을 화면에 끌어다 놓으면 올린다", async () => {

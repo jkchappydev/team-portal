@@ -137,13 +137,15 @@ describe("팀원 관리", () => {
     await waitFor(() => expect(approveSignup).toHaveBeenCalledWith(7, { memberId: 3 }));
   });
 
-  it("⋯ 메뉴의 정보 수정 창에서 이름은 보여주기만 하고 부서·직책·연락처를 저장한다", async () => {
+  it("⋯ 메뉴의 정보 수정 창에서 이름·부서·직책·연락처를 고쳐 저장한다", async () => {
     vi.mocked(listMembers).mockResolvedValue([{ id: 1, name: "기존 팀원", active: true, email: null, department: "개발팀", jobRank: "SENIOR" }]);
     await renderPage();
     fireEvent.click(await screen.findByLabelText("기존 팀원 메뉴"));
     fireEvent.click(await screen.findByText("정보 수정"));
     const dialog = await screen.findByRole("dialog");
-    expect((within(dialog).getByLabelText("이름") as HTMLInputElement).readOnly).toBe(true);
+    const nameInput = within(dialog).getByLabelText("이름") as HTMLInputElement;
+    expect(nameInput.value).toBe("기존 팀원");
+    fireEvent.change(nameInput, { target: { value: " 새 이름 " } });
     // 팀은 부서 아래에서 고름 (서버 팀 목록을 받은 뒤)
     await waitFor(() => pickOption("운영팀"));
     // 전화번호·내선번호는 필수라 비어 있으면 저장할 수 없음
@@ -151,7 +153,21 @@ describe("팀원 관리", () => {
     fireEvent.change(within(dialog).getByLabelText(/^전화번호/), { target: { value: "01012345678" } });
     fireEvent.change(within(dialog).getByLabelText(/^내선번호/), { target: { value: "123" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "문화콘텐츠사업부", team: "운영팀", subTeam: "", jobRank: "SENIOR", phone: "010-1234-5678", extension: "123" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { name: "새 이름", department: "문화콘텐츠사업부", team: "운영팀", subTeam: "", jobRank: "SENIOR", phone: "010-1234-5678", extension: "123" }));
+  });
+
+  it("정보 수정 창에서 이름을 비우고 저장하면 이름은 보내지 않아 지금 이름이 유지된다", async () => {
+    vi.mocked(listMembers).mockResolvedValue([{ id: 1, name: "기존 팀원", active: true, email: null, department: "개발팀", team: "개발팀", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12" }]);
+    await renderPage("list");
+    expect(await screen.findByText("010-1111-2222")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("기존 팀원 메뉴"));
+    fireEvent.click(await screen.findByText("정보 수정"));
+    const dialog = await screen.findByRole("dialog");
+    const nameInput = within(dialog).getByLabelText("이름") as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: "  " } });
+    expect(nameInput.placeholder).toBe("기존 팀원");
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "문화콘텐츠사업부", team: "개발팀", subTeam: "", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12" }));
   });
 
   it("⋯ 메뉴의 팀원 삭제는 확인 후 처리하고, 본인 줄에는 삭제 메뉴가 없다", async () => {
@@ -228,7 +244,7 @@ describe("팀원 관리", () => {
     const dialog = await screen.findByRole("dialog");
     await waitFor(() => pickOption("기획팀"));
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(2, { department: "문화콘텐츠사업부", team: "기획팀", subTeam: "", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(2, { name: "팀원", department: "문화콘텐츠사업부", team: "기획팀", subTeam: "", jobRank: "SENIOR", phone: "010-1111-2222", extension: "12" }));
   });
 
   it("관리자도 부서원 목록에서는 끌기·가입 요청 없이 본인 줄만 고친다", async () => {
@@ -336,7 +352,7 @@ describe("팀원 관리", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText(/^전화번호/), { target: { value: " 010-3333-4444 " } });
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "문화콘텐츠사업부", team: "개발팀", subTeam: "", jobRank: "SENIOR", phone: "010-3333-4444", extension: "12" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { name: "기존 팀원", department: "문화콘텐츠사업부", team: "개발팀", subTeam: "", jobRank: "SENIOR", phone: "010-3333-4444", extension: "12" }));
   });
 
   it("내선번호를 목록에 보여주고 정보 수정 창에서 고친다", async () => {
@@ -349,7 +365,7 @@ describe("팀원 관리", () => {
     fireEvent.change(within(dialog).getByLabelText(/^내선번호/), { target: { value: " 5678 " } });
     expect((within(dialog).getByLabelText(/^내선번호/) as HTMLInputElement).value).toBe("567");
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { department: "문화콘텐츠사업부", team: "개발팀", subTeam: "", jobRank: "SENIOR", phone: "010-1111-2222", extension: "567" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledWith(1, { name: "기존 팀원", department: "문화콘텐츠사업부", team: "개발팀", subTeam: "", jobRank: "SENIOR", phone: "010-1111-2222", extension: "567" }));
   });
 
   // 좁은 화면(sm 미만)으로 보이게 matchMedia를 바꿈

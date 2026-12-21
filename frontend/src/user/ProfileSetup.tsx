@@ -21,6 +21,7 @@ export function ProfileSetup({ me, onPreviewDone }: { me: AuthMe; onPreviewDone?
           <MemberInfoForm
             member={{ id: me.memberId!, name: me.memberName ?? "" }}
             submitLabel="시작하기"
+            firstSetup
             preview={preview}
             onSaved={() => onPreviewDone ? onPreviewDone() : void queryClient.invalidateQueries({ queryKey: ["auth", "me"] })}
           />

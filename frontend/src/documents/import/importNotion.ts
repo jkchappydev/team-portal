@@ -1,5 +1,6 @@
 import { strFromU8 } from "fflate";
 import { uploadAttachment } from "../../api/attachments";
+import { MAX_UPLOAD_BYTES } from "../../api/uploadLimit";
 import { changeDocumentIcon, createDocument, renameDocument } from "../../api/documents";
 import { saveHistoryCheckpoint } from "../../api/history";
 import { TABLE_OPTIONS, waitUntilSynced, withSyncedDocument } from "../collabSession";
@@ -9,8 +10,6 @@ import type { ArchiveFiles, NotionPageNode } from "./notionArchive";
 import { convertNotionBody, readPageInfo } from "./notionHtml";
 import type { ImportBlock } from "./notionHtml";
 
-// 서버 업로드 한도 (application.yml MAX_UPLOAD_SIZE 기본값)
-const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const DEFAULT_TITLE = "제목 없음";
 
 export interface ImportTarget {
