@@ -30,6 +30,13 @@ public class AnnualLeaveController {
     return ApiResponse.ok(annualLeaveService.findByYear(year, userId, TeamHeader.decode(team)));
   }
 
+  // 팀원 한 명의 연차 (보고 있는 팀과 무관)
+  @GetMapping("/{memberId}")
+  public ApiResponse<AnnualLeaveSummaryResponse> get(@PathVariable Long memberId, @RequestParam int year,
+    @CurrentUser Long userId) {
+    return ApiResponse.ok(annualLeaveService.findByMember(memberId, year, userId));
+  }
+
   @PutMapping("/{memberId}")
   public ApiResponse<AnnualLeaveSummaryResponse> update(@PathVariable Long memberId,
     @RequestParam int year, @Valid @RequestBody AnnualLeaveBalanceRequest request,

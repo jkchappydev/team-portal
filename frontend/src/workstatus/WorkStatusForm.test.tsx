@@ -2,7 +2,7 @@ import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { listAnnualLeaves } from "../api/annualLeaves";
+import { getAnnualLeave } from "../api/annualLeaves";
 import { createWorkStatus } from "../api/workStatuses";
 import type { WorkStatusDto } from "../api/workStatuses";
 import { WorkStatusForm } from "./WorkStatusForm";
@@ -18,7 +18,7 @@ vi.mock("../api/workStatuses", () => ({
   updateWorkStatus: vi.fn(),
 }));
 
-vi.mock("../api/annualLeaves", () => ({ listAnnualLeaves: vi.fn() }));
+vi.mock("../api/annualLeaves", () => ({ getAnnualLeave: vi.fn() }));
 
 function renderForm(canManageOthers = true, editing: WorkStatusDto | null = null) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -67,14 +67,15 @@ describe("WorkStatusForm", () => {
   beforeEach(() => {
     // 오늘 2026-12-15: 11/4는 지난 날짜, 12/16 이후는 앞으로 쓸 날짜
     vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 15, 9) });
-    vi.mocked(listAnnualLeaves).mockResolvedValue([
+    const leaves = [
       { memberId: 1, memberName: "홍길동", confirmedDays: 15, carriedDays: 0, totalDays: 15, usedDays: 7.5, remainingDays: 7.5, editable: true,
         weeklyUsages: [
           { month: 11, week: 1, days: 1, dates: [{ date: "2026-11-05", label: "연차", days: 1 }] },
           { month: 12, week: 3, days: 0.5, dates: [{ date: "2026-12-17", label: "오전 반차", days: 0.5 }] },
         ] },
       { memberId: 2, memberName: "이순신", confirmedDays: 15, carriedDays: 1, totalDays: 16, usedDays: 4, remainingDays: 12, weeklyUsages: [], editable: true },
-    ]);
+    ];
+    vi.mocked(getAnnualLeave).mockImplementation((id) => Promise.resolve(leaves.find((leave) => leave.memberId === id)!));
   });
 
   it("반반차는 시간 대신 오전과 오후를 선택한다", () => {
@@ -175,18 +176,19 @@ describe("WorkStatusForm", () => {
     const select = screen.getByLabelText("대상자", { selector: "input" }) as HTMLInputElement;
     await waitFor(() => expect(select.value).toBe("홍길동"));
     const gauge = await screen.findByRole("meter", { name: "연차 사용량" });
-    expect(listAnnualLeaves).toHaveBeenCalledWith(2026);
+    // 보고 있는 팀의 표가 아니라 대상자를 직접 조회
+    expect(getAnnualLeave).toHaveBeenCalledWith(1, 2026);
     expect(gauge.getAttribute("aria-valuetext")).toBe("총 15일 중 7.5일 사용");
     expect(select.disabled).toBe(false);
     fireEvent.click(select);
     fireEvent.click(await screen.findByRole("option", { name: "이순신", hidden: true }));
     await waitFor(() => expect(select.value).toBe("이순신"));
-    expect(gauge.getAttribute("aria-valuetext")).toBe("총 16일 중 4일 사용");
+    await waitFor(() => expect(screen.getByRole("meter", { name: "연차 사용량" }).getAttribute("aria-valuetext")).toBe("총 16일 중 4일 사용"));
     expect(screen.getByText("12일")).toBeTruthy();
   });
 
   it("연차 정보를 불러오지 못해도 근무 상황을 등록할 수 있다", async () => {
-    vi.mocked(listAnnualLeaves).mockRejectedValue(new Error("연차 조회 실패"));
+    vi.mocked(getAnnualLeave).mockRejectedValue(new Error("연차 조회 실패"));
     renderForm();
 
     expect(await screen.findByText("연차 정보를 불러오지 못했습니다.")).toBeTruthy();

@@ -38,6 +38,11 @@ export function listAnnualLeaves(year: number): Promise<AnnualLeaveSummaryDto[]>
   return apiFetch<AnnualLeaveSummaryDto[]>(`/api/annual-leaves?year=${year}`);
 }
 
+// 보고 있는 팀과 관계없이 팀원 한 명의 연차
+export function getAnnualLeave(memberId: number, year: number): Promise<AnnualLeaveSummaryDto> {
+  return apiFetch<AnnualLeaveSummaryDto>(`/api/annual-leaves/${memberId}?year=${year}`);
+}
+
 export function updateAnnualLeave(
   memberId: number,
   year: number,

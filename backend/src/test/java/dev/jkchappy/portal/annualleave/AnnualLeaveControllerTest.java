@@ -73,6 +73,18 @@ class AnnualLeaveControllerTest {
   }
 
   @Test
+  void get_returnsMemberSummary() throws Exception {
+    when(annualLeaveService.findByMember(3L, 2026, 1L)).thenReturn(new AnnualLeaveSummaryResponse(
+      3L, "홍길동", new BigDecimal("15"), BigDecimal.ZERO, new BigDecimal("15"),
+      new BigDecimal("2"), new BigDecimal("13"), List.of(), true));
+
+    mockMvc.perform(get("/api/annual-leaves/3").param("year", "2026").with(loginAs(1L)))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.memberId").value(3))
+      .andExpect(jsonPath("$.data.remainingDays").value(13));
+  }
+
+  @Test
   void update_withoutUserHeader_returns401() throws Exception {
     mockMvc.perform(put("/api/annual-leaves/1").param("year", "2026")
         .contentType(MediaType.APPLICATION_JSON)

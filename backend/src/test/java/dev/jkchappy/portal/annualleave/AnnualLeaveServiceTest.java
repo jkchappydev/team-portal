@@ -243,4 +243,52 @@ class AnnualLeaveServiceTest {
       .containsExactly("운영 담당");
     assertThat(service().findByYear(2026, 2L, null)).isEmpty();
   }
+
+  private Member teamMember(long id, String team, boolean admin) {
+    Member member = member(id, "팀원" + id);
+    ReflectionTestUtils.setField(member, "team", team);
+    ReflectionTestUtils.setField(member, "admin", admin);
+    return member;
+  }
+
+  // 관리자가 어느 팀을 보고 있든 대상자 기준으로 집계하고 출장·외근은 차감하지 않음
+  @Test
+  void findByMember_adminReadsOtherTeamMember() {
+    when(memberService.getActiveMember(1L)).thenReturn(teamMember(1L, "개발팀", true));
+    when(memberRepository.findById(2L)).thenReturn(Optional.of(teamMember(2L, "운영팀", false)));
+    when(balanceRepository.findByMemberIdAndYear(2L, 2026)).thenReturn(Optional.of(
+      AnnualLeaveBalance.create(2L, 2026, new BigDecimal("15"), BigDecimal.ONE)));
+    when(workStatusRepository.findMemberOverlapping(2L, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31)))
+      .thenReturn(List.of(
+        status(2L, WorkStatusType.LEAVE, LocalDate.of(2026, 11, 6), LocalDate.of(2026, 11, 9)),
+        status(2L, WorkStatusType.HALF_DAY, LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 10)),
+        status(2L, WorkStatusType.BUSINESS_TRIP, LocalDate.of(2026, 11, 11), LocalDate.of(2026, 11, 12)),
+        status(2L, WorkStatusType.OUTSIDE_WORK, LocalDate.of(2026, 11, 13), LocalDate.of(2026, 11, 13))));
+
+    AnnualLeaveSummaryResponse result = service().findByMember(2L, 2026, 1L);
+
+    assertThat(result.memberId()).isEqualTo(2L);
+    assertThat(result.usedDays()).isEqualByComparingTo("2.5");
+    assertThat(result.remainingDays()).isEqualByComparingTo("13.5");
+  }
+
+  // 소속 팀이 없어도 본인 연차는 조회
+  @Test
+  void findByMember_selfWithoutTeam_isAllowed() {
+    Member self = teamMember(1L, null, false);
+    when(memberService.getActiveMember(1L)).thenReturn(self);
+    when(memberRepository.findById(1L)).thenReturn(Optional.of(self));
+
+    assertThat(service().findByMember(1L, 2026, 1L).memberId()).isEqualTo(1L);
+  }
+
+  @Test
+  void findByMember_otherTeamByRegularMember_isForbidden() {
+    when(memberService.getActiveMember(1L)).thenReturn(teamMember(1L, "개발팀", false));
+    when(memberRepository.findById(2L)).thenReturn(Optional.of(teamMember(2L, "운영팀", false)));
+
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> service().findByMember(2L, 2026, 1L))
+      .isInstanceOfSatisfying(dev.jkchappy.portal.common.BusinessException.class,
+        e -> assertThat(e.getErrorCode()).isEqualTo(dev.jkchappy.portal.common.ErrorCode.FORBIDDEN));
+  }
 }

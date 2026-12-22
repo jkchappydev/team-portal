@@ -3,8 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { AnnualLeaveSummaryDto } from "../api/annualLeaves";
 import type { WorkStatusDto } from "../api/workStatuses";
 import { todayString } from "../wbs/wbsTree";
-import { useActiveTeam } from "../useActiveTeam";
-import { annualLeaveQuery } from "./annualLeaveQuery";
+import { memberAnnualLeaveQuery } from "./annualLeaveQuery";
 import { leaveChange } from "./leaveChange";
 
 const dayFormat = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 });
@@ -23,13 +22,11 @@ interface BalancePanelProps {
 }
 
 export function AnnualLeaveBalancePanel({ year, memberId, replaced, next, previewColor }: BalancePanelProps) {
-  const team = useActiveTeam();
-  const { data, isPending, isError } = useQuery({
-    ...annualLeaveQuery(year, team),
+  const { data: balance, isPending, isError } = useQuery({
+    ...memberAnnualLeaveQuery(year, Number(memberId)),
     enabled: memberId !== null,
     staleTime: 30_000,
   });
-  const balance = memberId === null ? undefined : data?.find((item) => item.memberId === Number(memberId));
   const title = `${year}년 잔여 연차`;
 
   return (
@@ -42,8 +39,7 @@ export function AnnualLeaveBalancePanel({ year, memberId, replaced, next, previe
               <Skeleton height={5} animate={false} />
               <Skeleton height={12} width="65%" animate={false} />
             </Stack>
-            : isError ? <Text size="xs" c="dimmed" role="status">연차 정보를 불러오지 못했습니다.</Text>
-            : <Text size="xs" c="dimmed">대상자의 연차 정보가 없습니다.</Text>}
+            : isError && <Text size="xs" c="dimmed" role="status">연차 정보를 불러오지 못했습니다.</Text>}
         </>
       )}
     </Stack>

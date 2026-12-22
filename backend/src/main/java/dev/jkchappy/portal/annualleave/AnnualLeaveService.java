@@ -59,6 +59,28 @@ public class AnnualLeaveService {
     return summarize(year, memberRepository.findVisibleInYear(LocalDate.of(year, 1, 1)));
   }
 
+  // 근무 상황 입력 창용: 연차는 사람 기준이라 보고 있는 팀과 관계없이 대상자 한 명을 조회
+  // 본인과 같은 팀 팀원은 누구나, 다른 팀 팀원은 관리자·개발자만
+  @Transactional(readOnly = true)
+  public AnnualLeaveSummaryResponse findByMember(Long memberId, int year, Long userId) {
+    validateYear(year);
+    Member viewer = memberService.getActiveMember(userId);
+    Member member = memberRepository.findById(memberId)
+      .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    boolean sameTeam = viewer.getTeam() != null && viewer.getTeam().equals(member.getTeam());
+    if (!userId.equals(memberId) && !sameTeam && !viewer.isAdmin() && !viewer.isDeveloper()) {
+      throw new BusinessException(ErrorCode.FORBIDDEN, "다른 팀 팀원의 연차는 관리자만 조회할 수 있습니다.");
+    }
+    // 출장·외근은 연차 집계 대상이 아님
+    List<WorkStatus> statuses = workStatusRepository
+      .findMemberOverlapping(memberId, LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31)).stream()
+      .filter(status -> status.getType() != WorkStatusType.BUSINESS_TRIP
+        && status.getType() != WorkStatusType.OUTSIDE_WORK)
+      .toList();
+    return toResponse(member, balanceRepository.findByMemberIdAndYear(memberId, year).orElse(null),
+      calculateUsage(year, statuses).getOrDefault(memberId, new TreeMap<>()));
+  }
+
   private List<AnnualLeaveSummaryResponse> summarize(int year, List<Member> members) {
     Map<Long, AnnualLeaveBalance> balances = balanceRepository.findByYear(year).stream()
       .collect(Collectors.toMap(AnnualLeaveBalance::getMemberId, Function.identity()));
@@ -105,10 +127,15 @@ public class AnnualLeaveService {
 
   // 팀원별 (월*10+주) → 사용 일수와 날짜. 연도 밖 날짜와 기간 연차의 주말은 제외
   private Map<Long, TreeMap<Integer, WeekUsage>> calculateUsage(int year) {
+    return calculateUsage(year,
+      workStatusRepository.findLeaveOverlapping(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31)));
+  }
+
+  private Map<Long, TreeMap<Integer, WeekUsage>> calculateUsage(int year, List<WorkStatus> statuses) {
     LocalDate from = LocalDate.of(year, 1, 1);
     LocalDate to = LocalDate.of(year, 12, 31);
     Map<Long, TreeMap<Integer, WeekUsage>> result = new HashMap<>();
-    for (WorkStatus status : workStatusRepository.findLeaveOverlapping(from, to)) {
+    for (WorkStatus status : statuses) {
       TreeMap<Integer, WeekUsage> usage = result.computeIfAbsent(status.getMemberId(),
         id -> new TreeMap<>());
       boolean official = status.getType() == WorkStatusType.OFFICIAL_LEAVE;
