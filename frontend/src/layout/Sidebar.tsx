@@ -44,7 +44,7 @@ export function Sidebar({ user }: Props) {
     return collapsed ? [...prev, section] : prev.filter((s) => s !== section);
   });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces", activeTeam, me?.team], queryFn: listSpaces, enabled: user !== null });
-  // 다른 팀이 이 팀 팀원을 담당자로 지정한 프로젝트·페이지
+  // 다른 팀이 본인을 담당자로 지정한 프로젝트·페이지
   const { data: shared = [] } = useSharedSpaces(user !== null);
   const [sharedCollapsed, toggleShared] = useSectionCollapsed("SHARED");
   // 프로젝트·페이지 중 고르는 창을 연 칸 (내부/외부 프로젝트, 이름은 만든 뒤 열린 화면의 제목 칸에서 입력)
@@ -149,8 +149,8 @@ export function Sidebar({ user }: Props) {
               </Collapse>
             </Stack>
           ))}
-          {/* 외부 프로젝트 아래: 다른 팀 프로젝트·페이지 중 이 팀 팀원이 담당자로 지정된 것 (여기서 만들거나 끌어 옮기지 않음) */}
-          {viewedTeam && (
+          {/* 외부 프로젝트 아래: 다른 팀 프로젝트·페이지 중 본인이 담당자로 지정된 것 (소속 팀이 없어도 있으면 보임, 여기서 만들거나 끌어 옮기지 않음) */}
+          {(viewedTeam || shared.length > 0) && (
             <Stack gap={0}>
               <SidebarSectionHeader label="공유된 프로젝트" collapsed={sharedCollapsed} onToggle={toggleShared} />
               <Collapse expanded={!sharedCollapsed} transitionDuration={180}>

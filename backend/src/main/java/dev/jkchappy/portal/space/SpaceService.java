@@ -82,12 +82,14 @@ public class SpaceService {
   // 공유된 프로젝트로 보일 최대 페이지 수
   static final int SHARED_LIMIT = 200;
 
-  // 다른 팀 프로젝트·페이지 중 이 팀 팀원이 사람 속성(담당자 등)에 지정된 것 (상위가 이미 공유됐으면 상위만, 프로젝트 이름순)
+  // 다른 팀 프로젝트·페이지 중 본인이 사람 속성(담당자 등)에 지정된 것 (상위가 이미 공유됐으면 상위만, 프로젝트 이름순)
   @Transactional(readOnly = true)
   public List<SharedItemResponse> findShared(Long userId, String requestedTeam) {
-    String team = visibleTeam(userId, requestedTeam);
-    if (team == null) return List.of();
-    List<SharedDocumentRow> rows = documentRepository.findSharedWithTeam(team, SHARED_LIMIT);
+    // 소속 팀이 없는 사람도 지정된 것은 볼 수 있음
+    String ownTeam = memberRepository.findById(userId)
+      .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND)).getTeam();
+    List<SharedDocumentRow> rows = documentRepository.findSharedWithMember(userId, Objects.requireNonNullElse(ownTeam, ""),
+      Objects.requireNonNullElse(visibleTeam(userId, requestedTeam), ""), SHARED_LIMIT);
     if (rows.isEmpty()) return List.of();
     List<Long> spaceIds = rows.stream().map(SharedDocumentRow::getSpaceId).distinct().toList();
     Map<Long, Space> spaces = new HashMap<>();

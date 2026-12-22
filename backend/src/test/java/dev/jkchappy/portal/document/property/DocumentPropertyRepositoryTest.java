@@ -104,29 +104,32 @@ class DocumentPropertyRepositoryTest {
     assertThat(people(doc.getId())).containsExactly(b);
   }
 
-  // 다른 팀 페이지 중 이 팀 재직 팀원이 지정된 것만 (자기 팀·지운 페이지·퇴사자만 지정된 페이지는 빠짐)
+  // 다른 팀 페이지 중 본인이 지정된 것만 (자기 팀·지운 페이지·동료만 지정된 페이지는 빠짐)
   @Test
-  void findSharedWithTeam_returnsOtherTeamPagesWithAssignedMember() {
+  void findSharedWithMember_returnsOnlyOwnAssignmentsInOtherTeams() {
     Long planner = member("기획 담당", "기획팀").getId();
-    Member left = member("퇴사자", "기획팀");
-    left.deactivate();
+    Long colleague = member("기획 동료", "기획팀").getId();
     Document shared = teamPage("개발팀", "화면 설계");
+    Document colleagueOnly = teamPage("개발팀", "동료 문서");
     Document own = teamPage("기획팀", "기획팀 문서");
     Document trashed = teamPage("개발팀", "지운 문서");
     trashed.softDelete();
-    Document leftOnly = teamPage("개발팀", "퇴사자 문서");
     assign(shared, String.valueOf(planner));
+    assign(colleagueOnly, String.valueOf(colleague));
     assign(own, String.valueOf(planner));
     assign(trashed, String.valueOf(planner));
-    assign(leftOnly, String.valueOf(left.getId()));
     entityManager.flush();
 
-    List<SharedDocumentRow> rows = documentRepository.findSharedWithTeam("기획팀", 200);
+    List<SharedDocumentRow> rows = documentRepository.findSharedWithMember(planner, "기획팀", "기획팀", 200);
 
+    // 같은 팀 동료가 지정된 페이지는 보이지 않음
     assertThat(rows).extracting(SharedDocumentRow::getTitle).containsExactly("화면 설계");
     assertThat(rows.getFirst().getSpaceId()).isEqualTo(shared.getSpaceId());
-    // 기획팀 사람만 지정됐으므로 개발팀에는 공유된 페이지가 없음
-    assertThat(documentRepository.findSharedWithTeam("개발팀", 200)).isEmpty();
+    // 그 팀을 보고 있으면 팀 프로젝트 목록에 이미 있으므로 제외
+    assertThat(documentRepository.findSharedWithMember(planner, "기획팀", "개발팀", 200)).isEmpty();
+    // 소속 팀이 없으면 지정된 모든 팀의 페이지
+    assertThat(documentRepository.findSharedWithMember(planner, "", "", 200))
+      .extracting(SharedDocumentRow::getTitle).containsExactlyInAnyOrder("화면 설계", "기획팀 문서");
   }
 
   private void assign(Document doc, String people) {

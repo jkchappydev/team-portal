@@ -33,7 +33,7 @@ public class SpaceController {
     return ApiResponse.ok(spaceService.findAll(userId, TeamHeader.decode(team)));
   }
 
-  // 다른 팀이 이 팀 팀원을 담당자로 지정한 프로젝트·페이지 (사이드바 공유된 프로젝트)
+  // 다른 팀이 본인을 담당자로 지정한 프로젝트·페이지 (사이드바 공유된 프로젝트)
   @GetMapping("/shared")
   public ApiResponse<List<SharedItemResponse>> shared(@CurrentUser Long userId,
     @RequestHeader(value = TeamHeader.NAME, required = false) String team) {

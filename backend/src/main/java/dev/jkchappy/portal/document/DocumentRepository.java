@@ -80,14 +80,16 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
   List<Document> findRecentlyUpdated(@Param("team") String team, @Param("limit") int limit);
 
   // 기존 하위 항목을 본문에 페이지 블록으로 붙일 대상에서 이 문서를 빼고 뺀 행 수를 돌려줌 (1이면 처음 가져감)
-  // 그 팀 팀원이 사람 속성(담당자 등)에 지정된 다른 팀의 페이지 (사이드바 공유된 프로젝트, 본문은 빼고 표시에 필요한 값만)
+  // 본인이 사람 속성(담당자 등)에 지정된 다른 팀의 페이지 (사이드바 공유된 프로젝트, 본문은 빼고 표시에 필요한 값만)
+  // 자기 팀과 지금 보는 팀의 페이지는 팀 프로젝트 목록에 이미 보이므로 제외 (팀이 없으면 빈 문자열)
   @Query(value = "select d.id as id, d.space_id as spaceId, d.parent_id as parentId, d.title as title, d.icon as icon, "
     + "d.kind as kind from document d join space s on s.id = d.space_id "
-    + "where d.id in (select p.document_id from document_person p join member m on m.id = p.member_id "
-    + "where m.team = :team and m.active) "
-    + "and d.deleted_at is null and s.deleted_at is null and s.team is not null and s.team <> :team and d.kind <> 'WBS' "
+    + "where d.id in (select p.document_id from document_person p where p.member_id = :memberId) "
+    + "and d.deleted_at is null and s.deleted_at is null and s.team is not null "
+    + "and s.team <> :ownTeam and s.team <> :viewedTeam and d.kind <> 'WBS' "
     + "order by d.id limit :limit", nativeQuery = true)
-  List<SharedDocumentRow> findSharedWithTeam(@Param("team") String team, @Param("limit") int limit);
+  List<SharedDocumentRow> findSharedWithMember(@Param("memberId") Long memberId, @Param("ownTeam") String ownTeam,
+    @Param("viewedTeam") String viewedTeam, @Param("limit") int limit);
 
   // 최상위 페이지들 안의 살아 있는 페이지 id와 상위 페이지 id (공유된 페이지끼리 상하위인지 판단용)
   @Query("select d.id, d.parentId from Document d where d.spaceId in :spaceIds and d.deletedAt is null")

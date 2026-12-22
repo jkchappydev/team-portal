@@ -63,7 +63,7 @@ class SpaceControllerTest {
     org.mockito.Mockito.verify(spaceService).findAll(1L, null);
   }
 
-  // 공유된 프로젝트는 고른 팀 기준으로 조회하고, 경로가 프로젝트 id로 해석되지 않음
+  // 공유된 프로젝트는 로그인한 본인과 보는 팀으로 조회하고, 경로가 프로젝트 id로 해석되지 않음
   @Test
   void sharedSpaces_decodesTeamHeader() throws Exception {
     mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/spaces/shared")

@@ -348,6 +348,31 @@ class SpaceServiceTest {
       .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
   }
 
+  // 관리자가 다른 팀을 보고 있어도 그 팀 팀원이 아닌 본인이 지정된 것만 조회
+  @Test
+  void findShared_adminViewingOtherTeam_usesOwnMemberId() {
+    Member admin = Member.create("관리자");
+    admin.changeTeam("기획팀");
+    ReflectionTestUtils.setField(admin, "admin", true);
+    when(memberRepository.findById(1L)).thenReturn(Optional.of(admin));
+    SpaceService service = new SpaceService(spaceRepository, documentRepository, memberRepository, new TeamService("기획팀,개발팀"));
+
+    assertThat(service.findShared(1L, "개발팀")).isEmpty();
+
+    org.mockito.Mockito.verify(documentRepository).findSharedWithMember(1L, "기획팀", "개발팀", SpaceService.SHARED_LIMIT);
+  }
+
+  // 소속 팀이 없는 사람도 본인이 지정된 것은 조회
+  @Test
+  void findShared_memberWithoutTeam_isQueried() {
+    when(memberRepository.findById(1L)).thenReturn(Optional.of(Member.create("소속 없음")));
+    SpaceService service = new SpaceService(spaceRepository, documentRepository, memberRepository, new TeamService("기획팀"));
+
+    assertThat(service.findShared(1L, null)).isEmpty();
+
+    org.mockito.Mockito.verify(documentRepository).findSharedWithMember(1L, "", "", SpaceService.SHARED_LIMIT);
+  }
+
   // 다른 팀이 담당자로 지정한 프로젝트·페이지: 상위가 이미 공유된 하위 페이지는 빼고 프로젝트 이름순, 프로젝트(본문) 먼저
   @Test
   void findShared_hidesPagesUnderSharedParent() {
@@ -356,7 +381,7 @@ class SpaceServiceTest {
     when(memberRepository.findById(1L)).thenReturn(Optional.of(planner));
     Space app = teamSpace(10L, "나 앱", "개발팀", 100L);
     Space site = teamSpace(20L, "가 사이트", "운영팀", 200L);
-    when(documentRepository.findSharedWithTeam("기획팀", SpaceService.SHARED_LIMIT)).thenReturn(List.of(
+    when(documentRepository.findSharedWithMember(1L, "기획팀", "기획팀", SpaceService.SHARED_LIMIT)).thenReturn(List.of(
       new Row(100L, 10L, null, "나 앱", null, "PAGE"),
       new Row(101L, 10L, null, "앱 하위", null, "PAGE"),
       new Row(201L, 20L, null, "설계", null, "PAGE"),

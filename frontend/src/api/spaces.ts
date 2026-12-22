@@ -46,7 +46,7 @@ export function restoreSpace(id: number): Promise<void> {
   return apiFetch<void>(`/api/spaces/${id}/restore`, { method: "POST" });
 }
 
-// 사이드바 공유된 프로젝트 한 줄: 다른 팀이 이 팀 팀원을 담당자로 지정한 프로젝트(home: 본문 페이지)나 그 안의 페이지
+// 사이드바 공유된 프로젝트 한 줄: 다른 팀이 본인을 담당자로 지정한 프로젝트(home: 본문 페이지)나 그 안의 페이지
 export interface SharedItemDto {
   documentId: number;
   title: string | null;

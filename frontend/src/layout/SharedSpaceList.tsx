@@ -4,7 +4,7 @@ import type { SharedItemDto } from "../api/spaces";
 import { itemPath } from "../documents/itemPath";
 import { PageIcon } from "../documents/PageIconView";
 
-// 사이드바 공유된 프로젝트 목록: 다른 팀 프로젝트·페이지 중 이 팀 팀원이 담당자로 지정된 것 (끌어 옮기기·메뉴 없음, 마우스를 올리면 원래 팀과 위치)
+// 사이드바 공유된 프로젝트 목록: 다른 팀 프로젝트·페이지 중 본인이 담당자로 지정된 것 (끌어 옮기기·메뉴 없음, 마우스를 올리면 원래 팀과 위치)
 export function SharedSpaceList({ items }: { items: SharedItemDto[] }) {
   if (items.length === 0) {
     return <Text size="xs" c="dimmed" px={8} py={4} data-testid="shared-list-empty">비어 있음</Text>;

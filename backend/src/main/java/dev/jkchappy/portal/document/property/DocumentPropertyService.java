@@ -100,7 +100,7 @@ public class DocumentPropertyService {
     syncPeople(targetId);
   }
 
-  // 사람 속성 값이 바뀌면 지정된 팀원 목록을 다시 만듦 (다른 팀원이 지정되면 그 팀 사이드바의 공유된 프로젝트에 보임)
+  // 사람 속성 값이 바뀌면 지정된 팀원 목록을 다시 만듦 (다른 팀원이 지정되면 그 사람 사이드바의 공유된 프로젝트에 보임)
   private void syncPeople(Long documentId) {
     propertyRepository.clearPeople(documentId);
     propertyRepository.fillPeople(documentId);
