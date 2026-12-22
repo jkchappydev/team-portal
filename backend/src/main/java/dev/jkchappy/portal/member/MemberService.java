@@ -152,6 +152,24 @@ public class MemberService {
     move(memberId, beforeId);
   }
 
+  // 화면에서 끌어서 순서 변경: 관리자·개발자는 모든 부서원, 그 외는 자기 팀 안에서만 (볼 수 있는 팀 범위와 같음)
+  @Transactional
+  public void moveBy(Long actorId, Long memberId, Long beforeId) {
+    Member actor = getActiveMember(actorId);
+    if (!actor.isAdmin() && !actor.isDeveloper()) {
+      requireSameTeam(actor, memberId);
+      if (beforeId != null) requireSameTeam(actor, beforeId);
+    }
+    move(memberId, beforeId);
+  }
+
+  private void requireSameTeam(Member actor, Long memberId) {
+    Member member = memberRepository.findById(memberId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    if (actor.getTeam() == null || !actor.getTeam().equals(member.getTeam())) {
+      throw new BusinessException(ErrorCode.FORBIDDEN, "같은 팀의 팀원 순서만 변경할 수 있습니다.");
+    }
+  }
+
   @Transactional
   public void move(Long memberId, Long beforeId) {
     List<Member> members = new ArrayList<>(MemberOrder.sorted(memberRepository.lockAllForOrder()));

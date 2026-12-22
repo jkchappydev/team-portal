@@ -2844,6 +2844,8 @@ html[data-glass] .app-tab-bar > .app-tab-add.app-tab-add:not(:disabled, [data-di
 
 /* 주간보고 모아보기 표: 팀원 열(왼쪽)과 지난주·다음 주 계획 열(오른쪽)은 고정, 프로젝트 열만 가로 스크롤 */
 .wr-team-table { table-layout: fixed; }
+/* 팀원 순서 손잡이: 표 칸이 바깥을 잘라내므로 연차 표와 달리 이름 칸 안쪽 여백에 둠 */
+.wr-team-table .member-drag-handle { left: -2px; }
 .wr-team-table .wr-pin-left, .wr-team-table .wr-pin-carry, .wr-team-table .wr-pin-plan {
   position: sticky; z-index: 1; background: var(--mantine-color-body);
 }
@@ -2858,6 +2860,10 @@ html[data-glass] .app-tab-bar > .app-tab-add.app-tab-add:not(:disabled, [data-di
 .wr-team-table tr { border-bottom: 0; }
 .wr-team-table { --wr-row-line: inset 0 -1px var(--sheet-line); }
 .wr-team-table tbody tr:last-child { --wr-row-line: 0 0 transparent; }
+/* 놓일 자리 선: 줄에 ::after를 붙이면 열 폭이 고정된 이 표에서는 칸이 하나 더 생겨 끄는 동안 열 폭이 줄어듦 → 칸 그림자로 그림 */
+.wr-team-table tbody tr[data-member-drop]::after { content: none; }
+.wr-team-table tbody tr[data-member-drop="before"] { --wr-row-line: inset 0 2px var(--mantine-primary-color-filled), inset 0 -1px var(--sheet-line); }
+.wr-team-table tbody tr[data-member-drop="after"] { --wr-row-line: inset 0 -2px var(--mantine-primary-color-filled); }
 .wr-team-table td, .wr-team-table th { box-shadow: var(--wr-row-line); }
 /* 고정 칸은 표 칸 테두리(border-collapse)를 배경으로 덮으므로, 지난주·다음 주 사이 세로줄은 위 그림자로 그림 */
 .wr-team-table .wr-pin-carry { right: 320px; width: 136px; min-width: 136px; box-shadow: inset 1px 0 var(--sheet-strong-line); }

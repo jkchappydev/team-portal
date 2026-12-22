@@ -145,8 +145,8 @@ describe("AnnualLeaveTable", () => {
     await waitFor(() => expect(updateAnnualLeave).toHaveBeenCalledWith(1, 2026, { confirmedDays: 16, carriedDays: 1 }));
   });
 
-  it("관리자는 손잡이로 순서를 바꾸고 서버에 저장한다", async () => {
-    vi.mocked(useCurrentUser).mockReturnValue({ user: { id: 1, name: "관리자", active: true, admin: true }, me: null });
+  it("관리자가 아니어도 손잡이로 순서를 바꾸고 서버에 저장한다", async () => {
+    vi.mocked(useCurrentUser).mockReturnValue({ user: { id: 1, name: "첫째", active: true, admin: false }, me: null });
     vi.mocked(listAnnualLeaves).mockResolvedValueOnce([
       { memberId: 1, memberName: "첫째", confirmedDays: 0, carriedDays: 0, totalDays: 0, usedDays: 0, remainingDays: 0, weeklyUsages: [], editable: true },
       { memberId: 2, memberName: "둘째", confirmedDays: 0, carriedDays: 0, totalDays: 0, usedDays: 0, remainingDays: 0, weeklyUsages: [], editable: true },

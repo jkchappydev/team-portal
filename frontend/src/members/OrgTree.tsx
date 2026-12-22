@@ -199,6 +199,7 @@ export function OrgTree({ members, renderMemberActions, renderMemberBadges, canD
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ADMIN_TEAMS_KEY });
       void queryClient.invalidateQueries({ queryKey: ["annualLeaves"] });
+      void queryClient.invalidateQueries({ queryKey: ["weeklyReport", "team"] });
       onMembersChanged();
     },
   });

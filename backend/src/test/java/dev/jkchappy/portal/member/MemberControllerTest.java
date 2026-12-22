@@ -71,20 +71,21 @@ class MemberControllerTest {
   }
 
   @Test
-  void reorderRequiresAdmin() throws Exception {
-    doThrow(new BusinessException(ErrorCode.ADMIN_REQUIRED)).when(accountService).requireAdmin(1L);
+  void reorderOutsideOwnTeamIsForbidden() throws Exception {
+    doThrow(new BusinessException(ErrorCode.FORBIDDEN)).when(memberService).moveBy(1L, 2L, 3L);
     mockMvc.perform(patch("/api/members/2/position").with(loginAs(1L))
         .contentType(MediaType.APPLICATION_JSON).content("{\"beforeId\":3}"))
       .andExpect(status().isForbidden())
-      .andExpect(jsonPath("$.error.code").value("ADMIN_REQUIRED"));
+      .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
   }
 
   @Test
-  void adminCanReorder() throws Exception {
+  void memberCanReorderWithoutAdmin() throws Exception {
+    lenient().doThrow(new BusinessException(ErrorCode.ADMIN_REQUIRED)).when(accountService).requireAdmin(1L);
     mockMvc.perform(patch("/api/members/2/position").with(loginAs(1L))
         .contentType(MediaType.APPLICATION_JSON).content("{\"beforeId\":3}"))
       .andExpect(status().isNoContent());
-    verify(memberService).move(2L, 3L);
+    verify(memberService).moveBy(1L, 2L, 3L);
   }
 
   @Test

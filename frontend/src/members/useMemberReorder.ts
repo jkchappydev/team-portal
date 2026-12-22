@@ -11,6 +11,7 @@ export function useMemberReorder(ids: number[], enabled: boolean) {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["members"] });
       void queryClient.invalidateQueries({ queryKey: ["annualLeaves"] });
+      void queryClient.invalidateQueries({ queryKey: ["weeklyReport", "team"] });
     },
   });
   const start = (event: DragEvent<HTMLElement>, id: number) => {

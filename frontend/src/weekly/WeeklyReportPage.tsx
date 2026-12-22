@@ -2,6 +2,9 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMediaQuery } from "@mantine/hooks";
 import { ActionIcon, Alert, Badge, Box, Button, Checkbox, Collapse, Group, Paper, Progress, Skeleton, Stack, Table, Text, Title, UnstyledButton } from "@mantine/core";
 import { RankBadge, ToneBadge } from "../members/RankBadge";
+import { useMemberReorder } from "../members/useMemberReorder";
+import { useCurrentUser } from "../user/currentUser";
+import { useReorderAnimation } from "../layout/reorderAnimation";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { listSpaces } from "../api/spaces";
@@ -238,6 +241,11 @@ export function WeeklyReportPage() {
   const statuses = [...new Map(statusQueries.flatMap((q) => q.data ?? []).map((s) => [s.id, s])).values()]
     .filter((s) => s.startDate <= friday && monday <= s.endDate);
   const members = team.data?.members ?? [];
+  // 팀원 순서: 부서원 목록·연차 표와 함께 쓰는 순서, 보이는 팀의 팀원은 누구나 끌어서 바꿈 (서버도 자기 팀만 허용)
+  const { user } = useCurrentUser();
+  const reorder = useMemberReorder(members.map((m) => m.memberId), !!user);
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  useReorderAnimation(bodyRef);
   const allColumns = projectColumns(spaces);
   // 체크를 푼 프로젝트는 이번 주 진행 사항 열에서 숨김
   const projectIds = new Set(allColumns.map((c) => c.id));
@@ -339,6 +347,7 @@ export function WeeklyReportPage() {
       )}
 
       {team.isError && <Alert color="red">주간 업무를 불러오지 못했습니다.</Alert>}
+      {reorder.error && <Alert color="red">팀원 순서를 저장하지 못했습니다.</Alert>}
 
       {mobile ? (
         // 좁은 화면: 제출 줄 오른쪽에 프로젝트 고르기 버튼, 누르면 그 아래로 체크 목록을 펼침
@@ -422,13 +431,17 @@ export function WeeklyReportPage() {
                   </Table.Tr>
                 )}
               </Table.Thead>
-              <Table.Tbody>
+              <Table.Tbody ref={bodyRef}>
                 {members.map((m) => {
                   const work = workLine(statuses.filter((s) => s.memberId === m.memberId));
                   const rate = m.previousPlanCount ? m.previousPlanDone / m.previousPlanCount : 1;
                   return (
-                    <Table.Tr key={m.memberId} style={{ verticalAlign: "top" }}>
+                    <Table.Tr key={m.memberId} style={{ verticalAlign: "top" }} data-flip-id={`member-${m.memberId}`}
+                      data-member-drop={reorder.target?.id === m.memberId ? (reorder.target.after ? "after" : "before") : undefined}
+                      onDragOver={(event) => reorder.over(event, m.memberId)} onDrop={(event) => reorder.drop(event, m.memberId)}>
                       <Table.Td className="wr-pin-left">
+                        {user && <button type="button" className="member-drag-handle" draggable
+                          aria-label={`${m.name} 순서 변경`} onDragStart={(event) => reorder.start(event, m.memberId)} onDragEnd={reorder.end}>⠿</button>}
                         {/* 이름·직급은 줄바꿈하지 않음 */}
                         <Group gap={6} wrap="nowrap" style={{ whiteSpace: "nowrap" }}>
                           <Text size="sm" fw={600}>{m.name}</Text>

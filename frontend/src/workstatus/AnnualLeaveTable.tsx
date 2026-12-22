@@ -147,7 +147,7 @@ interface AnnualLeaveRowProps {
   year: number;
   currentWeek: CurrentWeek;
   last: boolean;
-  admin: boolean;
+  canReorder: boolean;
   reorder: ReturnType<typeof useMemberReorder>;
 }
 
@@ -203,7 +203,7 @@ function useBalanceInputs(item: AnnualLeaveSummaryDto, year: number) {
   };
 }
 
-function AnnualLeaveRow({ item, year, currentWeek, last, admin, reorder }: AnnualLeaveRowProps) {
+function AnnualLeaveRow({ item, year, currentWeek, last, canReorder, reorder }: AnnualLeaveRowProps) {
   const inputs = useBalanceInputs(item, year);
   // 월-주 → 사용 일수와 날짜
   const usage = new Map(item.weeklyUsages.map((u) => [`${u.month}-${u.week}`, u]));
@@ -213,7 +213,7 @@ function AnnualLeaveRow({ item, year, currentWeek, last, admin, reorder }: Annua
       onDragOver={(event) => reorder.over(event, item.memberId)} onDrop={(event) => reorder.drop(event, item.memberId)}>
       <td style={{ ...nameCell, ...lastRow(last), position: "relative", overflow: "visible", textAlign: "left", paddingLeft: 6, fontWeight: 600,
         color: item.editable ? undefined : "var(--mantine-color-dimmed)" }} title={item.memberName}>
-        {admin && <button type="button" className="member-drag-handle" draggable
+        {canReorder && <button type="button" className="member-drag-handle" draggable
           aria-label={`${item.memberName} 순서 변경`} onDragStart={(event) => reorder.start(event, item.memberId)} onDragEnd={reorder.end}>⠿</button>}
         {item.memberName}
       </td>
@@ -321,7 +321,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
   const activeTeam = useActiveTeam();
   const { data = [], error, isPending: loading } = useQuery(annualLeaveQuery(year, activeTeam));
   const { user } = useCurrentUser();
-  const reorder = useMemberReorder(data.map((item) => item.memberId), !!user?.admin);
+  const reorder = useMemberReorder(data.map((item) => item.memberId), !!user);
   // 순서를 바꾸면 팀원 줄들이 새 위치로 미끄러지게 (팀원 관리 화면과 같은 효과)
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   useReorderAnimation(bodyRef);
@@ -417,7 +417,7 @@ export function AnnualLeaveTable({ year }: { year: number }) {
                 year={year}
                 currentWeek={currentWeek}
                 last={index === data.length - 1}
-                admin={!!user?.admin}
+                canReorder={!!user}
                 reorder={reorder}
               />
             ))}

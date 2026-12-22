@@ -73,7 +73,6 @@ public class MemberController {
   @PatchMapping("/{id}/position")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void move(@PathVariable Long id, @RequestBody MoveRequest request, @CurrentUser Long userId) {
-    accountService.requireAdmin(userId);
-    memberService.move(id, request.beforeId());
+    memberService.moveBy(userId, id, request.beforeId());
   }
 }

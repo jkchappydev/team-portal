@@ -1,8 +1,9 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { moveMember } from "../api/members";
 import { listSpaces } from "../api/spaces";
 import { getTeamWeeklyReport } from "../api/weeklyReports";
 import type { MemberWeeklyReport } from "../api/weeklyReports";
@@ -10,6 +11,7 @@ import { listWorkStatuses } from "../api/workStatuses";
 import { useCurrentUser } from "../user/currentUser";
 import { WeeklyReportPage } from "./WeeklyReportPage";
 
+vi.mock("../api/members", async (original) => ({ ...(await original<typeof import("../api/members")>()), moveMember: vi.fn(async () => undefined) }));
 vi.mock("../api/spaces", () => ({ listSpaces: vi.fn() }));
 vi.mock("../api/weeklyReports", () => ({ getTeamWeeklyReport: vi.fn() }));
 vi.mock("../api/workStatuses", () => ({ listWorkStatuses: vi.fn() }));
@@ -61,6 +63,20 @@ describe("WeeklyReportPage", () => {
       </MantineProvider>,
     );
   }
+
+  it.each([true, false])("손잡이로 팀원 순서를 바꾸고, 저장한 뒤 표를 다시 받는다 (관리자 %s)", async (admin) => {
+    renderPage(admin);
+    const handle = await screen.findByLabelText("한지우 순서 변경");
+    const target = screen.getByText("오태윤").closest("tr")!;
+    const transfer = { clearData: vi.fn(), setData: vi.fn(), effectAllowed: "move" };
+    fireEvent.dragStart(handle, { dataTransfer: transfer });
+    fireEvent.dragOver(target, { clientY: -1, dataTransfer: transfer });
+    expect(target.getAttribute("data-member-drop")).toBe("before");
+    fireEvent.drop(target, { clientY: -1, dataTransfer: transfer });
+
+    await waitFor(() => expect(moveMember).toHaveBeenCalledWith(3, 2));
+    await waitFor(() => expect(getTeamWeeklyReport).toHaveBeenCalledTimes(2));
+  });
 
   it("제출 여부와 상관없이 미제출·작성 중 표시와 알림 버튼이 없다", async () => {
     renderPage(true);

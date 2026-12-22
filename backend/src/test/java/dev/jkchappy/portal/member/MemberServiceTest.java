@@ -3,6 +3,9 @@ package dev.jkchappy.portal.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dev.jkchappy.portal.common.BusinessException;
@@ -114,6 +117,53 @@ class MemberServiceTest {
     memberService.move(2L, 1L);
     assertThat(first.getSortOrder()).isEqualTo(1L);
     assertThat(second.getSortOrder()).isZero();
+  }
+
+  @Test
+  void moveBy_memberReordersOwnTeam() {
+    Member actor = teamMember(1L, "개발부");
+    Member mate = teamMember(2L, "개발부");
+    when(memberRepository.lockAllForOrder()).thenReturn(List.of(actor, mate));
+
+    memberService.moveBy(1L, 2L, 1L);
+
+    assertThat(mate.getSortOrder()).isZero();
+    assertThat(actor.getSortOrder()).isEqualTo(1L);
+  }
+
+  @Test
+  void moveBy_memberCannotTouchOtherTeam() {
+    teamMember(1L, "개발부");
+    teamMember(2L, "개발부");
+    teamMember(3L, "기획부");
+
+    // 다른 팀 사람을 옮기거나, 다른 팀 사람 앞으로 옮기는 것 모두 거절
+    for (Long[] move : new Long[][] {{3L, 1L}, {2L, 3L}}) {
+      assertThatThrownBy(() -> memberService.moveBy(1L, move[0], move[1]))
+        .isInstanceOfSatisfying(BusinessException.class,
+          e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+    }
+    verify(memberRepository, never()).lockAllForOrder();
+  }
+
+  @Test
+  void moveBy_adminReordersAnyTeam() {
+    Member admin = teamMember(1L, "개발부");
+    admin.grantAdmin();
+    Member other = teamMember(3L, "기획부");
+    when(memberRepository.lockAllForOrder()).thenReturn(List.of(admin, other));
+
+    memberService.moveBy(1L, 3L, 1L);
+
+    assertThat(other.getSortOrder()).isZero();
+  }
+
+  private Member teamMember(Long id, String team) {
+    Member member = Member.create("팀원" + id);
+    ReflectionTestUtils.setField(member, "id", id);
+    member.changeTeam(team);
+    lenient().when(memberRepository.findById(id)).thenReturn(Optional.of(member));
+    return member;
   }
 
   @Test
