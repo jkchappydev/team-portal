@@ -7,7 +7,7 @@ import { LIVE_TOPICS, useLiveRefresh } from "../api/live";
 import { holidayMonthQuery, workStatusMonthQuery } from "./monthQueries";
 import type { WorkStatusDto } from "../api/workStatuses";
 import { useCurrentUser } from "../user/currentUser";
-import { buildMonthGrid, expandToWeekdays, parseMonthParam, shiftMonth } from "./calendar";
+import { buildMonthGrid, expandByDate, parseMonthParam, shiftMonth } from "./calendar";
 import type { CalendarDay } from "./calendar";
 import { DayLabel } from "./DayLabel";
 import { calculateWeekMinHeight } from "./calendarLayout";
@@ -182,7 +182,7 @@ export function WorkStatusPage() {
   const { data: items = [], error, isPending: loading } = statusQuery;
   const { data: holidays = [], error: holidayError } = holidayQuery;
   const grid = useMemo(() => buildMonthGrid(year, month), [year, month]);
-  const byDate = useMemo(() => expandToWeekdays(items, year, month), [items, year, month]);
+  const byDate = useMemo(() => expandByDate(items, year, month), [items, year, month]);
   const holidaysByDate = useMemo(() => groupHolidaysByDate(holidays), [holidays]);
 
   const moveMonth = (delta: number) => {

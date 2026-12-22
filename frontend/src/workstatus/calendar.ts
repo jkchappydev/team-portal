@@ -43,8 +43,13 @@ export function buildMonthGrid(year: number, month: number): CalendarDay[][] {
   return weeks;
 }
 
-// 기간 항목을 해당 월의 평일(월~금)에만 펼쳐 날짜별로 배치
-export function expandToWeekdays(
+// 출장·외근은 주말 근무가 있어 주말에도 표시, 휴무·기타는 평일에만 표시
+function showsOnWeekend(type: WorkStatusDto["type"]): boolean {
+  return type === "BUSINESS_TRIP" || type === "OUTSIDE_WORK";
+}
+
+// 기간 항목을 해당 월 안에서 날짜별로 배치 (출장·외근이 아니면 주말 제외)
+export function expandByDate(
   items: WorkStatusDto[],
   year: number,
   month: number,
@@ -57,7 +62,7 @@ export function expandToWeekdays(
     const from = Math.max(toUtc(item.startDate), monthStart);
     const to = Math.min(toUtc(item.endDate), monthEnd);
     for (let ms = from; ms <= to; ms += DAY_MS) {
-      if (isWeekend(ms)) continue;
+      if (isWeekend(ms) && !showsOnWeekend(item.type)) continue;
       const key = toDateString(ms);
       const list = result.get(key);
       if (list) list.push(item);

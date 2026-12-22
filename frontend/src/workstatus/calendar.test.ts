@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkStatusDto } from "../api/workStatuses";
-import { annualLeaveDays, buildMonthGrid, expandToWeekdays, formatDateRange, leaveWeekRangeLabel, parseMonthParam } from "./calendar";
+import { annualLeaveDays, buildMonthGrid, expandByDate, formatDateRange, leaveWeekRangeLabel, parseMonthParam } from "./calendar";
 
 function item(id: number, startDate: string, endDate: string): WorkStatusDto {
   return {
@@ -42,19 +42,24 @@ describe("buildMonthGrid", () => {
   });
 });
 
-describe("expandToWeekdays", () => {
-  it("expandToWeekdays_skipsWeekends", () => {
-    const map = expandToWeekdays([item(1, "2026-11-11", "2026-11-17")], 2026, 11);
-    expect([...map.keys()].sort()).toEqual(["2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17"]);
+describe("expandByDate", () => {
+  it.each(["BUSINESS_TRIP", "OUTSIDE_WORK"] as const)("%s은 주말에도 표시한다", (type) => {
+    const map = expandByDate([{ ...item(1, "2026-08-01", "2026-08-03"), type }], 2026, 8);
+    expect([...map.keys()].sort()).toEqual(["2026-08-01", "2026-08-02", "2026-08-03"]);
   });
 
-  it("expandToWeekdays_clipsToMonth", () => {
-    const map = expandToWeekdays([item(1, "2026-10-30", "2026-11-03")], 2026, 11);
-    expect([...map.keys()].sort()).toEqual(["2026-11-02", "2026-11-03"]);
+  it.each(["LEAVE", "HALF_DAY", "QUARTER_DAY", "OFFICIAL_LEAVE", "OTHER"] as const)("%s는 주말에 표시하지 않는다", (type) => {
+    const map = expandByDate([{ ...item(1, "2026-11-13", "2026-11-16"), type }], 2026, 11);
+    expect([...map.keys()].sort()).toEqual(["2026-11-13", "2026-11-16"]);
+  });
+
+  it("조회한 달 밖의 날짜는 제외한다", () => {
+    const map = expandByDate([item(1, "2026-10-30", "2026-11-03")], 2026, 11);
+    expect([...map.keys()].sort()).toEqual(["2026-11-01", "2026-11-02", "2026-11-03"]);
   });
 
   it("같은 날 여러 항목은 입력 순서를 유지", () => {
-    const map = expandToWeekdays([item(2, "2026-11-04", "2026-11-04"), item(1, "2026-11-04", "2026-11-05")], 2026, 11);
+    const map = expandByDate([item(2, "2026-11-04", "2026-11-04"), item(1, "2026-11-04", "2026-11-05")], 2026, 11);
     expect(map.get("2026-11-04")!.map((i) => i.id)).toEqual([2, 1]);
   });
 });
