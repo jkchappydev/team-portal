@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { getDocument } from "../api/documents";
-import { listSpaces } from "../api/spaces";
+import { useSpace } from "./useSpace";
 import { useMarkDocumentRead } from "../notifications/useMarkDocumentRead";
 import { itemPath } from "./itemPath";
 import { PageIcon } from "./PageIconView";
@@ -13,13 +13,14 @@ import { PageGate } from "../layout/PageGate";
 // 사이드바에서 파일 항목을 누르면 여는 미리보기 화면 (위에 경로와 다운로드 버튼)
 export function FilePage() {
   const documentId = Number(useParams().documentId);
-  const { data: spaces } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
   const docQuery = useQuery({
     queryKey: ["document", documentId],
     queryFn: () => getDocument(documentId),
     enabled: Number.isInteger(documentId),
   });
   const { data: doc, error } = docQuery;
+  // 경로 맨 앞 프로젝트 아이콘 (다른 팀 프로젝트는 따로 조회)
+  const { space: ownerSpace } = useSpace(doc?.spaceId ?? null);
   // 열어 본 페이지는 수정 알림에서 제외
   useMarkDocumentRead(Number.isInteger(documentId) ? documentId : null);
 
@@ -31,7 +32,6 @@ export function FilePage() {
   // 페이지·WBS 주소로 들어오면 그 화면으로
   if (doc.kind !== "FILE") return <Navigate to={itemPath(doc.kind, doc.id)} replace />;
 
-  const ownerSpace = spaces?.find((space) => space.id === doc.spaceId);
   const spaceIcon = ownerSpace?.icon;
 
   return (

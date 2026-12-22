@@ -64,6 +64,7 @@ public class DocumentPropertyService {
     DocumentProperty property = getProperty(documentId, propertyId);
     property.changeValue(normalizeValue(property.getType(), value));
     documentService.getLiveDocument(documentId).touch(userId);
+    if (property.getType() == PropertyType.PERSON) syncPeople(documentId);
     return PropertyResponse.from(property);
   }
 
@@ -82,8 +83,10 @@ public class DocumentPropertyService {
 
   @Transactional
   public void delete(Long documentId, Long propertyId, Long userId) {
-    propertyRepository.delete(getProperty(documentId, propertyId));
+    DocumentProperty property = getProperty(documentId, propertyId);
+    propertyRepository.delete(property);
     documentService.getLiveDocument(documentId).touch(userId);
+    if (property.getType() == PropertyType.PERSON) syncPeople(documentId);
   }
 
   // 페이지 복제: 원본의 속성을 같은 순서로 새 페이지에 복사 (원본이 아직 기본 속성을 만들지 않았으면 새 페이지도 처음 열 때 만듦)
@@ -94,6 +97,13 @@ public class DocumentPropertyService {
     documentRepository.markPropertiesInitialized(targetId);
     propertyRepository.findByDocumentIdOrderBySortOrderAscIdAsc(sourceId)
       .forEach(property -> propertyRepository.save(property.copyTo(targetId)));
+    syncPeople(targetId);
+  }
+
+  // 사람 속성 값이 바뀌면 지정된 팀원 목록을 다시 만듦 (다른 팀원이 지정되면 그 팀 사이드바의 공유된 프로젝트에 보임)
+  private void syncPeople(Long documentId) {
+    propertyRepository.clearPeople(documentId);
+    propertyRepository.fillPeople(documentId);
   }
 
   // 종류별 값 정리: 비어 있으면 null, 형식이 맞지 않으면 거부

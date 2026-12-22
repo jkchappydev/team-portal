@@ -4,12 +4,17 @@ import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
 import dev.jkchappy.portal.document.Document;
 import dev.jkchappy.portal.document.DocumentRepository;
+import dev.jkchappy.portal.document.SharedDocumentRow;
+import dev.jkchappy.portal.space.dto.SharedItemResponse;
 import dev.jkchappy.portal.space.dto.SpaceCreateRequest;
 import dev.jkchappy.portal.space.dto.SpaceRequest;
 import dev.jkchappy.portal.space.dto.SpaceResponse;
 import dev.jkchappy.portal.member.MemberRepository;
 import dev.jkchappy.portal.member.TeamService;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +67,68 @@ public class SpaceService {
   }
 
   public List<SpaceResponse> findAll() { return findAll(null, null); }
+
+  // 프로젝트 하나 (다른 팀 프로젝트도: 공유받은 페이지의 상단 경로에서 원래 프로젝트를 열 때)
+  @Transactional(readOnly = true)
+  public SpaceResponse findOne(Long id) {
+    Space space = getLiveSpace(id);
+    long count = documentRepository.countLiveBySpaceIds(List.of(id)).stream()
+      .mapToLong(row -> (Long) row[1]).findFirst().orElse(0L);
+    Document home = space.getHomeDocumentId() == null ? null
+      : documentRepository.findById(space.getHomeDocumentId()).orElse(null);
+    return SpaceResponse.from(space, count, home);
+  }
+
+  // 공유된 프로젝트로 보일 최대 페이지 수
+  static final int SHARED_LIMIT = 200;
+
+  // 다른 팀 프로젝트·페이지 중 이 팀 팀원이 사람 속성(담당자 등)에 지정된 것 (상위가 이미 공유됐으면 상위만, 프로젝트 이름순)
+  @Transactional(readOnly = true)
+  public List<SharedItemResponse> findShared(Long userId, String requestedTeam) {
+    String team = visibleTeam(userId, requestedTeam);
+    if (team == null) return List.of();
+    List<SharedDocumentRow> rows = documentRepository.findSharedWithTeam(team, SHARED_LIMIT);
+    if (rows.isEmpty()) return List.of();
+    List<Long> spaceIds = rows.stream().map(SharedDocumentRow::getSpaceId).distinct().toList();
+    Map<Long, Space> spaces = new HashMap<>();
+    spaceRepository.findAllById(spaceIds).forEach(space -> spaces.put(space.getId(), space));
+    Map<Long, Long> parents = new HashMap<>();
+    documentRepository.findLiveParentIds(spaceIds).forEach(row -> parents.put((Long) row[0], (Long) row[1]));
+    Set<Long> shared = new HashSet<>();
+    rows.forEach(row -> shared.add(row.getId()));
+    Map<Long, Long> counts = new HashMap<>();
+    documentRepository.countLiveBySpaceIds(spaceIds).forEach(row -> counts.put((Long) row[0], (Long) row[1]));
+    Map<Long, Document> homes = new HashMap<>();
+    documentRepository.findAllById(spaces.values().stream().map(Space::getHomeDocumentId).filter(Objects::nonNull).toList())
+      .forEach(home -> homes.put(home.getId(), home));
+    return rows.stream()
+      .filter(row -> spaces.containsKey(row.getSpaceId()) && !underSharedParent(row, spaces.get(row.getSpaceId()), parents, shared))
+      .map(row -> {
+        Space space = spaces.get(row.getSpaceId());
+        boolean home = space.isHomeDocument(row.getId());
+        return new SharedItemResponse(row.getId(), home ? space.getName() : row.getTitle(), row.getIcon(), row.getKind(), home,
+          space.getTeam(), SpaceResponse.from(space, counts.getOrDefault(space.getId(), 0L), homes.get(space.getHomeDocumentId())));
+      })
+      .sorted(Comparator.comparing((SharedItemResponse item) -> item.space().name())
+        .thenComparing(item -> item.space().id())
+        .thenComparing(item -> !item.home())
+        .thenComparing(item -> item.title() == null ? "" : item.title())
+        .thenComparing(SharedItemResponse::documentId))
+      .toList();
+  }
+
+  // 상위 페이지(최상위 바로 아래 페이지는 본문 페이지)가 이미 공유됐는지 (그러면 상위 아래에서 열 수 있으니 따로 보이지 않음)
+  private static boolean underSharedParent(SharedDocumentRow row, Space space, Map<Long, Long> parents, Set<Long> shared) {
+    if (space.isHomeDocument(row.getId())) return false;
+    if (space.getHomeDocumentId() != null && shared.contains(space.getHomeDocumentId())) return true;
+    Long parent = parents.get(row.getId());
+    // 끊어진 상하위 관계로 끝없이 돌지 않게 횟수 제한
+    for (int depth = 0; parent != null && depth < 100; depth++) {
+      if (shared.contains(parent)) return true;
+      parent = parents.get(parent);
+    }
+    return false;
+  }
 
   // 프로젝트와 같은 이름의 본문 페이지를 함께 생성 (이름이 없으면 하위 페이지처럼 "제목 없음")
   @Transactional

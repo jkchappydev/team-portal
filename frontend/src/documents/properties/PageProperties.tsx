@@ -217,6 +217,8 @@ export function PageProperties({ documentId, editable = true }: { documentId: nu
     onSuccess: (updated) => {
       replace(updated);
       touched();
+      // 담당자가 바뀌면 공유된 프로젝트 목록도 달라질 수 있음
+      if (updated.type === "PERSON") queryClient.invalidateQueries({ queryKey: ["spaces", "shared"] });
     },
     onError,
   });
@@ -244,7 +246,10 @@ export function PageProperties({ documentId, editable = true }: { documentId: nu
   const remove = useMutation({
     mutationFn: (id: number) => deleteProperty(documentId, id),
     onMutate: (id) => queryClient.setQueryData<PropertyDto[]>(key, (list = []) => list.filter((p) => p.id !== id)),
-    onSuccess: touched,
+    onSuccess: () => {
+      touched();
+      queryClient.invalidateQueries({ queryKey: ["spaces", "shared"] });
+    },
     onError,
   });
 

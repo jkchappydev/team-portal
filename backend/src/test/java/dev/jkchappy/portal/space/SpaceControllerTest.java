@@ -63,6 +63,24 @@ class SpaceControllerTest {
     org.mockito.Mockito.verify(spaceService).findAll(1L, null);
   }
 
+  // 공유된 프로젝트는 고른 팀 기준으로 조회하고, 경로가 프로젝트 id로 해석되지 않음
+  @Test
+  void sharedSpaces_decodesTeamHeader() throws Exception {
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/spaces/shared")
+        .with(loginAs(1L))
+        .header("X-Portal-Team", "%EC%9A%B4%EC%98%81%ED%8C%80"))
+      .andExpect(status().isOk());
+    org.mockito.Mockito.verify(spaceService).findShared(1L, "운영팀");
+  }
+
+  // 프로젝트 하나 조회
+  @Test
+  void getSpace_returnsOne() throws Exception {
+    mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/spaces/7").with(loginAs(1L)))
+      .andExpect(status().isOk());
+    org.mockito.Mockito.verify(spaceService).findOne(7L);
+  }
+
   // 잘못된 인코딩은 입력 오류
   @Test
   void listSpaces_withBrokenTeamHeader_returns400() throws Exception {

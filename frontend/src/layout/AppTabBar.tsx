@@ -4,7 +4,7 @@ import { ActionIcon, Menu, Tooltip } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getDocument } from "../api/documents";
-import { listSpaces } from "../api/spaces";
+import { useSpace } from "../documents/useSpace";
 import { PageIcon } from "../documents/PageIconView";
 import { useOverflowTooltip } from "./useOverflowTooltip";
 import {
@@ -66,7 +66,7 @@ function TabTitle({ path }: { path: string }) {
     staleTime: 60_000,
     retry: false,
   });
-  const { data: spaces } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces, enabled: target.kind === "space" });
+  const { space } = useSpace(target.kind === "space" ? target.id : null, target.kind === "space");
   if (target.kind === "menu") {
     const Icon = MENU_ICONS[path.split(/[?#]/)[0]];
     return (
@@ -88,7 +88,6 @@ function TabTitle({ path }: { path: string }) {
     );
   }
   if (target.kind === "space") {
-    const space = spaces?.find((s) => s.id === target.id);
     return (
       <>
         <span className="app-tab-icon"><PageIcon icon={space?.icon} project /></span>

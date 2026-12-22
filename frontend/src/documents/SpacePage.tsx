@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { changeDocumentCover, changeDocumentIcon, getDocument, renameDocument } from "../api/documents";
-import { deleteSpace, listSpaces } from "../api/spaces";
+import { deleteSpace } from "../api/spaces";
+import { useSpace } from "./useSpace";
 import type { SpaceDto } from "../api/spaces";
 import { pathAfterSpaceDeleted } from "./spaceNavigation";
 import { useCurrentUser } from "../user/currentUser";
@@ -35,9 +36,8 @@ export function SpacePage() {
   const [importing, setImporting] = useState(false);
   const [showingHistory, setShowingHistory] = useState(false);
 
-  const spacesQuery = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
-  const spaces = spacesQuery.data;
-  const space = spaces?.find((s) => s.id === spaceId);
+  // 이 팀 프로젝트는 사이드바 목록에서, 다른 팀 프로젝트(공유받은 페이지에서 들어온 경우)는 따로 조회
+  const { space, queries: spaceQueries } = useSpace(Number.isInteger(spaceId) ? spaceId : null);
   const homeId = space?.homeDocumentId ?? null;
 
   const homeQuery = useQuery({
@@ -93,7 +93,7 @@ export function SpacePage() {
   // 화면 진입 필수 데이터: 프로젝트 목록과 본문 페이지 (받기 전 공통 로딩 표시, 실패는 안내와 다시 시도, layout/PageGate)
   const gateMessage = homeQuery.error ? errorMessage(homeQuery.error, "페이지 본문을 불러오지 못했습니다.") : "정보를 불러오지 못했습니다.";
   const gate = (content: ReactNode) => (
-    <PageGate queries={[spacesQuery, homeQuery]} errorMessage={gateMessage}>{content}</PageGate>
+    <PageGate queries={[...spaceQueries, homeQuery]} errorMessage={gateMessage}>{content}</PageGate>
   );
   if (!space) return gate(<Alert color="gray">삭제되었거나 없는 페이지입니다.</Alert>);
   if (!home || !user) return gate(null);

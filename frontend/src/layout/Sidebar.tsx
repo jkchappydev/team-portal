@@ -10,7 +10,9 @@ import type { MemberDto } from "../api/members";
 import { focusTitleState } from "../documents/titleFocus";
 import { SidebarMenuLink } from "./SidebarMenuLink";
 import { SidebarAddButton } from "./SidebarAddButton";
-import { SidebarSectionHeader } from "./SidebarSectionHeader";
+import { SidebarSectionHeader, useSectionCollapsed } from "./SidebarSectionHeader";
+import { SharedSpaceList } from "./SharedSpaceList";
+import { useSharedSpaces } from "../documents/useSharedSpaces";
 import { SidebarTeamSwitch } from "./SidebarTeamSwitch";
 import { ActivityIcon, ArchiveIcon, FeedbackIcon, LaptopIcon, CalendarIcon, ClipboardIcon, ContactBookIcon, HomeIcon, ListChecksIcon, ShieldCheckIcon, StarIcon, TrashIcon, UserCogIcon, UsersIcon } from "./SidebarIcons";
 import { SpaceList } from "./SpaceList";
@@ -42,6 +44,9 @@ export function Sidebar({ user }: Props) {
     return collapsed ? [...prev, section] : prev.filter((s) => s !== section);
   });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces", activeTeam, me?.team], queryFn: listSpaces, enabled: user !== null });
+  // 다른 팀이 이 팀 팀원을 담당자로 지정한 프로젝트·페이지
+  const { data: shared = [] } = useSharedSpaces(user !== null);
+  const [sharedCollapsed, toggleShared] = useSectionCollapsed("SHARED");
   // 프로젝트·페이지 중 고르는 창을 연 칸 (내부/외부 프로젝트, 이름은 만든 뒤 열린 화면의 제목 칸에서 입력)
   const [creatingIn, setCreatingIn] = useState<SpaceSection | null>(null);
   // 창이 닫히는 동안에도 제목의 칸 이름을 유지
@@ -71,7 +76,7 @@ export function Sidebar({ user }: Props) {
   const { pathname } = useLocation();
   const navRef = useRef<HTMLDivElement>(null);
   useNavSelection(navRef, ".mantine-NavLink-root:is([data-active], [aria-current=\"page\"])",
-    `${pathname}|${spaces.length}`, ".mantine-NavLink-root[href]:not([target=\"_blank\"])");
+    `${pathname}|${spaces.length}|${shared.length}`, ".mantine-NavLink-root[href]:not([target=\"_blank\"])");
 
   return (
     <Stack h="100%" gap="xs" p="sm">
@@ -144,6 +149,17 @@ export function Sidebar({ user }: Props) {
               </Collapse>
             </Stack>
           ))}
+          {/* 외부 프로젝트 아래: 다른 팀 프로젝트·페이지 중 이 팀 팀원이 담당자로 지정된 것 (여기서 만들거나 끌어 옮기지 않음) */}
+          {viewedTeam && (
+            <Stack gap={0}>
+              <SidebarSectionHeader label="공유된 프로젝트" collapsed={sharedCollapsed} onToggle={toggleShared} />
+              <Collapse expanded={!sharedCollapsed} transitionDuration={180}>
+                <Box pt={2}>
+                  <SharedSpaceList items={shared} />
+                </Box>
+              </Collapse>
+            </Stack>
+          )}
           {/* 링크는 프로젝트 목록 바로 아래에 붙음 */}
           {/* 팀이 함께 쓰는 외부 주소 (새 탭으로 열림) */}
           {user && <LinkList />}

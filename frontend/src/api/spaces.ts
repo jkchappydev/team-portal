@@ -45,3 +45,24 @@ export function moveSpace(id: number, index: number, section: SpaceSection): Pro
 export function restoreSpace(id: number): Promise<void> {
   return apiFetch<void>(`/api/spaces/${id}/restore`, { method: "POST" });
 }
+
+// 사이드바 공유된 프로젝트 한 줄: 다른 팀이 이 팀 팀원을 담당자로 지정한 프로젝트(home: 본문 페이지)나 그 안의 페이지
+export interface SharedItemDto {
+  documentId: number;
+  title: string | null;
+  icon: string | null;
+  documentKind: "PAGE" | "FILE" | "WBS";
+  home: boolean;
+  // 프로젝트를 만든 원래 팀
+  team: string;
+  space: SpaceDto;
+}
+
+export function listSharedSpaces(): Promise<SharedItemDto[]> {
+  return apiFetch<SharedItemDto[]>("/api/spaces/shared");
+}
+
+// 프로젝트 하나 (다른 팀 프로젝트도: 공유받은 페이지의 상단 경로에서 원래 프로젝트를 열 때)
+export function getSpace(id: number): Promise<SpaceDto> {
+  return apiFetch<SpaceDto>(`/api/spaces/${id}`);
+}

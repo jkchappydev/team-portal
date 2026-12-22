@@ -6,7 +6,10 @@ import static org.mockito.Mockito.when;
 
 import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
+import dev.jkchappy.portal.document.Document;
 import dev.jkchappy.portal.document.DocumentRepository;
+import dev.jkchappy.portal.document.SharedDocumentRow;
+import dev.jkchappy.portal.space.dto.SharedItemResponse;
 import dev.jkchappy.portal.member.Member;
 import dev.jkchappy.portal.member.MemberRepository;
 import dev.jkchappy.portal.member.TeamService;
@@ -318,5 +321,59 @@ class SpaceServiceTest {
     assertThatThrownBy(() -> service.create(new dev.jkchappy.portal.space.dto.SpaceCreateRequest("새 프로젝트", null, null, null), 2L, null))
       .isInstanceOfSatisfying(BusinessException.class,
         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
+  }
+
+  private record Row(Long getId, Long getSpaceId, Long getParentId, String getTitle, String getIcon, String getKind)
+    implements SharedDocumentRow {
+  }
+
+  private Space teamSpace(long id, String name, String team, long homeId) {
+    Space space = Space.create(name, null, SpaceKind.PROJECT, SpaceSection.INTERNAL, 1L, team);
+    ReflectionTestUtils.setField(space, "id", id);
+    space.assignHomeDocument(homeId);
+    return space;
+  }
+
+  // 프로젝트 하나 조회 (팀과 무관), 지운 프로젝트는 없음으로
+  @Test
+  void findOne_returnsLiveSpaceAndRejectsDeleted() {
+    Space space = teamSpace(10L, "앱", "개발팀", 100L);
+    when(spaceRepository.findById(10L)).thenReturn(Optional.of(space));
+    when(documentRepository.countLiveBySpaceIds(List.of(10L))).thenReturn(List.<Object[]>of(new Object[] {10L, 3L}));
+    when(documentRepository.findById(100L)).thenReturn(Optional.empty());
+
+    assertThat(service().findOne(10L).documentCount()).isEqualTo(3L);
+    space.softDelete();
+    assertThatThrownBy(() -> service().findOne(10L))
+      .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+  }
+
+  // 다른 팀이 담당자로 지정한 프로젝트·페이지: 상위가 이미 공유된 하위 페이지는 빼고 프로젝트 이름순, 프로젝트(본문) 먼저
+  @Test
+  void findShared_hidesPagesUnderSharedParent() {
+    Member planner = Member.create("기획 담당");
+    planner.changeTeam("기획팀");
+    when(memberRepository.findById(1L)).thenReturn(Optional.of(planner));
+    Space app = teamSpace(10L, "나 앱", "개발팀", 100L);
+    Space site = teamSpace(20L, "가 사이트", "운영팀", 200L);
+    when(documentRepository.findSharedWithTeam("기획팀", SpaceService.SHARED_LIMIT)).thenReturn(List.of(
+      new Row(100L, 10L, null, "나 앱", null, "PAGE"),
+      new Row(101L, 10L, null, "앱 하위", null, "PAGE"),
+      new Row(201L, 20L, null, "설계", null, "PAGE"),
+      new Row(202L, 20L, 201L, "설계 하위", null, "PAGE"),
+      new Row(203L, 20L, null, "일정", null, "PAGE")));
+    when(spaceRepository.findAllById(List.of(10L, 20L))).thenReturn(List.of(app, site));
+    when(documentRepository.findLiveParentIds(List.of(10L, 20L))).thenReturn(List.of(
+      new Object[] {101L, null}, new Object[] {201L, null}, new Object[] {202L, 201L}, new Object[] {203L, null}));
+    when(documentRepository.countLiveBySpaceIds(List.of(10L, 20L))).thenReturn(List.of());
+    when(documentRepository.findAllById(org.mockito.ArgumentMatchers.anyList())).thenReturn(List.<Document>of());
+    SpaceService service = new SpaceService(spaceRepository, documentRepository, memberRepository, new TeamService("기획팀,개발팀,운영팀"));
+
+    List<SharedItemResponse> items = service.findShared(1L, null);
+
+    assertThat(items).extracting(SharedItemResponse::documentId).containsExactly(201L, 203L, 100L);
+    assertThat(items).extracting(SharedItemResponse::team).containsExactly("운영팀", "운영팀", "개발팀");
+    assertThat(items.get(2).home()).isTrue();
+    assertThat(items.get(2).space().homeDocumentId()).isEqualTo(100L);
   }
 }

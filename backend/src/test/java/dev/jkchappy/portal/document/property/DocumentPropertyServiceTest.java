@@ -125,6 +125,21 @@ class DocumentPropertyServiceTest {
       .isEqualTo(ErrorCode.NOT_FOUND);
   }
 
+  // 사람 속성 값을 바꾸면 지정된 팀원 목록을 다시 만들고, 다른 종류는 건드리지 않음
+  @Test
+  void changeValue_person_rebuildsAssignedPeople() {
+    when(documentService.getLiveDocument(5L)).thenReturn(document(5L, true));
+    when(propertyRepository.findById(1L)).thenReturn(Optional.of(property(1L, 5L, "담당자", PropertyType.PERSON, 0)));
+    when(propertyRepository.findById(2L)).thenReturn(Optional.of(property(2L, 5L, "상태", PropertyType.TEXT, 1)));
+
+    service().changeValue(5L, 1L, "3,4", 1L);
+    verify(propertyRepository).clearPeople(5L);
+    verify(propertyRepository).fillPeople(5L);
+
+    service().changeValue(5L, 2L, "진행", 1L);
+    verify(propertyRepository, org.mockito.Mockito.times(1)).fillPeople(5L);
+  }
+
   // 종류별 값 정리: 빈 값은 null, 사람은 id 중복 제거, 숫자·날짜는 형식 맞춤, 체크박스는 true만 저장
   @Test
   void normalizeValue_perType() {

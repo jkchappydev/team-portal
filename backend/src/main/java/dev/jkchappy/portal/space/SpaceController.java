@@ -6,6 +6,7 @@ import dev.jkchappy.portal.space.dto.SpacePositionRequest;
 import dev.jkchappy.portal.space.dto.SpaceCreateRequest;
 import dev.jkchappy.portal.space.dto.SpaceRequest;
 import dev.jkchappy.portal.space.dto.SpaceResponse;
+import dev.jkchappy.portal.space.dto.SharedItemResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,18 @@ public class SpaceController {
   @GetMapping
   public ApiResponse<List<SpaceResponse>> list(@CurrentUser Long userId, @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
     return ApiResponse.ok(spaceService.findAll(userId, TeamHeader.decode(team)));
+  }
+
+  // 다른 팀이 이 팀 팀원을 담당자로 지정한 프로젝트·페이지 (사이드바 공유된 프로젝트)
+  @GetMapping("/shared")
+  public ApiResponse<List<SharedItemResponse>> shared(@CurrentUser Long userId,
+    @RequestHeader(value = TeamHeader.NAME, required = false) String team) {
+    return ApiResponse.ok(spaceService.findShared(userId, TeamHeader.decode(team)));
+  }
+
+  @GetMapping("/{id}")
+  public ApiResponse<SpaceResponse> get(@PathVariable Long id) {
+    return ApiResponse.ok(spaceService.findOne(id));
   }
 
   @PostMapping

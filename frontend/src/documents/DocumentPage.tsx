@@ -6,6 +6,7 @@ import { ApiError } from "../api/client";
 import { changeDocumentIcon, deleteDocument, getDocument, renameDocument } from "../api/documents";
 import { detachTrashedPage } from "./editor/pageBlockSync";
 import { listSpaces } from "../api/spaces";
+import { useSpace } from "./useSpace";
 import { useCurrentUser } from "../user/currentUser";
 import { useMarkDocumentRead } from "../notifications/useMarkDocumentRead";
 import { CopyLinkMenuItem } from "./CopyLinkMenuItem";
@@ -45,8 +46,6 @@ export function DocumentPage() {
   const [importing, setImporting] = useState(false);
   const [showingHistory, setShowingHistory] = useState(false);
 
-  // 경로 맨 앞 프로젝트 아이콘 (사이드바와 같은 캐시 사용)
-  const { data: spaces } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
 
   const docQuery = useQuery({
     queryKey: ["document", documentId],
@@ -54,6 +53,8 @@ export function DocumentPage() {
     enabled: Number.isInteger(documentId),
   });
   const { data: doc, error } = docQuery;
+  // 경로 맨 앞 프로젝트 아이콘 (사이드바와 같은 캐시, 다른 팀 프로젝트는 따로 조회)
+  const { space: ownerSpace } = useSpace(doc?.spaceId ?? null);
   // 열어 본 페이지는 수정 알림에서 제외
   useMarkDocumentRead(Number.isInteger(documentId) ? documentId : null);
 
@@ -123,7 +124,6 @@ export function DocumentPage() {
     return <Navigate to={path} replace />;
   }
 
-  const ownerSpace = spaces?.find((space) => space.id === doc.spaceId);
   const spaceIcon = ownerSpace?.icon;
 
   return (

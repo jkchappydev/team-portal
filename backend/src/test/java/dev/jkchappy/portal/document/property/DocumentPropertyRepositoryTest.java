@@ -5,6 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.jkchappy.portal.TestcontainersConfig;
 import dev.jkchappy.portal.document.Document;
 import dev.jkchappy.portal.document.DocumentRepository;
+import dev.jkchappy.portal.document.SharedDocumentRow;
+import dev.jkchappy.portal.member.Member;
+import dev.jkchappy.portal.member.MemberRepository;
+import dev.jkchappy.portal.space.SpaceKind;
+import dev.jkchappy.portal.space.SpaceSection;
 import dev.jkchappy.portal.space.Space;
 import dev.jkchappy.portal.space.SpaceRepository;
 import jakarta.persistence.EntityManager;
@@ -31,6 +36,9 @@ class DocumentPropertyRepositoryTest {
 
   @Autowired
   private EntityManager entityManager;
+
+  @Autowired
+  private MemberRepository memberRepository;
 
   // 페이지(프로젝트에 속함)를 하나 만들어 둠
   private Document savedDocument() {
@@ -63,5 +71,72 @@ class DocumentPropertyRepositoryTest {
     assertThat(documentRepository.markPropertiesInitialized(doc.getId())).isEqualTo(1);
     assertThat(documentRepository.markPropertiesInitialized(doc.getId())).isEqualTo(0);
     assertThat(documentRepository.findById(doc.getId()).orElseThrow().isPropertiesInitialized()).isTrue();
+  }
+
+  private Member member(String name, String team) {
+    Member member = Member.create(name);
+    member.changeTeam(team);
+    return memberRepository.save(member);
+  }
+
+  private Document teamPage(String team, String title) {
+    Space space = spaceRepository.save(Space.create(team + " 프로젝트", null, SpaceKind.PROJECT, SpaceSection.INTERNAL, 1L, team));
+    return documentRepository.save(Document.create(space.getId(), title, 1L));
+  }
+
+  // 사람 속성 값의 팀원이 지정 목록에 들어가고, 값이 바뀌면 다시 만든 목록만 남음 (없는 팀원 id는 건너뜀)
+  @Test
+  void fillPeople_followsPersonValues() {
+    Long a = member("가팀원", "기획팀").getId();
+    Long b = member("나팀원", "기획팀").getId();
+    Document doc = savedDocument();
+    DocumentProperty assignee = propertyRepository.save(
+      DocumentProperty.create(doc.getId(), "담당자", PropertyType.PERSON, a + "," + b + ",999999", 0));
+    propertyRepository.save(DocumentProperty.create(doc.getId(), "메모", PropertyType.TEXT, String.valueOf(a), 1));
+
+    propertyRepository.clearPeople(doc.getId());
+    propertyRepository.fillPeople(doc.getId());
+    assertThat(people(doc.getId())).containsExactlyInAnyOrder(a, b);
+
+    assignee.changeValue(String.valueOf(b));
+    propertyRepository.clearPeople(doc.getId());
+    propertyRepository.fillPeople(doc.getId());
+    assertThat(people(doc.getId())).containsExactly(b);
+  }
+
+  // 다른 팀 페이지 중 이 팀 재직 팀원이 지정된 것만 (자기 팀·지운 페이지·퇴사자만 지정된 페이지는 빠짐)
+  @Test
+  void findSharedWithTeam_returnsOtherTeamPagesWithAssignedMember() {
+    Long planner = member("기획 담당", "기획팀").getId();
+    Member left = member("퇴사자", "기획팀");
+    left.deactivate();
+    Document shared = teamPage("개발팀", "화면 설계");
+    Document own = teamPage("기획팀", "기획팀 문서");
+    Document trashed = teamPage("개발팀", "지운 문서");
+    trashed.softDelete();
+    Document leftOnly = teamPage("개발팀", "퇴사자 문서");
+    assign(shared, String.valueOf(planner));
+    assign(own, String.valueOf(planner));
+    assign(trashed, String.valueOf(planner));
+    assign(leftOnly, String.valueOf(left.getId()));
+    entityManager.flush();
+
+    List<SharedDocumentRow> rows = documentRepository.findSharedWithTeam("기획팀", 200);
+
+    assertThat(rows).extracting(SharedDocumentRow::getTitle).containsExactly("화면 설계");
+    assertThat(rows.getFirst().getSpaceId()).isEqualTo(shared.getSpaceId());
+    // 기획팀 사람만 지정됐으므로 개발팀에는 공유된 페이지가 없음
+    assertThat(documentRepository.findSharedWithTeam("개발팀", 200)).isEmpty();
+  }
+
+  private void assign(Document doc, String people) {
+    propertyRepository.save(DocumentProperty.create(doc.getId(), "담당자", PropertyType.PERSON, people, 0));
+    propertyRepository.fillPeople(doc.getId());
+  }
+
+  @SuppressWarnings("unchecked")
+  private List<Long> people(Long documentId) {
+    return ((List<Number>) entityManager.createNativeQuery("select member_id from document_person where document_id = :id")
+      .setParameter("id", documentId).getResultList()).stream().map(Number::longValue).toList();
   }
 }
