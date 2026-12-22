@@ -38,7 +38,7 @@ export function LaptopListDialog({ opened, laptops, onClose }: { opened: boolean
     dropSlotAt(e.clientY, Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-drag-row]")).map((row) => row.getBoundingClientRect()));
 
   return (
-    <Modal opened={opened} onClose={onClose} title="노트북 목록" centered>
+    <Modal opened={opened} onClose={onClose} title="노트북 관리" centered>
       <Stack>
         {error && <Alert color="red">{error instanceof ApiError ? error.message : "저장하지 못했습니다."}</Alert>}
         <Text size="xs" c="dimmed">드래그하여 순서를 변경할 수 있습니다.</Text>

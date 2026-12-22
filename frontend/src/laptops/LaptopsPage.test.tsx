@@ -128,10 +128,10 @@ describe("LaptopsPage", () => {
     expect(value("종료 일시 시각")).toBe(plus(startTime, 3));
   });
 
-  it("관리자만 노트북 목록 버튼이 보인다", async () => {
+  it("관리자만 노트북 관리 버튼이 보인다", async () => {
     vi.mocked(listLoans).mockResolvedValue([]);
     renderPage();
     expect(await screen.findByText("대여 기록이 없습니다.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "노트북 목록" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "노트북 관리" })).toBeNull();
   });
 });
