@@ -1,12 +1,13 @@
 package dev.jkchappy.portal.attachment;
 
+import dev.jkchappy.portal.common.BaseEntity;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -14,9 +15,11 @@ import lombok.NoArgsConstructor;
 // 문서 첨부파일 메타데이터 (파일 본체는 FileStorage에 저장, 하드 삭제)
 @Entity
 @Table(name = "attachment")
+// 등록자 칸은 이전부터 쓰던 uploaded_by를 그대로 사용
+@AttributeOverride(name = "createdBy", column = @Column(name = "uploaded_by", nullable = false, updatable = false))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Attachment {
+public class Attachment extends BaseEntity {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,12 +44,6 @@ public class Attachment {
   @Column(name = "inline", nullable = false)
   private boolean inline;
 
-  @Column(name = "uploaded_by", nullable = false, updatable = false)
-  private Long uploadedBy;
-
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
   public static Attachment create(Long documentId, String originalName, String storedName,
     String contentType, long size, boolean inline, Long uploadedBy) {
     Attachment a = new Attachment();
@@ -56,8 +53,7 @@ public class Attachment {
     a.contentType = contentType;
     a.size = size;
     a.inline = inline;
-    a.uploadedBy = uploadedBy;
-    a.createdAt = Instant.now();
+    a.recordCreated(uploadedBy);
     return a;
   }
 }

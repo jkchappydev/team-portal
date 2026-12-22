@@ -1,6 +1,7 @@
 package dev.jkchappy.portal.wbs;
 
 import jakarta.persistence.CollectionTable;
+import dev.jkchappy.portal.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
@@ -10,7 +11,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -24,7 +24,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "wbs_task")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WbsTask {
+public class WbsTask extends BaseEntity {
 
   public static final String DEFAULT_NAME = "새 작업";
 
@@ -60,27 +60,12 @@ public class WbsTask {
   @Column(name = "member_id")
   private Set<Long> assigneeIds = new LinkedHashSet<>();
 
-  @Column(name = "created_by", nullable = false, updatable = false)
-  private Long createdBy;
-
-  @Column(name = "updated_by", nullable = false)
-  private Long updatedBy;
-
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(name = "updated_at", nullable = false)
-  private Instant updatedAt;
-
   public static WbsTask create(Long documentId, Long parentId, String name, Long userId) {
     WbsTask task = new WbsTask();
     task.documentId = documentId;
     task.parentId = parentId;
     task.name = name;
-    task.createdBy = userId;
-    task.updatedBy = userId;
-    task.createdAt = Instant.now();
-    task.updatedAt = task.createdAt;
+    task.recordCreated(userId);
     return task;
   }
 
@@ -101,7 +86,7 @@ public class WbsTask {
     this.progress = progress;
     this.assigneeIds.clear();
     this.assigneeIds.addAll(assigneeIds);
-    touch(userId);
+    recordUpdated(userId);
   }
 
   // 하위 작업이 생긴 작업은 날짜와 진척률을 하위에서 계산하므로 직접 입력값을 비움
@@ -112,11 +97,6 @@ public class WbsTask {
     this.startDate = null;
     this.endDate = null;
     this.progress = BigDecimal.ZERO;
-    touch(userId);
-  }
-
-  private void touch(Long userId) {
-    this.updatedBy = userId;
-    this.updatedAt = Instant.now();
+    recordUpdated(userId);
   }
 }

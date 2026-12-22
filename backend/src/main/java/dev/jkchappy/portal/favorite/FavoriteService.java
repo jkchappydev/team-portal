@@ -10,7 +10,6 @@ import dev.jkchappy.portal.member.TeamService;
 import java.util.Objects;
 import dev.jkchappy.portal.space.Space;
 import dev.jkchappy.portal.space.SpaceRepository;
-import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +27,6 @@ public class FavoriteService {
   private final DocumentFavoriteRepository favoriteRepository;
   private final DocumentRepository documentRepository;
   private final SpaceRepository spaceRepository;
-  private final Clock clock;
   private final MemberRepository memberRepository;
   private final TeamService teamService;
 
@@ -74,7 +72,7 @@ public class FavoriteService {
         .mapToInt(DocumentFavorite::getSortOrder)
         .max()
         .orElse(-1) + 1;
-      favoriteRepository.save(DocumentFavorite.of(memberId, doc.getId(), next, clock.instant()));
+      favoriteRepository.save(DocumentFavorite.of(memberId, doc.getId(), next));
     }
     return list(memberId);
   }

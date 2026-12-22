@@ -1,12 +1,12 @@
 package dev.jkchappy.portal.contact;
 
+import dev.jkchappy.portal.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "external_contact")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ExternalContact {
+public class ExternalContact extends BaseEntity {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -53,32 +53,22 @@ public class ExternalContact {
   @Column(name = "sort_order", nullable = false)
   private int sortOrder;
 
-  @Column(name = "created_by", nullable = false, updatable = false)
-  private Long createdBy;
-
   @Column(name = "registration_team", length = 50, updatable = false)
   private String registrationTeam;
-
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(name = "updated_at", nullable = false)
-  private Instant updatedAt;
 
   public static ExternalContact create(ContactValues values, int sortOrder, Long createdBy, String registrationTeam) {
     ExternalContact contact = new ExternalContact();
     contact.sortOrder = sortOrder;
-    contact.createdBy = createdBy;
     contact.registrationTeam = registrationTeam;
-    contact.createdAt = Instant.now();
-    contact.updatedAt = contact.createdAt;
+    contact.recordCreated(createdBy);
     contact.apply(values);
     return contact;
   }
 
-  public void change(ContactValues values) {
+  // 응답의 최종 수정일을 저장 전에 만들므로 바로 갱신
+  public void change(ContactValues values, Long userId) {
     apply(values);
-    this.updatedAt = Instant.now();
+    recordUpdated(userId);
   }
 
   public void changeSortOrder(int sortOrder) {

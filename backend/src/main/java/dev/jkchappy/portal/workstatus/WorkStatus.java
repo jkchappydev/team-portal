@@ -1,5 +1,6 @@
 package dev.jkchappy.portal.workstatus;
 
+import dev.jkchappy.portal.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -8,7 +9,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import lombok.AccessLevel;
@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "work_status")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class WorkStatus {
+public class WorkStatus extends BaseEntity {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -55,21 +55,11 @@ public class WorkStatus {
   @Column(length = 100)
   private String content;
 
-  @Column(name = "created_by", nullable = false, updatable = false)
-  private Long createdBy;
-
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(name = "updated_at", nullable = false)
-  private Instant updatedAt;
-
   public static WorkStatus create(Long memberId, WorkStatusType type, LocalDate startDate,
     LocalDate endDate, HalfDayPeriod halfDayPeriod, LocalTime startTime, LocalTime endTime,
     String place, String content, Long createdBy) {
     WorkStatus ws = new WorkStatus();
-    ws.createdBy = createdBy;
-    ws.createdAt = Instant.now();
+    ws.recordCreated(createdBy);
     ws.change(memberId, type, startDate, endDate, halfDayPeriod, startTime, endTime, place, content);
     return ws;
   }
@@ -91,6 +81,5 @@ public class WorkStatus {
     // 내용은 기타(필수)와 공가(선택, 예: 예비군)에서만 사용
     boolean usesContent = type == WorkStatusType.OTHER || type == WorkStatusType.OFFICIAL_LEAVE;
     this.content = usesContent && content != null && !content.isBlank() ? content.trim() : null;
-    this.updatedAt = Instant.now();
   }
 }

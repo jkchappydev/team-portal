@@ -1,12 +1,12 @@
 package dev.jkchappy.portal.link;
 
+import dev.jkchappy.portal.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "sidebar_link")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class SidebarLink {
+public class SidebarLink extends BaseEntity {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,17 +40,8 @@ public class SidebarLink {
   @Column(name = "sort_order", nullable = false)
   private int sortOrder;
 
-  @Column(name = "created_by", nullable = false, updatable = false)
-  private Long createdBy;
-
   @Column(length = 50)
   private String team;
-
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(name = "updated_at", nullable = false)
-  private Instant updatedAt;
 
   public static SidebarLink create(String title, String url, String icon, String accountInfo, int sortOrder,
     Long createdBy) {
@@ -64,10 +55,8 @@ public class SidebarLink {
     link.icon = icon;
     link.accountInfo = accountInfo;
     link.sortOrder = sortOrder;
-    link.createdBy = createdBy;
     link.team = team;
-    link.createdAt = Instant.now();
-    link.updatedAt = link.createdAt;
+    link.recordCreated(createdBy);
     return link;
   }
 
@@ -76,12 +65,12 @@ public class SidebarLink {
     this.url = url;
     this.icon = icon;
     this.accountInfo = accountInfo;
-    this.updatedAt = Instant.now();
   }
 
   // 평문으로 남은 계정 정보를 암호화 값으로 바꿈 (내용은 같으므로 수정 일시는 그대로)
   public void replaceStoredAccountInfo(String storedAccountInfo) {
     this.accountInfo = storedAccountInfo;
+    keepModified();
   }
 
   public void changeSortOrder(int sortOrder) {

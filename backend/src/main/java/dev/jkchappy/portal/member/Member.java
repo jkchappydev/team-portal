@@ -1,5 +1,6 @@
 package dev.jkchappy.portal.member;
 
+import dev.jkchappy.portal.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -8,7 +9,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import java.time.Instant;
 import java.time.LocalDate;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -19,7 +19,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "member")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Member {
+public class Member extends BaseEntity {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -73,9 +73,6 @@ public class Member {
   @Column(name = "profile_image_type", length = 50)
   private String profileImageType;
 
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
   // 퇴사 등으로 목록에서 지운 날짜 (행은 남겨 과거 기록의 이름 표시 유지)
   @Column(name = "deleted_on")
   private LocalDate deletedOn;
@@ -84,7 +81,6 @@ public class Member {
     Member member = new Member();
     member.name = name;
     member.active = true;
-    member.createdAt = Instant.now();
     return member;
   }
 

@@ -1,5 +1,6 @@
 package dev.jkchappy.portal.space;
 
+import dev.jkchappy.portal.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -18,7 +19,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "space")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Space {
+public class Space extends BaseEntity {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,15 +30,6 @@ public class Space {
 
   @Column(length = 500)
   private String description;
-
-  @Column(name = "created_by", nullable = false, updatable = false)
-  private Long createdBy;
-
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(name = "updated_at", nullable = false)
-  private Instant updatedAt;
 
   @Column(name = "deleted_at")
   private Instant deletedAt;
@@ -100,17 +92,14 @@ public class Space {
     space.section = section == null ? SpaceSection.INTERNAL : section;
     space.name = name;
     space.description = description;
-    space.createdBy = createdBy;
     space.team = team;
-    space.createdAt = Instant.now();
-    space.updatedAt = space.createdAt;
+    space.recordCreated(createdBy);
     return space;
   }
 
   public void change(String name, String description) {
     this.name = name;
     this.description = description;
-    this.updatedAt = Instant.now();
   }
 
   public boolean isDeleted() {

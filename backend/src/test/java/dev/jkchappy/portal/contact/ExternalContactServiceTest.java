@@ -86,7 +86,7 @@ class ExternalContactServiceTest {
 
     ContactResponse updated = service().update(7L,
       new ContactRequest("홍길동", "가나출판", "hong@example.com", "02-123-4567", "0311234567",
-        "새 프로젝트", " 오전에만 통화 가능 ", "#1971c2"));
+        "새 프로젝트", " 오전에만 통화 가능 ", "#1971c2"), 1L);
 
     assertThat(updated.project()).isEqualTo("새 프로젝트");
     assertThat(updated.registrationTeam()).isEqualTo("개발팀");

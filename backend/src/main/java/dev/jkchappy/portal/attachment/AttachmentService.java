@@ -67,9 +67,9 @@ public class AttachmentService {
     List<Attachment> attachments =
       attachmentRepository.findByDocumentIdAndInlineFalseOrderByCreatedAtDesc(documentId);
     Map<Long, String> names = memberService.findNamesByIds(new HashSet<>(
-      attachments.stream().map(Attachment::getUploadedBy).toList()));
+      attachments.stream().map(Attachment::getCreatedBy).toList()));
     return attachments.stream()
-      .map(a -> AttachmentResponse.from(a, names.getOrDefault(a.getUploadedBy(), "")))
+      .map(a -> AttachmentResponse.from(a, names.getOrDefault(a.getCreatedBy(), "")))
       .toList();
   }
 

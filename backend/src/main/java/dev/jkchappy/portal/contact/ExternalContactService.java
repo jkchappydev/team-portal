@@ -40,9 +40,9 @@ public class ExternalContactService {
   }
 
   @Transactional
-  public ContactResponse update(Long id, ContactRequest request) {
+  public ContactResponse update(Long id, ContactRequest request, Long userId) {
     ExternalContact contact = getContact(id);
-    contact.change(normalize(request));
+    contact.change(normalize(request), userId);
     return ContactResponse.from(contact);
   }
 

@@ -1,5 +1,6 @@
 package dev.jkchappy.portal.notification;
 
+import dev.jkchappy.portal.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -17,7 +18,7 @@ import lombok.NoArgsConstructor;
 @IdClass(NotificationSettingKey.class)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class NotificationSetting {
+public class NotificationSetting extends BaseEntity {
 
   @Id
   @Column(name = "member_id")

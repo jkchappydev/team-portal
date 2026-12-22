@@ -162,9 +162,19 @@ class DocumentRepositoryTest {
     assertThat(documentRepository.claimPageBlockBackfill(emptyHome.getId())).isZero();
   }
 
+  // 저장하면 Auditing이 지금 시각을 넣으므로 저장한 뒤 SQL로 시각을 맞춤
   private Document updatedAt(Document doc, Instant at) {
-    ReflectionTestUtils.setField(doc, "updatedAt", at);
-    return documentRepository.saveAndFlush(doc);
+    Document saved = documentRepository.saveAndFlush(doc);
+    entityManager.createNativeQuery("update document set updated_at = :at where id = :id")
+      .setParameter("at", at).setParameter("id", saved.getId()).executeUpdate();
+    entityManager.refresh(saved);
+    return saved;
+  }
+
+  private void createdAt(Document doc, Instant at) {
+    entityManager.createNativeQuery("update document set created_at = :at where id = :id")
+      .setParameter("at", at).setParameter("id", doc.getId()).executeUpdate();
+    entityManager.refresh(doc);
   }
 
   @Test
@@ -228,11 +238,10 @@ class DocumentRepositoryTest {
     Space space = spaceRepository.save(teamSpace("개발", "개발팀"));
     Document first = save(space.getId(), "테스트1", "");
     Document second = save(space.getId(), "테스트2", "");
-    ReflectionTestUtils.setField(first, "createdAt", Instant.parse("2026-11-01T00:00:00Z"));
-    ReflectionTestUtils.setField(first, "updatedAt", Instant.parse("2026-11-01T00:00:00Z"));
-    ReflectionTestUtils.setField(second, "createdAt", Instant.parse("2026-11-02T00:00:00Z"));
-    ReflectionTestUtils.setField(second, "updatedAt", Instant.parse("2026-11-05T00:00:00Z"));
-    documentRepository.saveAllAndFlush(List.of(first, second));
+    updatedAt(first, Instant.parse("2026-11-01T00:00:00Z"));
+    updatedAt(second, Instant.parse("2026-11-05T00:00:00Z"));
+    createdAt(first, Instant.parse("2026-11-01T00:00:00Z"));
+    createdAt(second, Instant.parse("2026-11-02T00:00:00Z"));
 
     List<Document> result =
       documentRepository.findBySpaceIdAndDeletedAtIsNullOrderBySortOrderAscCreatedAtAscIdAsc(space.getId());

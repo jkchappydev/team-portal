@@ -26,6 +26,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
@@ -59,7 +60,11 @@ class FavoriteControllerTest {
   @Autowired
   private JdbcIndexedSessionRepository sessions;
 
+  @Autowired
+  private JdbcTemplate jdbcTemplate;
+
   private RestClient client;
+  private Long memberId;
   private Long first;
   private Long second;
 
@@ -68,6 +73,7 @@ class FavoriteControllerTest {
     Member created = Member.create("홍길동");
     created.changeTeam("개발팀");
     Member member = memberRepository.save(created);
+    memberId = member.getId();
     String subject = "favorite-test-" + member.getId();
     Account account = Account.createPending(subject, subject + "@example.com", "홍길동", Instant.now());
     account.approve(member, member.getId(), Instant.now());
@@ -103,6 +109,11 @@ class FavoriteControllerTest {
     ResponseEntity<String> added = client.put().uri("/api/me/favorites/{id}", second).retrieve().toEntity(String.class);
     assertThat(added.getStatusCode().value()).isEqualTo(200);
     assertThat(added.getBody()).containsSubsequence("회의록", "일정");
+    // 실제 로그인 세션으로 보낸 요청의 작업자가 등록자와 변경 이력에 남음
+    assertThat(jdbcTemplate.queryForObject("select created_by from document_favorite where document_id = ?", Long.class, second))
+      .isEqualTo(memberId);
+    assertThat(jdbcTemplate.queryForObject("select actor_id from change_log where table_name = 'document_favorite' and row_id = ?",
+      Long.class, memberId + "," + second)).isEqualTo(memberId);
 
     ResponseEntity<String> moved = client.patch().uri("/api/me/favorites/{id}/order", second)
       .contentType(MediaType.APPLICATION_JSON).body(Map.of("index", 0))

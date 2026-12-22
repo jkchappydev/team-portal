@@ -1,5 +1,6 @@
 package dev.jkchappy.portal.document;
 
+import dev.jkchappy.portal.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -21,7 +22,7 @@ import org.hibernate.annotations.DynamicUpdate;
 @DynamicUpdate
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Document {
+public class Document extends BaseEntity {
 
   public static final String DEFAULT_TITLE = "제목 없음";
 
@@ -114,18 +115,6 @@ public class Document {
   @Column(name = "plain_text", nullable = false)
   private String plainText;
 
-  @Column(name = "created_by", nullable = false, updatable = false)
-  private Long createdBy;
-
-  @Column(name = "updated_by", nullable = false)
-  private Long updatedBy;
-
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(name = "updated_at", nullable = false)
-  private Instant updatedAt;
-
   @Column(name = "deleted_at")
   private Instant deletedAt;
 
@@ -138,10 +127,7 @@ public class Document {
     doc.spaceId = spaceId;
     doc.title = title;
     doc.plainText = "";
-    doc.createdBy = createdBy;
-    doc.updatedBy = createdBy;
-    doc.createdAt = Instant.now();
-    doc.updatedAt = doc.createdAt;
+    doc.recordCreated(createdBy);
     return doc;
   }
 
@@ -157,41 +143,37 @@ public class Document {
   // 제목 수정 시 수정자와 수정 시각 갱신
   public void rename(String title, Long userId) {
     this.title = title;
-    this.updatedBy = userId;
-    this.updatedAt = Instant.now();
+    recordUpdated(userId);
   }
 
   // 아이콘 변경 시 수정자와 수정 시각 갱신
   public void changeIcon(String icon, Long userId) {
     this.icon = icon;
-    this.updatedBy = userId;
-    this.updatedAt = Instant.now();
+    recordUpdated(userId);
   }
 
   // 프로젝트 이름 변경에 맞춘 본문 페이지 제목 동기화 (수정자는 유지)
   public void changeTitle(String title) {
     this.title = title;
+    keepModified();
   }
 
   // 협업 저장 시 본문 상태, 검색용 평문, 수정자, 수정 시각 갱신
   public void updateContent(byte[] state, String plainText, Long updatedBy) {
     this.contentState = state;
     this.plainText = plainText;
-    this.updatedBy = updatedBy;
-    this.updatedAt = Instant.now();
+    recordUpdated(updatedBy);
   }
 
   // 커버 변경 시 수정자와 수정 시각 갱신
   public void changeCover(String cover, Long userId) {
     this.cover = cover;
-    this.updatedBy = userId;
-    this.updatedAt = Instant.now();
+    recordUpdated(userId);
   }
 
   // WBS 작업 변경 시 수정자와 수정 시각만 갱신
   public void touch(Long userId) {
-    this.updatedBy = userId;
-    this.updatedAt = Instant.now();
+    recordUpdated(userId);
   }
 
   public boolean isDeleted() {

@@ -42,8 +42,8 @@ public class FormTemplateService {
   public List<FormResponse> findAll() {
     List<FormTemplate> forms = formRepository.findByDeletedAtIsNullOrderBySortOrderAscIdAsc();
     Map<Long, String> names = memberService.findNamesByIds(
-      new HashSet<>(forms.stream().map(FormTemplate::getUploadedBy).toList()));
-    return forms.stream().map(f -> FormResponse.from(f, names.getOrDefault(f.getUploadedBy(), ""))).toList();
+      new HashSet<>(forms.stream().map(FormTemplate::getCreatedBy).toList()));
+    return forms.stream().map(f -> FormResponse.from(f, names.getOrDefault(f.getCreatedBy(), ""))).toList();
   }
 
   // 새 양식은 목록 맨 아래, 파일 저장 후 DB 저장 실패·롤백 시 저장된 파일 삭제

@@ -1,5 +1,6 @@
 package dev.jkchappy.portal.document.property;
 
+import dev.jkchappy.portal.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -8,7 +9,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "document_property")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class DocumentProperty {
+public class DocumentProperty extends BaseEntity {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,12 +40,6 @@ public class DocumentProperty {
   @Column(name = "sort_order", nullable = false)
   private int sortOrder;
 
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(name = "updated_at", nullable = false)
-  private Instant updatedAt;
-
   public static DocumentProperty create(Long documentId, String name, PropertyType type, String value, int sortOrder) {
     DocumentProperty property = new DocumentProperty();
     property.documentId = documentId;
@@ -53,8 +47,6 @@ public class DocumentProperty {
     property.type = type;
     property.value = value;
     property.sortOrder = sortOrder;
-    property.createdAt = Instant.now();
-    property.updatedAt = property.createdAt;
     return property;
   }
 
@@ -65,12 +57,10 @@ public class DocumentProperty {
 
   public void rename(String name) {
     this.name = name;
-    this.updatedAt = Instant.now();
   }
 
   public void changeValue(String value) {
     this.value = value;
-    this.updatedAt = Instant.now();
   }
 
   public void changeSortOrder(int sortOrder) {

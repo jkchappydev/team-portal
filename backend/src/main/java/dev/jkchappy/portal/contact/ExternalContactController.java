@@ -37,7 +37,7 @@ public class ExternalContactController {
   @PutMapping("/{id}")
   public ApiResponse<ContactResponse> update(@PathVariable Long id, @Valid @RequestBody ContactRequest request,
     @CurrentUser Long userId) {
-    return ApiResponse.ok(contactService.update(id, request));
+    return ApiResponse.ok(contactService.update(id, request, userId));
   }
 
   @DeleteMapping("/{id}")

@@ -1,11 +1,11 @@
 package dev.jkchappy.portal.favorite;
 
+import dev.jkchappy.portal.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
-import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @IdClass(DocumentFavoriteKey.class)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class DocumentFavorite {
+public class DocumentFavorite extends BaseEntity {
 
   @Id
   @Column(name = "member_id")
@@ -29,15 +29,11 @@ public class DocumentFavorite {
   @Column(name = "sort_order", nullable = false)
   private int sortOrder;
 
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
-  public static DocumentFavorite of(Long memberId, Long documentId, int sortOrder, Instant createdAt) {
+  public static DocumentFavorite of(Long memberId, Long documentId, int sortOrder) {
     DocumentFavorite favorite = new DocumentFavorite();
     favorite.memberId = memberId;
     favorite.documentId = documentId;
     favorite.sortOrder = sortOrder;
-    favorite.createdAt = createdAt;
     return favorite;
   }
 

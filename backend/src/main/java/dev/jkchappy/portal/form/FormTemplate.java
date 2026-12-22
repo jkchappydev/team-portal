@@ -1,5 +1,7 @@
 package dev.jkchappy.portal.form;
 
+import dev.jkchappy.portal.common.BaseEntity;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -14,9 +16,11 @@ import lombok.NoArgsConstructor;
 // 팀 공용 문서 양식 파일 메타데이터 (파일 본체는 FileStorage에 저장, 삭제는 휴지통으로 이동)
 @Entity
 @Table(name = "form_template")
+// 등록자 칸은 이전부터 쓰던 uploaded_by를 그대로 사용
+@AttributeOverride(name = "createdBy", column = @Column(name = "uploaded_by", nullable = false, updatable = false))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class FormTemplate {
+public class FormTemplate extends BaseEntity {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -37,12 +41,6 @@ public class FormTemplate {
   @Column(name = "sort_order", nullable = false)
   private int sortOrder;
 
-  @Column(name = "uploaded_by", nullable = false, updatable = false)
-  private Long uploadedBy;
-
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
   // 휴지통으로 옮긴 시각 (null이면 보관함 목록에 보임)
   @Column(name = "deleted_at")
   private Instant deletedAt;
@@ -55,8 +53,7 @@ public class FormTemplate {
     form.contentType = contentType;
     form.size = size;
     form.sortOrder = sortOrder;
-    form.uploadedBy = uploadedBy;
-    form.createdAt = Instant.now();
+    form.recordCreated(uploadedBy);
     return form;
   }
 

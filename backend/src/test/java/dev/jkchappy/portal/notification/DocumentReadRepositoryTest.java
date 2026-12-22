@@ -18,7 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -43,6 +42,9 @@ class DocumentReadRepositoryTest {
   @Autowired
   private DocumentMentionRepository documentMentionRepository;
 
+  @Autowired
+  private jakarta.persistence.EntityManager entityManager;
+
   private Long me;
   private Long other;
   private Long spaceId;
@@ -57,9 +59,16 @@ class DocumentReadRepositoryTest {
   }
 
   private Document saveEdited(String title, Long updatedBy, Instant updatedAt) {
-    Document doc = Document.create(spaceId, title, updatedBy);
-    ReflectionTestUtils.setField(doc, "updatedAt", updatedAt);
-    return documentRepository.saveAndFlush(doc);
+    return saveUpdatedAt(Document.create(spaceId, title, updatedBy), updatedAt);
+  }
+
+  // 저장하면 Auditing이 지금 시각을 넣으므로 저장한 뒤 SQL로 시각을 맞춤
+  private Document saveUpdatedAt(Document doc, Instant at) {
+    Document saved = documentRepository.saveAndFlush(doc);
+    entityManager.createNativeQuery("update document set updated_at = :at where id = :id")
+      .setParameter("at", at).setParameter("id", saved.getId()).executeUpdate();
+    entityManager.refresh(saved);
+    return saved;
   }
 
   private List<String> unreadTitles() {
@@ -72,8 +81,7 @@ class DocumentReadRepositoryTest {
     Long otherTeamSpace = spaceRepository.save(Space.create("운영", null, dev.jkchappy.portal.space.SpaceKind.PAGE,
       dev.jkchappy.portal.space.SpaceSection.INTERNAL, other, "운영팀")).getId();
     Document doc = Document.create(otherTeamSpace, "운영팀 문서", other);
-    ReflectionTestUtils.setField(doc, "updatedAt", Instant.now().minusSeconds(60));
-    documentRepository.saveAndFlush(doc);
+    saveUpdatedAt(doc, Instant.now().minusSeconds(60));
     saveEdited("개발팀 문서", other, Instant.now().minusSeconds(30));
 
     assertThat(unreadTitles()).containsExactly("개발팀 문서");
@@ -102,8 +110,7 @@ class DocumentReadRepositoryTest {
     assertThat(unreadTitles()).isEmpty();
 
     // 확인 뒤 다시 수정되면 다시 알림, 확인 시각은 같은 행을 덮어씀
-    ReflectionTestUtils.setField(doc, "updatedAt", edited.plusSeconds(120));
-    documentRepository.saveAndFlush(doc);
+    saveUpdatedAt(doc, edited.plusSeconds(120));
     assertThat(unreadTitles()).containsExactly("회의록");
 
     documentReadRepository.upsert(me, doc.getId(), edited.plusSeconds(180));
@@ -137,8 +144,7 @@ class DocumentReadRepositoryTest {
 
     // 언급 뒤에 확인하면 사라지고, 확인 뒤 다른 사람이 수정만 하면 다시 뜨지 않음
     documentReadRepository.upsert(me, mentioned.getId(), now);
-    ReflectionTestUtils.setField(mentioned, "updatedAt", now.plusSeconds(60));
-    documentRepository.saveAndFlush(mentioned);
+    saveUpdatedAt(mentioned, now.plusSeconds(60));
     assertThat(unreadTitles()).isEmpty();
   }
 
