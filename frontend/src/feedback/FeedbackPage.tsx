@@ -118,7 +118,8 @@ export function FeedbackPage() {
         </Paper>
       ) : (
         <Paper withBorder radius="md" px="md" py="xs">
-          <Table verticalSpacing="sm" highlightOnHover style={{ tableLayout: "fixed" }}>
+          {/* 글이 없을 때 안내 문구 줄이 누를 수 있는 줄처럼 보이지 않게 hover 표시 제외 */}
+          <Table verticalSpacing="sm" highlightOnHover={items.length > 0} style={{ tableLayout: "fixed" }}>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th w={70}>번호</Table.Th>

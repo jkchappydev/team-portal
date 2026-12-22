@@ -53,6 +53,18 @@ describe("FeedbackPage", () => {
     expect(listFeedback).toHaveBeenLastCalledWith(0);
   });
 
+  it("글이 없으면 안내 문구 줄에 마우스 올림 표시를 넣지 않는다", async () => {
+    vi.mocked(listFeedback).mockResolvedValue(page([]));
+    renderPage();
+    const empty = (await screen.findByText("등록된 버그 및 건의가 없습니다.")).closest("tr")!;
+    expect(empty.hasAttribute("data-hover")).toBe(false);
+    cleanup();
+
+    vi.mocked(listFeedback).mockResolvedValue(page([item(1)]));
+    renderPage();
+    expect((await screen.findByText("글1")).closest("tr")!.hasAttribute("data-hover")).toBe(true);
+  });
+
   it("작성 창에서 제목·내용을 입력해 등록한다", async () => {
     vi.mocked(createFeedback).mockResolvedValue(item(3));
     renderPage();
