@@ -5233,9 +5233,11 @@ html[data-glass] .sidebar-handle {
   --glass-press-position: translateY(-50%);
   color: var(--atm-text);
   background-color: var(--glass-hover-bg);
-  border-color: rgb(var(--atm-fog) / 0.12);
+  /* 사이드바 오른쪽 경계선과 같은 1px 선 하나만 (안쪽 그림자 윤곽을 더하면 두 겹으로 굵어 보이고, 바탕을 테두리 밑까지 칠하면 선이 진해짐) */
+  background-clip: padding-box;
+  border-color: var(--glass-divider);
   border-radius: 0 var(--glass-control-radius) var(--glass-control-radius) 0;
-  box-shadow: var(--glass-hover-shadow);
+  box-shadow: none;
   transition: left 200ms ease, color var(--motion-normal) var(--motion-ease),
     --glare-a var(--motion-normal) var(--motion-ease), transform var(--motion-fast) var(--motion-ease);
 }
