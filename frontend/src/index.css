@@ -3467,6 +3467,9 @@ html .laptop-card[data-reservable]:focus-visible {
   }
 }
 
+/* 노트북 대여 기록 표: 내용·비고만 줄바꿈하고 나머지 칸은 한 줄 */
+.laptop-loan-table :is(th, td) { white-space: nowrap; }
+.laptop-loan-table .laptop-loan-wrap { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
 /* 노트북 대여 기록 좁은 화면 목록: 기록 사이 가는 선 */
 .laptop-loan-item + .laptop-loan-item { border-top: 1px solid var(--mantine-color-default-border); }
 .access-log-item + .access-log-item { border-top: 1px solid var(--mantine-color-default-border); }

@@ -158,7 +158,7 @@ export function LaptopsPage() {
         })}
       </SimpleGrid>
 
-      {/* 달별 대여 기록 (비고는 남는 폭을 쓰고, 가로 스크롤은 나머지 열이 다 안 들어갈 때만) */}
+      {/* 달별 대여 기록 (내용·비고가 남는 폭을 나눠 쓰고 나머지 열은 글자 길이에 맞춰 한 줄, 가로 스크롤은 다 안 들어갈 때만) */}
       <Stack gap="sm">
         <Group justify="space-between">
           <Group gap={4}>
@@ -215,19 +215,19 @@ export function LaptopsPage() {
           </Paper>
         ) : (
         <Paper withBorder radius="md" px="md" py="xs">
-          <Table.ScrollContainer minWidth={1150} type="native">
-            <Table verticalSpacing="sm">
+          <Table.ScrollContainer minWidth={1000} type="native">
+            <Table verticalSpacing="sm" className="laptop-loan-table">
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th w={90}>신청일</Table.Th>
-                  <Table.Th w={190}>노트북</Table.Th>
-                  <Table.Th w={190}>사용 일시</Table.Th>
-                  <Table.Th miw={200}>내용</Table.Th>
-                  <Table.Th w={130}>주관부서 / 팀</Table.Th>
-                  <Table.Th w={150}>담당자</Table.Th>
-                  <Table.Th w={130}>반납 여부</Table.Th>
-                  <Table.Th miw={80}>비고</Table.Th>
-                  <Table.Th w={40} />
+                  <Table.Th w={1} miw={78}>신청일</Table.Th>
+                  <Table.Th w={1} miw={160}>노트북</Table.Th>
+                  <Table.Th w={1} miw={150}>사용 일시</Table.Th>
+                  <Table.Th w="60%" miw={130}>내용</Table.Th>
+                  <Table.Th w={1} miw={130}>주관부서 / 팀</Table.Th>
+                  <Table.Th w={1} miw={110}>담당자</Table.Th>
+                  <Table.Th w={1} miw={90}>반납 여부</Table.Th>
+                  <Table.Th w="40%" miw={100}>비고</Table.Th>
+                  <Table.Th w={1} miw={48} />
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -240,8 +240,8 @@ export function LaptopsPage() {
                     <Table.Td>{formatDay(new Date(loan.createdAt))}</Table.Td>
                     <Table.Td>{loan.laptopName}</Table.Td>
                     <Table.Td>{formatPeriod(loan.startsAt, loan.endsAt)}</Table.Td>
-                    <Table.Td>{loan.purpose}</Table.Td>
-                    <Table.Td>{loan.organization ?? "-"}</Table.Td>
+                    <Table.Td className="laptop-loan-wrap">{loan.purpose}</Table.Td>
+                    <Table.Td><Text size="sm" truncate maw={160} title={loan.organization ?? undefined}>{loan.organization ?? "-"}</Text></Table.Td>
                     <Table.Td>
                       {loan.memberName ? (
                         <Group gap={6} wrap="nowrap">
@@ -251,7 +251,7 @@ export function LaptopsPage() {
                       ) : "-"}
                     </Table.Td>
                     <Table.Td>{returnCell(loan)}</Table.Td>
-                    <Table.Td><Text size="sm" lineClamp={2} title={loan.note ?? undefined}>{loan.note ?? ""}</Text></Table.Td>
+                    <Table.Td className="laptop-loan-wrap"><Text size="sm" lineClamp={2} title={loan.note ?? undefined}>{loan.note ?? ""}</Text></Table.Td>
                     <Table.Td>{loanMenu(loan)}</Table.Td>
                   </Table.Tr>
                 ))}
