@@ -204,7 +204,8 @@ class AccountServiceTest {
 
     assertThat(service.me("sub").profileComplete()).isFalse();
 
-    account.getMember().setOrganization("개발팀", JobRank.SENIOR);
+    account.getMember().changeDepartment("개발팀");
+    account.getMember().changeJobRank(JobRank.SENIOR);
     assertThat(service.me("sub").profileComplete()).isTrue();
   }
 

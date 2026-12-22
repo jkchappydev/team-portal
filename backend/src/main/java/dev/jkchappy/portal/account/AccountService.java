@@ -149,7 +149,8 @@ public class AccountService {
         throw new BusinessException(ErrorCode.MEMBER_ALREADY_LINKED);
       }
     }
-    if (department != null && jobRank != null) member.setOrganization(MemberService.normalizeDepartment(department), jobRank);
+    if (department != null) member.changeDepartment(MemberService.normalizeDepartment(department));
+    if (jobRank != null) member.changeJobRank(jobRank);
     account.approve(member, adminId, Instant.now(clock));
     try {
       accounts.saveAndFlush(account);
@@ -169,7 +170,8 @@ public class AccountService {
     String trimmed = name == null ? "" : name.trim();
     if (trimmed.isEmpty() || trimmed.length() > 50) throw new BusinessException(ErrorCode.INVALID_INPUT);
     Member member = Member.create(trimmed);
-    if (department != null && jobRank != null) member.setOrganization(MemberService.normalizeDepartment(department), jobRank);
+    if (department != null) member.changeDepartment(MemberService.normalizeDepartment(department));
+    if (jobRank != null) member.changeJobRank(jobRank);
     MemberOrder.placeNew(member, members.lockAllForOrder());
     account.approve(members.save(member), adminId, Instant.now(clock));
   }

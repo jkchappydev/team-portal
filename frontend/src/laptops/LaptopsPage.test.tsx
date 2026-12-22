@@ -13,8 +13,9 @@ vi.mock("../api/laptops", async (original) => ({
   listLaptops: vi.fn(), listLoans: vi.fn(), createLoan: vi.fn(), updateLoan: vi.fn(), deleteLoan: vi.fn(), toggleReturned: vi.fn(),
 }));
 vi.mock("../api/members", async (original) => ({ ...(await original<typeof import("../api/members")>()), listMembers: vi.fn(async () => [
-  { id: 1, name: "나", active: true, team: "개발부", subTeam: "플랫폼팀" }, { id: 2, name: "남", active: true, team: "운영부" }]) }));
-vi.mock("../api/teams", () => ({ listTeams: vi.fn(async () => ["개발부"]), listSubTeams: vi.fn(async () => ({ 개발부: ["플랫폼팀"] })) }));
+  { id: 1, name: "나", active: true, team: "개발부", subTeam: "플랫폼팀" }, { id: 2, name: "남", active: true, team: "운영부" },
+  { id: 3, name: "직속", active: true, team: null, subTeam: null }]) }));
+vi.mock("../api/teams", () => ({ getDepartment: vi.fn(async () => "사업부"), listTeams: vi.fn(async () => ["개발부"]), listSubTeams: vi.fn(async () => ({ 개발부: ["플랫폼팀"] })) }));
 vi.mock("../user/currentUser", () => ({ useCurrentUser: vi.fn() }));
 
 const hour = 3_600_000;
@@ -98,6 +99,29 @@ describe("LaptopsPage", () => {
     fireEvent.click(Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === "나")!);
     fireEvent.click(within(dialog).getByRole("button", { name: "예약" }));
     await waitFor(() => expect(createLoan).toHaveBeenCalledWith(expect.objectContaining({ laptopId: 1, purpose: "주간 회의", memberId: 1, organization: "플랫폼팀" })));
+  });
+
+  it("주관 부서로 사업부를 고르면 사업부 직속 인원도 담당자로 고를 수 있다", async () => {
+    vi.mocked(listLoans).mockResolvedValue([]);
+    vi.mocked(createLoan).mockResolvedValue(loan(2, {}));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "예약하기" }));
+    const dialog = await screen.findByRole("dialog", { name: "노트북 예약" });
+    fireEvent.change(within(dialog).getByLabelText(/^내용/), { target: { value: "회의" } });
+    const option = (label: string) => Array.from(document.querySelectorAll("[data-combobox-option]")).find((o) => o.textContent === label);
+
+    // 부서를 고르면 직속 인원은 나오지 않음
+    await waitFor(() => expect(option("개발부")).toBeTruthy());
+    fireEvent.click(option("개발부")!);
+    await waitFor(() => expect(option("나")).toBeTruthy());
+    expect(option("직속")).toBeUndefined();
+
+    fireEvent.click(option("사업부")!);
+    await waitFor(() => expect(option("직속")).toBeTruthy());
+    expect(option("남")).toBeTruthy();
+    fireEvent.click(option("직속")!);
+    fireEvent.click(within(dialog).getByRole("button", { name: "예약" }));
+    await waitFor(() => expect(createLoan).toHaveBeenCalledWith(expect.objectContaining({ memberId: 3, organization: "사업부" })));
   });
 
   it("예약 창은 날짜·시각을 나눠 고르고, 사용 시간 버튼으로 종료 일시를 맞추며, 시작을 옮기면 종료도 같이 옮긴다", async () => {

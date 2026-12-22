@@ -77,7 +77,8 @@ class TeamAdminServiceTest {
   @Test
   void renameDepartment_updatesMembers() {
     Member member = Member.create("부서원");
-    member.setOrganization("문화콘텐츠사업부", JobRank.EXECUTIVE);
+    member.changeDepartment("문화콘텐츠사업부");
+    member.changeJobRank(JobRank.EXECUTIVE);
     Long memberId = memberRepository.saveAndFlush(member).getId();
 
     assertThat(service.renameDepartment(" 콘텐츠본부 ")).isEqualTo("콘텐츠본부");

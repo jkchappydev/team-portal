@@ -7,6 +7,7 @@ import type { LaptopDto, LoanDto, LoanRequest } from "../api/laptops";
 import { listMembers } from "../api/members";
 import type { MemberDto } from "../api/members";
 import { listSubTeams, listTeams } from "../api/teams";
+import { useDepartmentName } from "../members/department";
 import { useLastValue } from "../layout/useLastValue";
 import { fromLocalInput, joinLocalInput, shiftLocalInput, splitLocalInput, timeOptions, toLocalInput } from "./loanTime";
 import { DateField } from "../layout/DateField";
@@ -87,12 +88,13 @@ function LoanForm({ laptops, loan, laptopId: initialLaptopId, onClose, onSaved }
   const { data: members = [] } = useQuery({ queryKey: ["members", false], queryFn: () => listMembers(false) });
   const { data: teams = [] } = useQuery({ queryKey: ["teams"], queryFn: listTeams, staleTime: 5 * 60_000 });
   const { data: subTeams = {} } = useQuery({ queryKey: ["teams", "sub"], queryFn: listSubTeams, staleTime: 5 * 60_000 });
-  // 부서 관리에 있는 부서·팀에서만 고름 (예전 기록의 목록에 없는 값은 비워서 다시 고르게 함)
-  const organizations = Array.from(new Set(teams.flatMap((team) => [team, ...(subTeams[team] ?? [])])));
+  const departmentName = useDepartmentName();
+  // 부서 관리에 있는 사업부·부서·팀에서만 고름 (예전 기록의 목록에 없는 값은 비워서 다시 고르게 함)
+  const organizations = Array.from(new Set([departmentName, ...teams.flatMap((team) => [team, ...(subTeams[team] ?? [])])]));
   const validOrganization = organizations.includes(organization) ? organization : "";
 
-  // 담당자는 주관부서/팀을 고른 뒤 그 부서·팀 사람 중에서 (부서를 고르면 그 아래 팀 사람까지)
-  const inOrganization = (m: MemberDto, org: string) => !!org && (m.team === org || m.subTeam === org);
+  // 담당자는 주관부서/팀을 고른 뒤 그 부서·팀 사람 중에서 (고른 조직의 아래 단계까지, 사업부는 직속을 포함한 전체)
+  const inOrganization = (m: MemberDto, org: string) => !!org && (org === departmentName || m.team === org || m.subTeam === org);
   const candidates = members.filter((m) => m.active && (inOrganization(m, organization) || String(m.id) === memberId));
   const pickOrganization = (org: string) => {
     setOrganization(org);

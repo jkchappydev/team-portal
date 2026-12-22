@@ -25,7 +25,7 @@ type NameDialog =
 
 type DeleteTarget = { kind: "team" | "subTeam"; id: number; name: string };
 
-// 부서원이 들어가는 묶음 (부서 직속, 팀 바로 아래, 팀의 소속 아래)
+// 부서원이 들어가는 묶음 (사업부 직속, 팀 바로 아래, 팀의 소속 아래)
 interface MemberGroup {
   key: string;
   team: string | null;
@@ -209,7 +209,7 @@ export function OrgTree({ members, renderMemberActions, renderMemberBadges, canD
   const [draggingMember, setDraggingMember] = useState<number | null>(null);
   const [memberDrop, setMemberDrop] = useState<{ key: string; slot: number } | null>(null);
 
-  // 팀이 없거나 팀 목록에 없는 팀(예전 이름 등)인 부서원은 부서 직속, 팀 소속 목록에 없는 소속은 팀 바로 아래로
+  // 팀이 없거나 팀 목록에 없는 팀(예전 이름 등)인 부서원은 사업부 직속, 팀 소속 목록에 없는 소속은 팀 바로 아래로
   const groupOf = (team: string | null, subTeam: string | null): MemberGroup => ({
     key: `${team ?? ""}::${subTeam ?? ""}`, team, subTeam,
     members: members.filter((m) => {
@@ -273,7 +273,7 @@ export function OrgTree({ members, renderMemberActions, renderMemberBadges, canD
         {group.members.length === 0 && showEmpty && group.team !== null && (
           <Text className="org-empty-text" data-indent={indent} data-hidden={active || undefined} size="xs" c="dimmed" pl={indent} py={6}>{group.subTeam !== null ? "팀원 없음" : "부서원 없음"}</Text>
         )}
-        {/* 글이 없는 빈 묶음(부서 직속 등): 끄는 동안만 두고, 올리면 놓을 자리가 부드럽게 열림 */}
+        {/* 글이 없는 빈 묶음(사업부 직속 등): 끄는 동안만 두고, 올리면 놓을 자리가 부드럽게 열림 */}
         {group.members.length === 0 && !(showEmpty && group.team !== null) && draggingMember !== null && (
           <Box className="org-drop-slot" data-open={active || undefined} />
         )}
@@ -341,7 +341,7 @@ export function OrgTree({ members, renderMemberActions, renderMemberBadges, canD
       {(moveGroup.error || place.error) && <Alert color="red">{errorText(moveGroup.error ?? place.error)}</Alert>}
       <Paper withBorder radius="md" pb={6}>
         {/* 맨 위는 부서(문화콘텐츠사업부), 그 아래 팀 › 소속 › 부서원 */}
-        {/* 부서 줄과 그 바로 아래 부서 직속(상무 등, 팀이 없거나 팀 목록에 없는 팀인 사람)을 한 묶음으로: 부서 줄 위에 끌어 놓아도 부서 직속이 됨 */}
+        {/* 부서 줄과 그 바로 아래 사업부 직속(팀이 없거나 팀 목록에 없는 팀인 사람)을 한 묶음으로: 부서 줄 위에 끌어 놓아도 사업부 직속이 됨 */}
         {renderGroup(unassigned, 36, (
           <Group className="org-dept-row" pl={16} pr={12} py={12} justify="space-between" wrap="nowrap">
             <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>

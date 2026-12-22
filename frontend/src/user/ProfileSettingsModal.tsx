@@ -95,7 +95,7 @@ function SettingsContent({ user, onSaved }: { user: MemberDto; onSaved: () => vo
     profileImageUrl: imageDraft ? (imageDraft.kind === "upload" ? imageDraft.previewUrl : null) : user.profileImageUrl,
   };
   const rank = JOB_RANKS.find((item) => item.value === myInfo?.jobRank)?.label;
-  const subtitle = [myInfo?.department, myInfo?.team, rank].filter(Boolean).join(" · ");
+  const subtitle = [myInfo?.department, myInfo?.team, myInfo?.subTeam, rank].filter(Boolean).join(" · ");
 
   // 무언가 바꾸면 이전 오류 문구를 지움
   const edited = () => setError(null);
@@ -210,7 +210,7 @@ function SettingsContent({ user, onSaved }: { user: MemberDto; onSaved: () => vo
         <Tabs.Panel value="info" pt="md" h={PANEL_HEIGHT} className="settings-panel-scroll">
           {/* 가입 때 입력한 부서·직책·연락처 (최초 가입 정보 입력 화면과 같은 칸) */}
           {myInfo && infoValues ? (
-            <MemberInfoFields name={myInfo.name} originalTeam={myInfo.team} values={infoValues}
+            <MemberInfoFields name={myInfo.name} originalTeam={myInfo.team} originalSubTeam={myInfo.subTeam} values={infoValues}
               onChange={(values) => { edited(); setInfoDraft(values); }} />
           ) : (
             <Text size="xs" c="dimmed">내 정보를 불러오는 중...</Text>

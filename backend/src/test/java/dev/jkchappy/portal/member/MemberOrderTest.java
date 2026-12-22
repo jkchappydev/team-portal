@@ -9,7 +9,8 @@ class MemberOrderTest {
   private Member member(long id, String name, JobRank rank) {
     Member member = Member.create(name);
     ReflectionTestUtils.setField(member, "id", id);
-    member.setOrganization("개발", rank);
+    member.changeDepartment("개발");
+    member.changeJobRank(rank);
     return member;
   }
 

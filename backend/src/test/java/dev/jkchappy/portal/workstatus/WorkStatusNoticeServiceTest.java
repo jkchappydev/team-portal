@@ -52,7 +52,8 @@ class WorkStatusNoticeServiceTest {
 
   private static Member member(long id, JobRank rank) {
     Member member = Member.create("팀원" + id);
-    member.setOrganization("부서", rank);
+    member.changeDepartment("부서");
+    member.changeJobRank(rank);
     ReflectionTestUtils.setField(member, "id", id);
     return member;
   }

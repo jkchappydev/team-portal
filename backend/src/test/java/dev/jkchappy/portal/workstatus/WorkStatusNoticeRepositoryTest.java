@@ -34,7 +34,8 @@ class WorkStatusNoticeRepositoryTest {
 
   private Member member(String name, JobRank rank) {
     Member member = Member.create(name);
-    member.setOrganization("부서", rank);
+    member.changeDepartment("부서");
+    member.changeJobRank(rank);
     return memberRepository.save(member);
   }
 

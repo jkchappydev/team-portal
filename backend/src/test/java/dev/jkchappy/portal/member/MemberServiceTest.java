@@ -385,17 +385,65 @@ class MemberServiceTest {
     Member member = saved(3L, "팀원");
     when(memberRepository.findById(3L)).thenReturn(Optional.of(member));
 
-    MemberResponse saved = memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, " 운영팀 "));
-    assertThat(saved.team()).isEqualTo("운영팀");
+    MemberResponse saved = memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, " 문화콘텐츠기획부 "));
+    assertThat(saved.team()).isEqualTo("문화콘텐츠기획부");
     // 팀을 보내지 않으면 그대로 둠
-    assertThat(memberService.update(3L, new MemberUpdateRequest("팀원", null)).team()).isEqualTo("운영팀");
+    assertThat(memberService.update(3L, new MemberUpdateRequest("팀원", null)).team()).isEqualTo("문화콘텐츠기획부");
 
-    // 너무 긴 팀은 거부
-    assertThatThrownBy(() -> memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "가".repeat(51))))
+    // 등록되지 않은 팀은 끌어 놓기와 같이 거부
+    assertThatThrownBy(() -> memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "없는팀")))
       .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
-    assertThat(member.getTeam()).isEqualTo("운영팀");
-    // 빈 팀은 팀 없이 부서 직속 (상무 등)
+    assertThat(member.getTeam()).isEqualTo("문화콘텐츠기획부");
+    // 빈 팀은 사업부 직속
     assertThat(memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, " ")).team()).isNull();
+  }
+
+  // 사업부 직속·부서 직속은 직책과 무관하게 같은 방식으로 저장하고, 직책만 바꾸면 소속은 그대로
+  @Test
+  void update_directAffiliation_isIndependentOfJobRank() {
+    for (JobRank rank : JobRank.values()) {
+      Member member = saved(3L, "팀원");
+      member.changeTeam("개발팀");
+      member.changeSubTeam("문화플랫폼사업팀");
+      when(memberRepository.findById(3L)).thenReturn(Optional.of(member));
+
+      MemberResponse ranked = memberService.update(3L, new MemberUpdateRequest(null, null, null, rank));
+      assertThat(ranked.jobRank()).isEqualTo(rank);
+      assertThat(ranked.team()).isEqualTo("개발팀");
+      assertThat(ranked.subTeam()).isEqualTo("문화플랫폼사업팀");
+
+      MemberResponse teamDirect = memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "개발팀", ""));
+      assertThat(teamDirect.team()).isEqualTo("개발팀");
+      assertThat(teamDirect.subTeam()).isNull();
+
+      MemberResponse departmentDirect = memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "", ""));
+      assertThat(departmentDirect.team()).isNull();
+      assertThat(departmentDirect.subTeam()).isNull();
+      assertThat(departmentDirect.jobRank()).isEqualTo(rank);
+    }
+  }
+
+  // 목록에서 빠진 예전 소속도 바꾸지 않고 저장하면 유지
+  @Test
+  void update_unlistedAffiliation_isKeptWhenUnchanged() {
+    Member member = saved(3L, "팀원");
+    member.changeTeam("예전부서");
+    member.changeSubTeam("예전팀");
+    when(memberRepository.findById(3L)).thenReturn(Optional.of(member));
+
+    MemberResponse saved = memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "예전부서", "예전팀"));
+
+    assertThat(saved.team()).isEqualTo("예전부서");
+    assertThat(saved.subTeam()).isEqualTo("예전팀");
+  }
+
+  // 사업부 직속에는 팀을 함께 지정할 수 없음
+  @Test
+  void update_subTeamWithoutTeam_throwsInvalidInput() {
+    when(memberRepository.findById(3L)).thenReturn(Optional.of(saved(3L, "팀원")));
+
+    assertThatThrownBy(() -> memberService.update(3L, new MemberUpdateRequest(null, null, null, null, null, null, "", "문화플랫폼사업팀")))
+      .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
   }
 
   @Test

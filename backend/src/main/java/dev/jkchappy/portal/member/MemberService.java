@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.ArrayList;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -61,16 +62,16 @@ public class MemberService {
     if (request.name() != null) {
       member.rename(normalizeName(request.name()));
     }
-    if (request.department() != null || request.jobRank() != null) {
-      member.setOrganization(request.department() == null ? member.getDepartment() : normalizeDepartment(request.department()),
-        request.jobRank() == null ? member.getJobRank() : request.jobRank());
+    if (request.department() != null) {
+      member.changeDepartment(normalizeDepartment(request.department()));
     }
-    if (request.team() != null) {
-      // 빈 값은 팀 없이 부서에 바로 속함 (예: 상무)
-      member.changeTeam(request.team().isBlank() ? null : normalizeTeam(request.team()));
+    if (request.jobRank() != null) {
+      member.changeJobRank(request.jobRank());
     }
     if (request.team() != null || request.subTeam() != null) {
-      member.changeSubTeam(resolveSubTeam(member, request.subTeam()));
+      String team = request.team() == null ? member.getTeam() : blankToNull(request.team());
+      String subTeam = request.subTeam() == null ? keptSubTeam(member, team) : blankToNull(request.subTeam());
+      changeAffiliation(member, team, subTeam);
     }
     if (request.phone() != null) {
       member.changePhone(normalizePhone(request.phone()));
@@ -133,22 +134,13 @@ public class MemberService {
     return names;
   }
 
-  // 부서원 관리에서 다른 팀·소속 아래로 끌어 놓기: 팀·소속을 바꾸고 beforeId 앞으로 순서 이동 (팀이 null이면 팀 미지정)
+  // 부서원 관리에서 다른 팀·소속 아래로 끌어 놓기: 팀·소속을 바꾸고 beforeId 앞으로 순서 이동 (빈 단계는 바로 위 조직 직속)
   @Transactional
   public void place(Long memberId, String team, String subTeam, Long beforeId) {
     Member member = memberRepository.findById(memberId)
       .filter(m -> !m.isDeleted())
       .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-    String teamValue = team == null || team.isBlank() ? null : team.trim();
-    String subTeamValue = subTeam == null || subTeam.isBlank() ? null : subTeam.trim();
-    if (teamValue != null && !teamService.exists(teamValue)) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT, "등록된 팀만 선택할 수 있습니다.");
-    }
-    if (subTeamValue != null && !teamService.subTeamsOf(teamValue).contains(subTeamValue)) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT, "고른 팀의 소속만 선택할 수 있습니다.");
-    }
-    member.changeTeam(teamValue);
-    member.changeSubTeam(subTeamValue);
+    changeAffiliation(member, blankToNull(team), blankToNull(subTeam));
     move(memberId, beforeId);
   }
 
@@ -195,26 +187,30 @@ public class MemberService {
     return value;
   }
 
-  // 팀은 화면에서 목록으로 고르고, 서버는 길이만 확인 (팀 목록이 바뀌어도 예전 값은 그대로 둠)
-  static String normalizeTeam(String team) {
-    String value = team.trim();
-    if (value.isEmpty() || value.length() > 50) throw new BusinessException(ErrorCode.INVALID_INPUT, "팀은 1~50자로 적어 주세요.");
-    return value;
+  // 소속 변경 공통 규칙 (정보 수정과 끌어 놓기가 함께 씀): team이 null이면 사업부 직속, subTeam이 null이면 부서 직속
+  // 등록된 조직만 고를 수 있고, 목록에 없는 예전 소속은 바꾸지 않을 때만 그대로 유지
+  private void changeAffiliation(Member member, String team, String subTeam) {
+    boolean sameTeam = Objects.equals(team, member.getTeam());
+    if (team != null && !sameTeam && !teamService.exists(team)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "등록된 부서만 선택할 수 있습니다.");
+    }
+    boolean sameSubTeam = sameTeam && Objects.equals(subTeam, member.getSubTeam());
+    if (subTeam != null && !sameSubTeam && !teamService.subTeamsOf(team).contains(subTeam)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "선택한 부서의 팀만 선택할 수 있습니다.");
+    }
+    member.changeTeam(team);
+    member.changeSubTeam(subTeam);
   }
 
-  // 하위 팀은 지금 팀의 하위 팀 목록에서만 고름 (빈 값은 없음)
-  // 하위 팀을 보내지 않고 팀만 바꿨으면, 새 팀에 없는 예전 하위 팀은 비움
-  private String resolveSubTeam(Member member, String requested) {
-    List<String> allowed = teamService.subTeamsOf(member.getTeam());
-    if (requested == null) {
-      return member.getSubTeam() != null && allowed.contains(member.getSubTeam()) ? member.getSubTeam() : null;
-    }
-    String value = requested.trim();
-    if (value.isEmpty()) return null;
-    if (!allowed.contains(value)) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT, "고른 팀의 하위 팀만 선택할 수 있습니다.");
-    }
-    return value;
+  // 하위 팀을 보내지 않았을 때: 팀이 그대로거나 새 팀에도 있는 하위 팀이면 유지, 아니면 비움
+  private String keptSubTeam(Member member, String team) {
+    String current = member.getSubTeam();
+    if (current == null || Objects.equals(team, member.getTeam())) return current;
+    return teamService.subTeamsOf(team).contains(current) ? current : null;
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value.trim();
   }
 
   // 필수 값, 숫자·하이픈·괄호·+·공백만 허용

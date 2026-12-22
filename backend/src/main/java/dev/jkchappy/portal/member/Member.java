@@ -115,8 +115,12 @@ public class Member extends BaseEntity {
     this.admin = false;
   }
 
-  public void setOrganization(String department, JobRank jobRank) {
+  // 소속(사업부)과 직책은 서로 영향을 주지 않도록 따로 변경
+  public void changeDepartment(String department) {
     this.department = department;
+  }
+
+  public void changeJobRank(JobRank jobRank) {
     this.jobRank = jobRank;
   }
 
