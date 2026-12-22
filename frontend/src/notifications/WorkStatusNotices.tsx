@@ -17,7 +17,8 @@ const ACTION_BADGES: Record<WorkStatusNoticeAction, { label: string; tone: Badge
 
 // 수정 알림 종 안의 "근무 상황 변경" 칸 (팀장 이상·개발자에게만 보임)
 // 누르면 그 알림을 확인 처리하고 해당 달 근무 상황표로 이동
-export function WorkStatusNotices({ items, onNavigate }: { items: WorkStatusNoticeDto[]; onNavigate: () => void }) {
+// divided: 위에 다른 칸(가입 요청)이 있으면 제목 줄 위쪽에도 구분선
+export function WorkStatusNotices({ items, onNavigate, divided = false }: { items: WorkStatusNoticeDto[]; onNavigate: () => void; divided?: boolean }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: WORK_STATUS_NOTICES_KEY });
@@ -27,7 +28,8 @@ export function WorkStatusNotices({ items, onNavigate }: { items: WorkStatusNoti
   return (
     <>
       <Group px="sm" py={8} justify="space-between"
-        style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
+        style={{ borderBottom: "1px solid var(--mantine-color-default-border)",
+          borderTop: divided ? "1px solid var(--mantine-color-default-border)" : undefined }}>
         <Text size="sm" fw={600}>근무 상황 변경</Text>
         {items.length > 0 && (
           <UnstyledButton className="notice-clear" disabled={readAll.isPending} onClick={() => readAll.mutate()}>모두 삭제</UnstyledButton>

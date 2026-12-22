@@ -178,7 +178,10 @@ describe("DocumentUpdatesBell", () => {
     renderBell();
     await waitFor(() => expect(dot()).not.toBeNull());
     fireEvent.click(screen.getByLabelText("수정 알림"));
-    fireEvent.click(await screen.findByText("가입 요청 2건"));
+    // 다른 칸과 같은 제목 줄에 건수 배지, 항목을 누르면 이동
+    expect(await screen.findByText("2건")).toBeTruthy();
+    expect(screen.getByText("가입 요청").className).toBe(screen.getByText("최근 수정된 게시글").className);
+    fireEvent.click(screen.getByText("승인 대기 중인 가입 요청"));
     expect(await screen.findByText("팀원 화면")).toBeTruthy();
   });
 

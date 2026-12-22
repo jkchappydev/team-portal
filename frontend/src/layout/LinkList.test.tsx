@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLink, deleteLink, getLinkAccount, listLinks, updateLink } from "../api/links";
 import { ApiError } from "../api/client";
@@ -157,8 +157,9 @@ describe("LinkList", () => {
     vi.mocked(listLinks).mockResolvedValueOnce([wiki]).mockResolvedValue([{ ...wiki, title: "팀 위키" }]);
     renderList();
     const row = (await screen.findByText("사내 위키")).closest("a")!;
-    fireEvent.mouseEnter(row);
-    fireEvent.click(screen.getByLabelText("사내 위키 메뉴"));
+    // 수정·삭제는 링크를 눌러 뜨는 팝업의 ⋯ 메뉴에서
+    fireEvent.click(row);
+    fireEvent.click(within(await screen.findByRole("dialog")).getByLabelText("사내 위키 메뉴"));
     fireEvent.click(await screen.findByText("링크 수정"));
     expect(await screen.findByText("링크 수정", { selector: "p" })).toBeTruthy();
     const title = screen.getByLabelText("링크 제목") as HTMLInputElement;
@@ -181,8 +182,9 @@ describe("LinkList", () => {
     vi.mocked(updateLink).mockResolvedValue({ ...wiki, hasAccountInfo: true });
     renderList();
     const row = (await screen.findByText("사내 위키")).closest("a")!;
-    fireEvent.mouseEnter(row);
-    fireEvent.click(screen.getByLabelText("사내 위키 메뉴"));
+    // 수정·삭제는 링크를 눌러 뜨는 팝업의 ⋯ 메뉴에서
+    fireEvent.click(row);
+    fireEvent.click(within(await screen.findByRole("dialog")).getByLabelText("사내 위키 메뉴"));
     fireEvent.click(await screen.findByText("링크 수정"));
     const save = await screen.findByRole("button", { name: "저장" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
@@ -197,8 +199,9 @@ describe("LinkList", () => {
   it("링크 수정 팝업에서 취소하면 바꾸지 않는다", async () => {
     renderList();
     const row = (await screen.findByText("사내 위키")).closest("a")!;
-    fireEvent.mouseEnter(row);
-    fireEvent.click(screen.getByLabelText("사내 위키 메뉴"));
+    // 수정·삭제는 링크를 눌러 뜨는 팝업의 ⋯ 메뉴에서
+    fireEvent.click(row);
+    fireEvent.click(within(await screen.findByRole("dialog")).getByLabelText("사내 위키 메뉴"));
     fireEvent.click(await screen.findByText("링크 수정"));
     fireEvent.change(await screen.findByLabelText("링크 제목"), { target: { value: "다른 이름" } });
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
@@ -215,12 +218,33 @@ describe("LinkList", () => {
     await waitFor(() => expect(deleteLink).toHaveBeenCalled());
   });
 
-  it("⋯ 메뉴의 링크 삭제도 확인 창을 연다", async () => {
+  it("사이드바 링크 줄에는 ⋯ 메뉴 없이, 팝업 메뉴의 링크 삭제가 확인 창을 연다", async () => {
     renderList();
     const row = (await screen.findByText("사내 위키")).closest("a")!;
     fireEvent.mouseEnter(row);
-    fireEvent.click(screen.getByLabelText("사내 위키 메뉴"));
+    expect(screen.queryByLabelText("사내 위키 메뉴")).toBeNull();
+    // 수정·삭제는 링크를 눌러 뜨는 팝업의 ⋯ 메뉴에서
+    fireEvent.click(row);
+    fireEvent.click(within(await screen.findByRole("dialog")).getByLabelText("사내 위키 메뉴"));
     fireEvent.click(await screen.findByText("링크 삭제"));
     expect(await screen.findByText(/링크를 삭제하시겠습니까/)).toBeTruthy();
+  });
+
+  it("링크 팝업의 ⋯ 메뉴에서 링크 수정·복사·삭제를 고른다", async () => {
+    renderList();
+    fireEvent.click((await screen.findByText("사내 위키")).closest("a")!);
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByLabelText("사내 위키 메뉴"));
+    expect(await screen.findByText("링크 복사")).toBeTruthy();
+    fireEvent.click(screen.getByText("링크 수정"));
+    // 팝업을 닫고 기존 값을 채운 수정 창
+    expect(await screen.findByDisplayValue("https://wiki.example.com/home")).toBeTruthy();
+
+    cleanup();
+    renderList();
+    fireEvent.click((await screen.findByText("사내 위키")).closest("a")!);
+    fireEvent.click(within(await screen.findByRole("dialog")).getByLabelText("사내 위키 메뉴"));
+    fireEvent.click(await screen.findByText("링크 삭제"));
+    expect(await screen.findByText(/"사내 위키" 링크를 삭제하시겠습니까/)).toBeTruthy();
   });
 });

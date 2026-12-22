@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { listDocumentUpdates, listWorkStatusNotices, markAllDocumentUpdatesRead } from "../api/notifications";
 import { WorkStatusNotices } from "./WorkStatusNotices";
+import { ToneBadge } from "../members/RankBadge";
 import { listSpaces } from "../api/spaces";
 import { PageIcon } from "../documents/PageIconView";
 import { formatRelative, isProjectHome, updatePath } from "./updateFormat";
@@ -112,14 +113,27 @@ export function DocumentUpdatesBell() {
         </Indicator>
       </Popover.Target>
       <Popover.Dropdown p={0}>
-        {pending > 0 && <UnstyledButton px="sm" py="xs" onClick={() => { setOpened(false); navigate("/members"); }}>
-          가입 요청 {pending}건
-        </UnstyledButton>}
-        {workStatus?.enabled && <WorkStatusNotices items={workStatusItems} onNavigate={() => setOpened(false)} />}
-        {/* 근무 상황 변경 칸이 위에 있으면 위쪽에도 구분선 */}
+        {/* 가입 요청(관리자만): 다른 칸과 같은 제목 줄·항목 모양, 건수는 공통 배지, 누르면 부서 관리 화면 */}
+        {pending > 0 && (
+          <>
+            <Group px="sm" py={8} gap={6} style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
+              <Text size="sm" fw={600}>가입 요청</Text>
+              <ToneBadge tone="gray">{pending}건</ToneBadge>
+            </Group>
+            <Stack gap={0} p={4}>
+              <UnstyledButton className="update-item" px="xs" py={6}
+                onClick={() => { setOpened(false); navigate("/members"); }}>
+                <Text size="sm" truncate>승인 대기 중인 가입 요청</Text>
+                <Text size="xs" c="dimmed" truncate>부서 관리에서 승인 또는 거절할 수 있습니다.</Text>
+              </UnstyledButton>
+            </Stack>
+          </>
+        )}
+        {workStatus?.enabled && <WorkStatusNotices items={workStatusItems} onNavigate={() => setOpened(false)} divided={pending > 0} />}
+        {/* 위에 다른 칸이 있으면 위쪽에도 구분선 */}
         <Group px="sm" py={8} justify="space-between"
           style={{ borderBottom: "1px solid var(--mantine-color-default-border)",
-            borderTop: workStatus?.enabled ? "1px solid var(--mantine-color-default-border)" : undefined }}>
+            borderTop: workStatus?.enabled || pending > 0 ? "1px solid var(--mantine-color-default-border)" : undefined }}>
           <Text size="sm" fw={600}>최근 수정된 게시글</Text>
           {updates.length > 0 && (
             <UnstyledButton className="notice-clear" disabled={readAllUpdates.isPending}

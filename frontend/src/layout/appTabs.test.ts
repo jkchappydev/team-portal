@@ -79,6 +79,7 @@ describe("appTabs", () => {
   });
 
   it("주소로 탭 이름 종류를 고른다", () => {
+    expect(tabTarget("/access-logs")).toEqual({ kind: "menu", title: "접근 기록" });
     expect(tabTarget("/trash")).toEqual({ kind: "menu", title: "휴지통" });
     expect(tabTarget("/work-status?month=2026-12")).toEqual({ kind: "menu", title: "근무 상황표" });
     expect(tabTarget("/documents/12")).toEqual({ kind: "document", id: 12 });

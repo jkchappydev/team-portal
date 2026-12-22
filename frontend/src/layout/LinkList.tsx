@@ -1,12 +1,10 @@
 import { useRef, useState } from "react";
 import type { DragEvent, MouseEvent } from "react";
-import { ActionIcon, Alert, Box, Button, Collapse, Group, Menu, Modal, NavLink, Stack, Text, Tooltip } from "@mantine/core";
+import { Alert, Box, Button, Collapse, Group, Modal, NavLink, Stack, Text, Tooltip } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteLink, listLinks, LINKS_KEY, moveLink } from "../api/links";
 import type { LinkDto } from "../api/links";
-import { copyText } from "../documents/clipboard";
 import { dropSlotAt, moveIndexOf } from "../documents/dropSlot";
-import { showToast } from "../toast/toastStore";
 import { LinkDialog } from "./LinkDialog";
 import { LinkInfoDialog } from "./LinkInfoDialog";
 import { isNewItem, useReorderAnimation } from "./reorderAnimation";
@@ -18,12 +16,6 @@ import { useActiveTeam } from "../useActiveTeam";
 
 const DRAG_TYPE = "application/x-portal-link";
 
-// ⋯ 버튼·메뉴 클릭이 링크 열기로 이어지지 않게 차단
-function stopLink(e: MouseEvent) {
-  e.preventDefault();
-  e.stopPropagation();
-}
-
 // 사이드바 "링크" 영역: 팀이 함께 쓰는 외부 주소 목록 (끌어서 순서 변경, 새 탭으로 열기)
 export function LinkList() {
   const queryClient = useQueryClient();
@@ -33,6 +25,8 @@ export function LinkList() {
   const shownDialog = useLastValue(dialog);
   // 계정 정보가 있는 링크를 눌렀을 때 뜨는 팝업
   const [infoLink, setInfoLink] = useState<LinkDto | null>(null);
+  // 삭제 확인 창을 띄운 링크 (Delete 키, 링크 팝업 메뉴에서 공통)
+  const [deleting, setDeleting] = useState<LinkDto | null>(null);
   const activeTeam = useActiveTeam();
   const { data: links = [] } = useQuery({ queryKey: [...LINKS_KEY, activeTeam], queryFn: listLinks });
   const listRef = useRef<HTMLDivElement>(null);
@@ -98,7 +92,7 @@ export function LinkList() {
         <Box ref={listRef}>
           {links.map((link, index) => (
             <LinkRow key={link.id} link={link} dropLine={lineOf(index)}
-              onEdit={() => setDialog({ editing: link })}
+              onDelete={() => setDeleting(link)}
               onShowInfo={() => setInfoLink(link)}
               onDragStart={() => setDraggingId(link.id)}
               onDragEnd={() => {
@@ -111,7 +105,11 @@ export function LinkList() {
       </Collapse>
       </Stack>
       <LinkDialog opened={dialog !== null} editing={shownDialog?.editing} onClose={() => setDialog(null)} />
-      <LinkInfoDialog link={infoLink} onClose={() => setInfoLink(null)} />
+      {/* 팝업 메뉴의 수정·삭제는 팝업을 닫고 같은 수정 창·삭제 확인 창을 띄움 */}
+      <LinkInfoDialog link={infoLink} onClose={() => setInfoLink(null)}
+        onEdit={(link) => { setInfoLink(null); setDialog({ editing: link }); }}
+        onDelete={(link) => { setInfoLink(null); setDeleting(link); }} />
+      <DeleteLinkModal link={deleting} onClose={() => setDeleting(null)} />
     </>
   );
 }
@@ -119,31 +117,18 @@ export function LinkList() {
 interface LinkRowProps {
   link: LinkDto;
   dropLine?: "before" | "after";
-  onEdit: () => void;
-  // 계정 정보 팝업 열기
+  onDelete: () => void;
+  // 링크 팝업 열기 (수정·복사·삭제는 팝업의 ⋯ 메뉴에서)
   onShowInfo: () => void;
   onDragStart: () => void;
   onDragEnd: () => void;
 }
 
-function LinkRow({ link, dropLine, onEdit, onShowInfo, onDragStart, onDragEnd }: LinkRowProps) {
-  const queryClient = useQueryClient();
-  const [hovered, setHovered] = useState(false);
-  const [menuOpened, setMenuOpened] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+function LinkRow({ link, dropLine, onDelete, onShowInfo, onDragStart, onDragEnd }: LinkRowProps) {
   const [isNew] = useState(() => isNewItem(`link-${link.id}`));
 
-  const remove = useMutation({
-    mutationFn: () => deleteLink(link.id),
-    onSuccess: () => {
-      setConfirmDelete(false);
-      void queryClient.invalidateQueries({ queryKey: LINKS_KEY });
-    },
-  });
-
   return (
-    <>
-      <Tooltip label={link.url} openDelay={500} withArrow position="right" multiline maw={360}>
+    <Tooltip label={link.url} openDelay={500} withArrow position="right" multiline maw={360}>
         <NavLink
           component="a"
           href={link.url}
@@ -157,8 +142,6 @@ function LinkRow({ link, dropLine, onEdit, onShowInfo, onDragStart, onDragEnd }:
           data-flip-id={`link-${link.id}`}
           data-new={isNew || undefined}
           data-drop-position={dropLine}
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
           onClick={(e: MouseEvent) => {
             // 계정 정보가 없어도 항상 팝업(링크 이동·계정 정보)을 띄움 (Ctrl·Shift·가운데 클릭은 그대로 새 탭)
             if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
@@ -168,7 +151,7 @@ function LinkRow({ link, dropLine, onEdit, onShowInfo, onDragStart, onDragEnd }:
           onKeyDown={(e) => {
             if (e.key !== "Delete") return;
             e.preventDefault();
-            setConfirmDelete(true);
+            onDelete();
           }}
           draggable
           onDragStart={(e: DragEvent<HTMLAnchorElement>) => {
@@ -180,36 +163,38 @@ function LinkRow({ link, dropLine, onEdit, onShowInfo, onDragStart, onDragEnd }:
           }}
           onDragEnd={onDragEnd}
           leftSection={<Box className="tree-slot" w={22} h={22}>{/* 고른 아이콘이 없으면 사이드바 고정 메뉴와 같은 선 아이콘 */}{link.icon ? <span aria-hidden>{link.icon}</span> : <LinkIcon />}</Box>}
-          rightSection={hovered || menuOpened ? (
-            <Menu position="bottom-start" withinPortal opened={menuOpened} onChange={setMenuOpened}>
-              <Menu.Target>
-                <ActionIcon size="xs" variant="subtle" color="gray" aria-label={`${link.title} 메뉴`} onClick={stopLink}>⋯</ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown onClick={stopLink}>
-                <Menu.Item onClick={onEdit}>링크 수정</Menu.Item>
-                <Menu.Item onClick={() => {
-                  copyText(link.url)
-                    .then(() => showToast("링크를 복사했습니다"))
-                    .catch(() => showToast("링크를 복사하지 못했습니다"));
-                }}>링크 복사</Menu.Item>
-                <Menu.Divider />
-                <Menu.Item color="red" onClick={() => setConfirmDelete(true)}>링크 삭제</Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          ) : null}
           styles={{ section: { marginInlineEnd: 6 } }}
         />
-      </Tooltip>
-      <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title="링크 삭제" centered>
-        <Stack>
-          <Text size="sm">"{link.title}" 링크를 삭제하시겠습니까? 팀원 모두의 사이드바에서 사라집니다.</Text>
-          {remove.error && <Alert color="red">링크를 삭제하지 못했습니다.</Alert>}
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setConfirmDelete(false)}>취소</Button>
-            <Button variant="default" className="danger-button" loading={remove.isPending} onClick={() => remove.mutate()} data-autofocus>삭제</Button>
-          </Group>
-        </Stack>
-      </Modal>
-    </>
+    </Tooltip>
+  );
+}
+
+// 링크 삭제 확인 창 (닫히는 동안에도 제목 유지)
+function DeleteLinkModal({ link, onClose }: { link: LinkDto | null; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const shown = useLastValue(link);
+  const remove = useMutation({
+    mutationFn: (id: number) => deleteLink(id),
+    onSuccess: () => {
+      onClose();
+      void queryClient.invalidateQueries({ queryKey: LINKS_KEY });
+    },
+  });
+  const close = () => {
+    remove.reset();
+    onClose();
+  };
+  return (
+    <Modal opened={link !== null} onClose={close} title="링크 삭제" centered>
+      <Stack>
+        <Text size="sm">"{shown?.title}" 링크를 삭제하시겠습니까? 팀원 모두의 사이드바에서 사라집니다.</Text>
+        {remove.error && <Alert color="red">링크를 삭제하지 못했습니다.</Alert>}
+        <Group justify="flex-end">
+          <Button variant="default" onClick={close}>취소</Button>
+          <Button variant="default" className="danger-button" loading={remove.isPending}
+            onClick={() => shown && remove.mutate(shown.id)} data-autofocus>삭제</Button>
+        </Group>
+      </Stack>
+    </Modal>
   );
 }
