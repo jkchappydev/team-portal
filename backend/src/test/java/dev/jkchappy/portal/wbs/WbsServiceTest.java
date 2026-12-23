@@ -127,7 +127,7 @@ class WbsServiceTest {
     WbsResponse response = wbsService.get(docId, LocalDate.of(2023, 6, 1));
 
     assertThat(response.tasks()).extracting(WbsRow::id).containsExactly(first, a, b);
-    assertThat(documentRepository.findById(docId).orElseThrow().getPlainText()).isEmpty();
+    assertThat(jdbcTemplate.queryForObject("select plain_text from document where id = ?", String.class, docId)).isEmpty();
     // 5/24~6/9 작업 → 5/21이 속한 5월 1일 ~ 6/16이 속한 6월 말일
     assertThat(response.rangeStart()).isEqualTo(LocalDate.of(2023, 5, 1));
     assertThat(response.rangeEnd()).isEqualTo(LocalDate.of(2023, 6, 30));

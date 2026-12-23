@@ -323,7 +323,7 @@ class ChangeLogTest {
     Document doc = newDocument();
     AuditActor.clear();
     new TransactionTemplate(transactionManager).executeWithoutResult(s ->
-      documents.findById(doc.getId()).orElseThrow().updateContent(new byte[] {1}, "본문", otherId));
+      documents.updateContent(doc.getId(), new byte[] {1}, "본문", otherId, java.time.Instant.now()));
 
     Document saved = documents.findById(doc.getId()).orElseThrow();
     assertThat(saved.getUpdatedBy()).isEqualTo(otherId);

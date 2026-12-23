@@ -14,7 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
@@ -35,14 +35,72 @@ class DocumentRepositoryTest {
   @Autowired
   private PlatformTransactionManager transactionManager;
 
+  @Autowired
+  private JdbcTemplate jdbcTemplate;
+
   // 팀 프로젝트 (검색·휴지통·알림은 그 팀 프로젝트의 문서만)
   private static Space teamSpace(String name, String team) {
     return Space.create(name, null, SpaceKind.PAGE, SpaceSection.INTERNAL, 1L, team);
   }
 
   private Document save(Long spaceId, String title, String plainText) {
-    Document doc = Document.create(spaceId, title, 1L);
-    ReflectionTestUtils.setField(doc, "plainText", plainText);
+    Document doc = documentRepository.saveAndFlush(Document.create(spaceId, title, 1L));
+    jdbcTemplate.update("update document set plain_text = ? where id = ?", plainText, doc.getId());
+    return doc;
+  }
+
+  private String plainText(Long documentId) {
+    return jdbcTemplate.queryForObject("select plain_text from document where id = ?", String.class, documentId);
+  }
+
+  private byte[] contentState(Long documentId) {
+    return documentRepository.findContent(documentId).orElseThrow().getContentState();
+  }
+
+  // 복제: 본문과 평문을 복사하고 원본·사본의 수정 시각은 그대로
+  @Test
+  void copyContent_copiesBodyOnly() {
+    Space space = spaceRepository.save(teamSpace("개발", "개발팀"));
+    Document source = save(space.getId(), "원본", "");
+    Document copy = save(space.getId(), "사본", "");
+    documentRepository.updateContent(source.getId(), new byte[] {1, 2, 3}, "본문 내용", 1L, Instant.now());
+    Instant before = jdbcTemplate.queryForObject("select updated_at from document where id = ?", java.sql.Timestamp.class, copy.getId()).toInstant();
+
+    documentRepository.copyContent(source.getId(), copy.getId());
+
+    assertThat(contentState(copy.getId())).containsExactly(1, 2, 3);
+    assertThat(plainText(copy.getId())).isEqualTo("본문 내용");
+    assertThat(jdbcTemplate.queryForObject("select updated_at from document where id = ?", java.sql.Timestamp.class, copy.getId()).toInstant())
+      .isEqualTo(before);
+  }
+
+  // 본문을 한 번도 저장하지 않은 문서는 null
+  @Test
+  void findContent_neverSaved_returnsNullState() {
+    Space space = spaceRepository.save(teamSpace("개발", "개발팀"));
+
+    assertThat(contentState(save(space.getId(), "새 문서", "").getId())).isNull();
+  }
+
+  // 바로 위뿐 아니라 더 위 페이지가 휴지통에 있어도 숨김, 자신만 휴지통에 있거나 상위가 모두 살아 있으면 제외
+  @Test
+  void findIdsUnderTrash_checksAllAncestors() {
+    Space space = spaceRepository.save(teamSpace("개발", "개발팀"));
+    Document trashed = save(space.getId(), "휴지통", "");
+    Document child = childOf(trashed, "하위");
+    Document grandchild = childOf(child, "하위의 하위");
+    Document live = save(space.getId(), "살아 있음", "");
+    Document liveChild = childOf(live, "보이는 하위");
+    trashed.softDelete();
+    documentRepository.saveAndFlush(trashed);
+
+    assertThat(documentRepository.findIdsUnderTrash(List.of(trashed.getId(), child.getId(), grandchild.getId(),
+      live.getId(), liveChild.getId()))).containsExactlyInAnyOrder(child.getId(), grandchild.getId());
+  }
+
+  private Document childOf(Document parent, String title) {
+    Document doc = Document.create(parent.getSpaceId(), title, 1L);
+    doc.placeUnder(parent.getId());
     return documentRepository.saveAndFlush(doc);
   }
 
@@ -256,7 +314,7 @@ class DocumentRepositoryTest {
       Space space = spaceRepository.save(teamSpace("동시성", "개발팀"));
       spaceHolder[0] = space.getId();
       Document doc = documentRepository.save(Document.create(space.getId(), "원래 제목", 1L));
-      doc.updateContent(new byte[] {1}, "원래 본문", 1L);
+      documentRepository.updateContent(doc.getId(), new byte[] {1}, "원래 본문", 1L, Instant.now());
       return doc.getId();
     });
   }
@@ -273,7 +331,7 @@ class DocumentRepositoryTest {
     TransactionTemplate inner = new TransactionTemplate(transactionManager);
     inner.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     inner.executeWithoutResult(status ->
-      documentRepository.findById(documentId).orElseThrow().updateContent(state, plainText, 2L));
+      documentRepository.updateContent(documentId, state, plainText, 2L, Instant.now()));
   }
 
   @Test
@@ -291,8 +349,8 @@ class DocumentRepositoryTest {
 
       Document result = documentRepository.findById(documentId).orElseThrow();
       assertThat(result.getTitle()).isEqualTo("새 제목");
-      assertThat(result.getPlainText()).isEqualTo("새 본문");
-      assertThat(result.getContentState()).containsExactly(9, 9);
+      assertThat(plainText(documentId)).isEqualTo("새 본문");
+      assertThat(contentState(documentId)).containsExactly(9, 9);
     } finally {
       cleanUp(documentId, spaceId[0]);
     }
@@ -312,8 +370,8 @@ class DocumentRepositoryTest {
 
       Document result = documentRepository.findById(documentId).orElseThrow();
       assertThat(result.isDeleted()).isTrue();
-      assertThat(result.getPlainText()).isEqualTo("삭제 직전 본문");
-      assertThat(result.getContentState()).containsExactly(7);
+      assertThat(plainText(documentId)).isEqualTo("삭제 직전 본문");
+      assertThat(contentState(documentId)).containsExactly(7);
     } finally {
       cleanUp(documentId, spaceId[0]);
     }
@@ -331,12 +389,12 @@ class DocumentRepositoryTest {
         inner.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         inner.executeWithoutResult(s ->
           documentRepository.findById(documentId).orElseThrow().rename("동시에 바뀐 제목", 3L));
-        doc.updateContent(new byte[] {5}, "협업 본문", 2L);
+        documentRepository.updateContent(doc.getId(), new byte[] {5}, "협업 본문", 2L, Instant.now());
       });
 
       Document result = documentRepository.findById(documentId).orElseThrow();
       assertThat(result.getTitle()).isEqualTo("동시에 바뀐 제목");
-      assertThat(result.getPlainText()).isEqualTo("협업 본문");
+      assertThat(plainText(documentId)).isEqualTo("협업 본문");
     } finally {
       cleanUp(documentId, spaceId[0]);
     }

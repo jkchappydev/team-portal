@@ -75,6 +75,13 @@ public class DocumentService {
     return doc;
   }
 
+  // 공동 편집 본문 (본문이 없으면 null)
+  @Transactional(readOnly = true)
+  public byte[] getContentState(Long id) {
+    getLiveDocument(id);
+    return documentRepository.findContent(id).map(DocumentRepository.ContentRow::getContentState).orElse(null);
+  }
+
   // 바로 위 페이지부터 최상위까지 (순환 데이터 방어로 최대 깊이 제한)
   private List<Document> ancestors(Document doc) {
     List<Document> result = new ArrayList<>();
@@ -172,6 +179,7 @@ public class DocumentService {
     Document copy = Document.copyOf(source, title, userId);
     copy.moveToSpace(space.getId());
     Document saved = placeAndSave(space, copy, parentId);
+    documentRepository.copyContent(id, saved.getId());
     Map<Long, String> names = memberService.findNamesByIds(Set.of(userId));
     return DocumentSummary.from(saved, space.getName(), names.getOrDefault(userId, ""));
   }
@@ -458,13 +466,16 @@ public class DocumentService {
     // 수정자가 없거나 존재하지 않는 팀원이면 기존 수정자 유지
     boolean knownEditor = updatedBy != null
       && memberService.findNamesByIds(Set.of(updatedBy)).containsKey(updatedBy);
-    doc.updateContent(state, plainText, knownEditor ? updatedBy : doc.getUpdatedBy());
+    Long editor = knownEditor ? updatedBy : doc.getUpdatedBy();
     Instant now = Instant.now(clock);
+    if (documentRepository.updateContent(id, state, plainText, editor, now) == 0) {
+      throw new BusinessException(ErrorCode.NOT_FOUND);
+    }
     boolean needSnapshot = snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(id)
       .map(last -> !last.getCreatedAt().plus(SNAPSHOT_INTERVAL).isAfter(now))
       .orElse(true);
     if (needSnapshot) {
-      snapshotRepository.save(DocumentSnapshot.create(id, state, now, doc.getUpdatedBy(), SnapshotReason.AUTO));
+      snapshotRepository.save(DocumentSnapshot.create(id, state, now, editor, SnapshotReason.AUTO));
     }
   }
 
@@ -589,9 +600,17 @@ public class DocumentService {
   // 상위 페이지가 삭제돼 숨겨진 문서를 빼고 요약 목록으로 변환
   @Transactional(readOnly = true)
   public List<DocumentSummary> summarizeVisible(List<Document> docs) {
-    return toSummaries(docs.stream()
-      .filter(doc -> ancestors(doc).stream().noneMatch(Document::isDeleted))
-      .toList());
+    return toSummaries(excludeUnderTrash(docs));
+  }
+
+  // 상위 페이지가 휴지통에 있는 문서를 뺌 (최상위 문서만 있으면 조회하지 않음)
+  private List<Document> excludeUnderTrash(List<Document> docs) {
+    List<Long> nested = docs.stream().filter(doc -> doc.getParentId() != null).map(Document::getId).toList();
+    if (nested.isEmpty()) {
+      return docs;
+    }
+    Set<Long> hidden = new HashSet<>(documentRepository.findIdsUnderTrash(nested));
+    return docs.stream().filter(doc -> !hidden.contains(doc.getId())).toList();
   }
 
   // 메인 화면 최근 수정된 게시글: 볼 팀 프로젝트의 최근 수정한 페이지·파일과 마지막 수정자 (상위 페이지가 휴지통에 있으면 제외, 팀이 없으면 빈 목록)
@@ -601,9 +620,7 @@ public class DocumentService {
     if (team == null) {
       return List.of();
     }
-    List<Document> docs = documentRepository.findRecentlyUpdated(team, limit).stream()
-      .filter(doc -> ancestors(doc).stream().noneMatch(Document::isDeleted))
-      .toList();
+    List<Document> docs = excludeUnderTrash(documentRepository.findRecentlyUpdated(team, limit));
     if (docs.isEmpty()) {
       return List.of();
     }

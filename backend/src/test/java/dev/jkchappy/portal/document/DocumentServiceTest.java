@@ -3,6 +3,7 @@ package dev.jkchappy.portal.document;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -111,7 +112,6 @@ class DocumentServiceTest {
     Space space = space(10L);
     Document source = child(5L, 10L, 3L, Document.create(10L, "회의록", 2L));
     source.changeIcon("📘", 2L);
-    source.updateContent(new byte[] {1, 2, 3}, "본문 내용", 2L);
     source.changeSortOrder(0);
     Document sibling = child(6L, 10L, 3L, Document.create(10L, "다른 페이지", 2L));
     sibling.changeSortOrder(4);
@@ -136,9 +136,7 @@ class DocumentServiceTest {
     assertThat(result.id()).isEqualTo(20L);
     assertThat(copy.getTitle()).isEqualTo("회의록 (사본)");
     assertThat(copy.getIcon()).isEqualTo("📘");
-    assertThat(copy.getContentState()).containsExactly(1, 2, 3);
-    assertThat(copy.getContentState()).isNotSameAs(source.getContentState());
-    assertThat(copy.getPlainText()).isEqualTo("본문 내용");
+    verify(documentRepository).copyContent(5L, 20L);
     assertThat(copy.getParentId()).isEqualTo(3L);
     assertThat(copy.getSortOrder()).isEqualTo(5);
     assertThat(copy.getCreatedBy()).isEqualTo(1L);
@@ -281,7 +279,7 @@ class DocumentServiceTest {
     me.changeTeam("개발팀");
     when(memberService.getActiveMember(1L)).thenReturn(me);
     when(documentRepository.findRecentlyUpdated("개발팀", 10)).thenReturn(List.of(visible, hidden));
-    when(documentRepository.findById(1L)).thenReturn(Optional.of(parent));
+    when(documentRepository.findIdsUnderTrash(List.of(2L))).thenReturn(List.of(2L));
     when(spaceRepository.findAllById(any())).thenReturn(List.of(space(10L)));
     when(memberService.findNamesByIds(any())).thenReturn(Map.of(2L, "김철수"));
 
@@ -834,6 +832,10 @@ class DocumentServiceTest {
     return doc;
   }
 
+  private void contentSaved() {
+    when(documentRepository.updateContent(any(), any(), any(), any(), any())).thenReturn(1);
+  }
+
   private DocumentService serviceAt(Instant now) {
     return new DocumentService(documentRepository, spaceRepository, memberService,
       snapshotRepository, attachmentRepository, Clock.fixed(now, ZoneOffset.UTC), new dev.jkchappy.portal.member.TeamService("개발팀,운영팀"));
@@ -846,18 +848,19 @@ class DocumentServiceTest {
 
     assertThatThrownBy(() -> service().saveContent(1L, new byte[] {1}, "본문", 2L))
       .isInstanceOf(BusinessException.class);
-    assertThat(doc.getContentState()).isNull();
+    verify(documentRepository, never()).updateContent(any(), any(), any(), any(), any());
   }
 
   @Test
   void saveContent_wbsDocument_savesNotesBelowTable() {
     Document doc = liveDocument();
+    contentSaved();
     ReflectionTestUtils.setField(doc, "kind", DocumentKind.WBS);
     when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
 
     service().saveContent(1L, new byte[] {1}, "회의 메모", 2L);
 
-    assertThat(doc.getPlainText()).isEqualTo("회의 메모");
+    verify(documentRepository).updateContent(eq(1L), eq(new byte[] {1}), eq("회의 메모"), eq(1L), any());
   }
 
   @Test
@@ -869,16 +872,15 @@ class DocumentServiceTest {
 
   @Test
   void saveContent_firstSave_createsSnapshot() {
-    Document doc = liveDocument();
+    liveDocument();
+    contentSaved();
     when(memberService.findNamesByIds(Set.of(2L))).thenReturn(Map.of(2L, "김팀원"));
     when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
     Instant now = Instant.parse("2026-11-04T01:00:00Z");
 
     serviceAt(now).saveContent(1L, new byte[] {1}, "본문", 2L);
 
-    assertThat(doc.getContentState()).containsExactly(1);
-    assertThat(doc.getPlainText()).isEqualTo("본문");
-    assertThat(doc.getUpdatedBy()).isEqualTo(2L);
+    verify(documentRepository).updateContent(1L, new byte[] {1}, "본문", 2L, now);
     ArgumentCaptor<DocumentSnapshot> captor = ArgumentCaptor.forClass(DocumentSnapshot.class);
     verify(snapshotRepository).save(captor.capture());
     assertThat(captor.getValue().getCreatedAt()).isEqualTo(now);
@@ -891,6 +893,7 @@ class DocumentServiceTest {
   @Test
   void saveContent_within10Minutes_doesNotCreateSnapshot() {
     liveDocument();
+    contentSaved();
     Instant last = Instant.parse("2026-11-04T01:00:00Z");
     when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L))
       .thenReturn(Optional.of(DocumentSnapshot.create(1L, new byte[] {0}, last)));
@@ -903,6 +906,7 @@ class DocumentServiceTest {
   @Test
   void saveContent_after10Minutes_createsSnapshot() {
     liveDocument();
+    contentSaved();
     Instant last = Instant.parse("2026-11-04T01:00:00Z");
     when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L))
       .thenReturn(Optional.of(DocumentSnapshot.create(1L, new byte[] {0}, last)));
@@ -914,23 +918,36 @@ class DocumentServiceTest {
 
   @Test
   void saveContent_unknownUpdatedBy_keepsPreviousUpdatedBy() {
-    Document doc = liveDocument();
+    liveDocument();
+    contentSaved();
     when(memberService.findNamesByIds(Set.of(99L))).thenReturn(Map.of());
     when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
 
     serviceAt(Instant.parse("2026-11-04T01:00:00Z")).saveContent(1L, new byte[] {1}, "본문", 99L);
 
-    assertThat(doc.getUpdatedBy()).isEqualTo(1L);
+    verify(documentRepository).updateContent(eq(1L), any(), any(), eq(1L), any());
   }
 
   @Test
   void saveContent_nullUpdatedBy_keepsPreviousUpdatedBy() {
-    Document doc = liveDocument();
+    liveDocument();
+    contentSaved();
     when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
 
     serviceAt(Instant.parse("2026-11-04T01:00:00Z")).saveContent(1L, new byte[] {1}, "본문", null);
 
-    assertThat(doc.getUpdatedBy()).isEqualTo(1L);
+    verify(documentRepository).updateContent(eq(1L), any(), any(), eq(1L), any());
+  }
+
+  // 저장하는 사이 영구 삭제된 문서는 저장된 것처럼 넘어가지 않음
+  @Test
+  void saveContent_purgedMeanwhile_throwsNotFound() {
+    liveDocument();
+
+    assertThatThrownBy(() -> service().saveContent(1L, new byte[] {1}, "본문", null))
+      .isInstanceOfSatisfying(BusinessException.class,
+        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    verify(snapshotRepository, never()).save(any());
   }
 
   // 커버는 프로젝트 본문에만, 같은 문서에 올린 이미지·https 주소만 허용

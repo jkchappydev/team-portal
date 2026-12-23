@@ -3,6 +3,7 @@ package dev.jkchappy.portal.document;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -10,6 +11,43 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DocumentRepository extends JpaRepository<Document, Long> {
+
+  // 네이티브 쿼리로 Document를 읽을 때 쓰는 컬럼 (d.*는 본문까지 읽으므로 쓰지 않음, Document에 컬럼을 추가하면 여기에도 추가)
+  String COLUMNS = "d.id, d.space_id, d.parent_id, d.kind, d.attachment_id, d.sort_order, d.title, d.icon, d.cover, "
+    + "d.deleted_at, d.properties_initialized, d.created_at, d.created_by, d.updated_at, d.updated_by ";
+
+  // 공동 편집 본문
+  interface ContentRow {
+    Long getId();
+
+    byte[] getContentState();
+  }
+
+  @Query(value = "select d.id as id, d.content_state as contentState from document d where d.id = :id", nativeQuery = true)
+  Optional<ContentRow> findContent(@Param("id") Long id);
+
+  // 협업 저장: 본문 상태, 검색용 평문, 수정자, 수정 시각만 바꿈 (바꾼 행 수를 돌려줌)
+  @Modifying(flushAutomatically = true)
+  @Query(value = "update document set content_state = :state, plain_text = :plainText, updated_by = :updatedBy, "
+    + "updated_at = :updatedAt where id = :id", nativeQuery = true)
+  int updateContent(@Param("id") Long id, @Param("state") byte[] state, @Param("plainText") String plainText,
+    @Param("updatedBy") Long updatedBy, @Param("updatedAt") Instant updatedAt);
+
+  // 페이지 복제: 원본의 본문을 사본에 복사 (수정 시각은 그대로)
+  @Modifying(flushAutomatically = true)
+  @Query(value = "update document t set content_state = s.content_state, plain_text = s.plain_text "
+    + "from document s where s.id = :sourceId and t.id = :targetId", nativeQuery = true)
+  void copyContent(@Param("sourceId") Long sourceId, @Param("targetId") Long targetId);
+
+  // 문서들 중 상위 페이지가 휴지통에 있어 숨겨진 문서 ID (문서 수와 관계없이 쿼리 한 번, 순환 데이터 방어로 50단계까지)
+  @Query(value = "with recursive up as ("
+    + "select d.id as document_id, d.parent_id as ancestor_id, 1 as depth from document d "
+    + "where d.id in (:ids) and d.parent_id is not null "
+    + "union all select up.document_id, a.parent_id, up.depth + 1 from up join document a on a.id = up.ancestor_id "
+    + "where a.deleted_at is null and a.parent_id is not null and up.depth < 50) "
+    + "select distinct up.document_id from up join document a on a.id = up.ancestor_id where a.deleted_at is not null",
+    nativeQuery = true)
+  List<Long> findIdsUnderTrash(@Param("ids") Collection<Long> ids);
 
   // 기본 속성을 아직 만들지 않은 페이지만 표시를 바꿈 (바꾼 행 수가 1일 때만 기본 속성을 만들어 동시 요청에도 한 번만)
   @Modifying(flushAutomatically = true, clearAutomatically = true)
@@ -85,7 +123,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
 
   // 제목, 본문 평문 또는 본문에 넣은 일정(바로 아래 WBS)의 작업명에 pattern(LIKE 패턴, 이스케이프 문자 \)이 포함된 페이지
   // WBS 항목 자체와 삭제된 문서·삭제된 공간 제외
-  @Query(value = "select d.* from document d join space s on s.id = d.space_id "
+  @Query(value = "select " + COLUMNS + "from document d join space s on s.id = d.space_id "
     + "where d.deleted_at is null and s.deleted_at is null and d.kind <> 'WBS' and s.team = :team "
     + "and (d.title ilike :pattern escape '\\' or d.plain_text ilike :pattern escape '\\' "
     + "or exists (select 1 from document w join wbs_task t on t.document_id = w.id "
@@ -97,7 +135,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
   // memberId가 아직 확인하지 않은 알림 대상 문서, 최근순 (본문 블록 저장소인 WBS 항목 제외)
   // 프로젝트 알림 설정(없으면 ALL)에 따라 ALL은 since 이후 다른 사람의 수정, ALL·MENTION은 since 이후 다른 사람의 @언급
   // OFF인 프로젝트는 모두 제외
-  @Query(value = "select d.* from document d join space s on s.id = d.space_id "
+  @Query(value = "select " + COLUMNS + "from document d join space s on s.id = d.space_id "
     + "left join document_read r on r.document_id = d.id and r.member_id = :memberId "
     + "left join notification_setting ns on ns.space_id = d.space_id and ns.member_id = :memberId "
     + "left join document_mention m on m.document_id = d.id and m.member_id = :memberId "
@@ -112,7 +150,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     @Param("limit") int limit, @Param("team") String team);
 
   // 그 팀 프로젝트에서 최근에 수정한 페이지·파일 (메인 화면 최근 수정된 게시글), 수정 시각 최신순 (WBS 항목·삭제된 문서·삭제된 공간 제외)
-  @Query(value = "select d.* from document d join space s on s.id = d.space_id "
+  @Query(value = "select " + COLUMNS + "from document d join space s on s.id = d.space_id "
     + "where d.deleted_at is null and s.deleted_at is null and d.kind <> 'WBS' and s.team = :team "
     + "order by d.updated_at desc, d.id desc limit :limit", nativeQuery = true)
   List<Document> findRecentlyUpdated(@Param("team") String team, @Param("limit") int limit);

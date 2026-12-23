@@ -49,7 +49,7 @@ public class InternalCollabController {
 
   @GetMapping("/documents/{id}/content")
   public ApiResponse<Map<String, String>> getContent(@PathVariable Long id) {
-    return ApiResponse.ok(stateBody(documentService.getLiveDocument(id).getContentState()));
+    return ApiResponse.ok(stateBody(documentService.getContentState(id)));
   }
 
   @PutMapping("/documents/{id}/content")

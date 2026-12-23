@@ -17,6 +17,7 @@ import org.hibernate.annotations.DynamicUpdate;
 
 // 공간에 속한 문서 (소프트 삭제)
 // 변경된 컬럼만 UPDATE해 제목 수정·삭제와 협업 저장이 서로의 값을 덮어쓰지 않게 함
+// 본문(content_state, plain_text)은 크기가 커서 목록 조회 때 함께 읽지 않도록 매핑하지 않음 (DocumentRepository의 본문 전용 쿼리로만 다룸)
 @Entity
 @Table(name = "document")
 @DynamicUpdate
@@ -109,12 +110,6 @@ public class Document extends BaseEntity {
   @Column(length = 512)
   private String cover;
 
-  @Column(name = "content_state")
-  private byte[] contentState;
-
-  @Column(name = "plain_text", nullable = false)
-  private String plainText;
-
   @Column(name = "deleted_at")
   private Instant deletedAt;
 
@@ -126,17 +121,14 @@ public class Document extends BaseEntity {
     Document doc = new Document();
     doc.spaceId = spaceId;
     doc.title = title;
-    doc.plainText = "";
     doc.recordCreated(createdBy);
     return doc;
   }
 
-  // 페이지 복제본: 아이콘과 본문을 복사하고 만든 사람은 복제한 사용자 (위치는 호출한 쪽에서 지정)
+  // 페이지 복제본: 아이콘을 복사하고 만든 사람은 복제한 사용자 (위치는 호출한 쪽에서 지정, 본문은 저장한 뒤 DocumentRepository.copyContent로 복사)
   public static Document copyOf(Document source, String title, Long createdBy) {
     Document doc = create(source.spaceId, title, createdBy);
     doc.icon = source.icon;
-    doc.contentState = source.contentState == null ? null : source.contentState.clone();
-    doc.plainText = source.plainText;
     return doc;
   }
 
@@ -156,13 +148,6 @@ public class Document extends BaseEntity {
   public void changeTitle(String title) {
     this.title = title;
     keepModified();
-  }
-
-  // 협업 저장 시 본문 상태, 검색용 평문, 수정자, 수정 시각 갱신
-  public void updateContent(byte[] state, String plainText, Long updatedBy) {
-    this.contentState = state;
-    this.plainText = plainText;
-    recordUpdated(updatedBy);
   }
 
   // 커버 변경 시 수정자와 수정 시각 갱신

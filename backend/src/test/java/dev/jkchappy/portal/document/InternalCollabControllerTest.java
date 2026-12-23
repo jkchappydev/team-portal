@@ -151,9 +151,7 @@ class InternalCollabControllerTest {
 
   @Test
   void getContent_returnsBase64State() throws Exception {
-    Document doc = Document.create(10L, "문서", 1L);
-    doc.updateContent(new byte[] {1, 2, 3}, "본문", 1L);
-    when(documentService.getLiveDocument(1L)).thenReturn(doc);
+    when(documentService.getContentState(1L)).thenReturn(new byte[] {1, 2, 3});
 
     mockMvc.perform(get("/internal/documents/1/content").header(TOKEN_HEADER, "test-token"))
       .andExpect(status().isOk())
@@ -162,7 +160,7 @@ class InternalCollabControllerTest {
 
   @Test
   void getContent_noState_returnsNull() throws Exception {
-    when(documentService.getLiveDocument(1L)).thenReturn(Document.create(10L, "문서", 1L));
+    when(documentService.getContentState(1L)).thenReturn(null);
 
     mockMvc.perform(get("/internal/documents/1/content").header(TOKEN_HEADER, "test-token"))
       .andExpect(status().isOk())
