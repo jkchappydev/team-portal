@@ -21,7 +21,10 @@ export interface AuthMe {
   department?: string | null;
 }
 export const getMe = () => apiFetch<AuthMe>("/api/auth/me");
+export const endSession = () => apiFetch<void>("/api/auth/logout", { method: "POST" });
+// 사용자가 화면을 조작하고 있음을 서버에 알림 (자동 조회와 구분)
+export const reportActivity = () => apiFetch<void>("/api/auth/activity", { method: "POST" });
 export async function logout() {
-  await apiFetch<void>("/api/auth/logout", { method: "POST" });
+  await endSession();
   window.location.assign("/");
 }

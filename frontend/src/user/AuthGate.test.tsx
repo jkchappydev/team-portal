@@ -2,12 +2,12 @@ import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { getMe } from "../api/auth";
+import { endSession, getMe, reportActivity } from "../api/auth";
 import { ApiError } from "../api/client";
 import { updateMember } from "../api/members";
 import { AuthGate, CONNECTION_RETRY_MS, LoginPage, PENDING_RECHECK_MS, connectionErrorCode, pendingRecheckInterval } from "./AuthGate";
 
-vi.mock("../api/auth", () => ({ getMe: vi.fn(), logout: vi.fn() }));
+vi.mock("../api/auth", () => ({ getMe: vi.fn(), logout: vi.fn(), endSession: vi.fn(), reportActivity: vi.fn() }));
 vi.mock("../api/teams", () => ({ getDepartment: vi.fn(async () => "문화콘텐츠사업부"), listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]), listSubTeams: vi.fn(async () => ({})) }));
 vi.mock("../api/members", async (importOriginal) => ({ ...(await importOriginal<typeof import("../api/members")>()), updateMember: vi.fn() }));
 
@@ -18,7 +18,12 @@ describe("AuthGate", () => {
       addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false,
     })) as unknown as typeof window.matchMedia;
   });
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    localStorage.clear();
+    vi.mocked(reportActivity).mockResolvedValue(undefined);
+    vi.mocked(endSession).mockResolvedValue(undefined);
+  });
   afterEach(() => { cleanup(); window.history.replaceState({}, "", "/"); });
 
   function renderGate() {
@@ -30,6 +35,22 @@ describe("AuthGate", () => {
     vi.mocked(getMe).mockRejectedValue(new ApiError("UNAUTHENTICATED", "로그인 필요", 401));
     renderGate();
     expect((await screen.findByText("Google로 로그인")).closest("a")?.getAttribute("href")).toBe("/oauth2/authorization/google");
+  });
+
+  it("4시간 동안 조작이 없으면 세션을 끊고 로그인 화면으로 바꾼다", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(getMe).mockResolvedValue({ email: "a@example.com", status: "APPROVED", memberId: 1, memberName: "홍길동", admin: false });
+      renderGate();
+      expect(await screen.findByText("포털 본문")).toBeTruthy();
+      vi.mocked(getMe).mockRejectedValue(new ApiError("UNAUTHENTICATED", "로그인 필요", 401));
+      await vi.advanceTimersByTimeAsync(4 * 60 * 60_000 + 30_000);
+      expect(await screen.findByText(/4시간 동안 사용하지 않아 로그아웃되었습니다/)).toBeTruthy();
+      expect(screen.queryByText("포털 본문")).toBeNull();
+      expect(endSession).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("도메인 오류는 회사 계정 안내를 보여준다", () => {

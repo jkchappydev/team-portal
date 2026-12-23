@@ -35,7 +35,7 @@ class SessionGuardTest {
   private final AccountService accounts = mock(AccountService.class);
   private final AccessLogService accessLogs = mock(AccessLogService.class);
   private final MutableClock clock = new MutableClock(LOGIN);
-  private final SessionGuard guard = new SessionGuard(Duration.ofDays(7), clock, accounts, accessLogs);
+  private final SessionGuard guard = new SessionGuard(Duration.ofHours(4), Duration.ofDays(7), clock, accounts, accessLogs);
   private final MockHttpSession session = new MockHttpSession();
 
   private final OidcUser user = new DefaultOidcUser(List.of(new SimpleGrantedAuthority("ROLE_USER")),
@@ -53,7 +53,7 @@ class SessionGuardTest {
   @Test
   void check_sameBrowserAfterUpdate_allowed() {
     guard.markLogin(request(CHROME_131));
-    clock.now = LOGIN.plus(Duration.ofDays(3));
+    clock.now = LOGIN.plus(Duration.ofHours(3));
 
     assertThat(guard.check(request(CHROME_132), user)).isTrue();
     assertThat(session.isInvalid()).isFalse();
@@ -64,10 +64,44 @@ class SessionGuardTest {
   void check_afterMaxAge_invalidates() {
     guard.markLogin(request(CHROME_131));
     clock.now = LOGIN.plus(Duration.ofDays(7)).plusSeconds(1);
+    SessionGuard.markActivity(session, clock.now);
 
     assertThat(guard.check(request(CHROME_131), user)).isFalse();
     assertThat(session.isInvalid()).isTrue();
     verify(accessLogs, never()).record(any(), any(), any(), any(), any());
+  }
+
+  // 자동 조회가 계속 들어와도 조작이 없으면 세션을 끊음
+  @Test
+  void check_requestsWithoutActivity_invalidatesAfterIdleTimeout() {
+    guard.markLogin(request(CHROME_131));
+    clock.now = LOGIN.plus(Duration.ofHours(4));
+    assertThat(guard.check(request(CHROME_131), user)).isTrue();
+
+    clock.now = clock.now.plusSeconds(1);
+    assertThat(guard.check(request(CHROME_131), user)).isFalse();
+    assertThat(session.isInvalid()).isTrue();
+  }
+
+  // 조작하면 그때부터 다시 셈
+  @Test
+  void check_afterActivity_extendsIdleTimeout() {
+    guard.markLogin(request(CHROME_131));
+    clock.now = LOGIN.plus(Duration.ofHours(3));
+    new SessionActivityController(clock).activity(session);
+    clock.now = LOGIN.plus(Duration.ofHours(6));
+
+    assertThat(guard.check(request(CHROME_131), user)).isTrue();
+  }
+
+  // 조작 시각이 없는 이전 세션은 바로 끊지 않음
+  @Test
+  void check_sessionWithoutActivityMark_allowed() {
+    guard.markLogin(request(CHROME_131));
+    session.removeAttribute(SessionGuard.LAST_ACTIVITY_AT);
+    clock.now = LOGIN.plus(Duration.ofDays(1));
+
+    assertThat(guard.check(request(CHROME_131), user)).isTrue();
   }
 
   // 다른 브라우저·운영체제에서 쓴 쿠키는 끊고 기록

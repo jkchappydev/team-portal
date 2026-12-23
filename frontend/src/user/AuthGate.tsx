@@ -1,12 +1,13 @@
-﻿import { useEffect, type ReactNode } from "react";
+﻿import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Alert, Button, Center, Group, Loader, Paper, Stack, Text, ThemeIcon, Title } from "@mantine/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getMe, logout } from "../api/auth";
+import { endSession, getMe, logout } from "../api/auth";
 import type { AuthMe } from "../api/auth";
 import { ApiError } from "../api/client";
 import { Navigate } from "react-router-dom";
 import { ProfileSetup } from "./ProfileSetup";
 import { ErrorPage } from "../layout/ErrorPage";
+import { ACTIVITY_KEY, IdleWatcher, isIdleExpired } from "./idleLogout";
 
 // Google 공식 "G" 로고 (로그인 버튼용)
 function GoogleIcon() {
@@ -33,7 +34,7 @@ function AuthCard({ children }: { children: ReactNode }) {
 
 const iconProps = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
-export function LoginPage() {
+export function LoginPage({ idle = false }: { idle?: boolean }) {
   const error = new URLSearchParams(window.location.search).get("error");
   return (
     <AuthCard>
@@ -44,6 +45,11 @@ export function LoginPage() {
           <Title order={2} mt={8}>{process.env.NEXT_PUBLIC_PORTAL_NAME || "문화콘텐츠사업부"}</Title>
           <Text size="sm" c="dimmed" ta="center">회사 Google 계정으로 로그인해 주세요</Text>
         </Stack>
+        {idle && (
+          <Alert color="blue" variant="light" radius="md">
+            4시간 동안 사용하지 않아 로그아웃되었습니다. 다시 로그인해 주세요.
+          </Alert>
+        )}
         {error && (
           <Alert color="red" variant="light" radius="md">
             {error === "domain" ? "회사 계정(@example.com, @example.org)으로 로그인해 주세요" : "로그인하지 못했습니다. 다시 시도해 주세요"}
@@ -121,6 +127,7 @@ export function pendingRecheckInterval(me: AuthMe | undefined): number | false {
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  const [idle, setIdle] = useState(false);
   const { data: me, isPending, isFetching, error } = useQuery({
     queryKey: ["auth", "me"],
     queryFn: getMe,
@@ -143,13 +150,30 @@ export function AuthGate({ children }: { children: ReactNode }) {
     window.addEventListener("portal:auth-changed", changed);
     return () => window.removeEventListener("portal:auth-changed", changed);
   }, [queryClient]);
+  // 오래 조작하지 않으면 작업 화면을 바로 닫고 세션을 끊음
+  const onIdle = useCallback(() => {
+    setIdle(true);
+    void endSession().catch(() => undefined)
+      .then(() => queryClient.invalidateQueries({ queryKey: ["auth", "me"] }));
+  }, [queryClient]);
+  // 다른 탭에서 다시 로그인하면 이 탭도 포털로 돌아옴
+  useEffect(() => {
+    if (!idle) return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== ACTIVITY_KEY || isIdleExpired()) return;
+      void queryClient.invalidateQueries({ queryKey: ["auth", "me"] }).then(() => setIdle(false));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [idle, queryClient]);
+  if (idle) return <LoginPage idle />;
   if (isPending) return <AuthLoading />;
-  if (error instanceof ApiError && error.code === "UNAUTHENTICATED") return <LoginPage />;
+  if (error instanceof ApiError && error.code === "UNAUTHENTICATED") return <LoginPage idle={!!me && isIdleExpired()} />;
   // 이미 들어와 있던 사용자는 다른 탭에서 돌아올 때 잠깐 연결이 끊겨도 작업 화면을 그대로 둠
   if (!me) return <ErrorPage code={connectionErrorCode(error)} actionLabel="다시 시도" loading={isFetching}
     onAction={() => void queryClient.invalidateQueries({ queryKey: ["auth", "me"] })} />;
   const inactive = me.status === "APPROVED" && me.active === false;
   if (inactive || me.status !== "APPROVED") return <AccessStatus me={me} />;
   if (me.profileComplete === false) return <ProfileSetup me={me} />;
-  return children;
+  return <><IdleWatcher onIdle={onIdle} />{children}</>;
 }
