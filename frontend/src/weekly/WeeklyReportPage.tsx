@@ -41,16 +41,15 @@ const HBAR_GAP = 4;
 const SKELETON_MEMBERS = 5;
 
 // 표 가로 스크롤: 표 자체 막대는 숨기고 머리글 바로 아래 별도 막대와 서로 스크롤 위치를 맞춤 (시안처럼 프로젝트 열 아래에만 막대)
-function useProjectScroll(tableWidth: number, active: boolean) {
-  const wrapRef = useRef<HTMLDivElement>(null);
+function useProjectScroll(tableWidth: number) {
+  // 로딩 표시(PageGate)가 끝난 뒤나 화면 폭이 바뀐 뒤 표가 나타나도 크기를 재도록 요소를 상태로 받음
+  const [wrap, wrapRef] = useState<HTMLDivElement | null>(null);
+  const [head, headRef] = useState<HTMLTableSectionElement | null>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  const headRef = useRef<HTMLTableSectionElement>(null);
   const [wrapWidth, setWrapWidth] = useState(0);
   const [headHeight, setHeadHeight] = useState(0);
   useEffect(() => {
-    const wrap = wrapRef.current;
-    const head = headRef.current;
     if (!wrap || !head) return;
     const observer = new ResizeObserver(() => {
       setWrapWidth(wrap.clientWidth);
@@ -59,7 +58,7 @@ function useProjectScroll(tableWidth: number, active: boolean) {
     observer.observe(wrap);
     observer.observe(head);
     return () => observer.disconnect();
-  }, [active]);
+  }, [wrap, head]);
   // 지금 사용자가 움직이는 쪽(휠·터치·끌기를 받은 쪽)만 다른 쪽을 맞춤. 따라 움직인 쪽의 scroll 이벤트는 무시
   // (예전엔 되돌아오는 이벤트 하나만 건너뛰어, 연속 스크롤 중 늦게 온 이벤트가 표를 한 박자 앞 위치로 끌어당겨 끝으로 갈수록 더 굴려야 했음)
   const driver = useRef<"view" | "bar">("view");
@@ -251,7 +250,7 @@ export function WeeklyReportPage() {
   const projectIds = new Set(allColumns.map((c) => c.id));
   const columns = allColumns.filter((c) => !hidden.includes(c.id));
   const tableWidth = PINNED_WIDTH + Math.max(columns.length, 1) * PROJECT_COL_WIDTH;
-  const { wrapRef, viewRef, barRef, headRef, barTop, pinned, overflow, onViewScroll, onBarScroll, onViewInput, onBarInput } = useProjectScroll(tableWidth, !mobile);
+  const { wrapRef, viewRef, barRef, headRef, barTop, pinned, overflow, onViewScroll, onBarScroll, onViewInput, onBarInput } = useProjectScroll(tableWidth);
   // 가로 스크롤이 되면 머리글 아래에 막대 자리 줄이 하나 더 생김
   const headRows = overflow ? 3 : 2;
   const submitted = members.filter((m) => m.status === "SUBMITTED").length;

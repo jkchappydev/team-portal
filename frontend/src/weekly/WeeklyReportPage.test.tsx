@@ -64,6 +64,27 @@ describe("WeeklyReportPage", () => {
     );
   }
 
+  it("로딩 표시 뒤에 표가 나타나도 표와 머리글 크기를 재서 가로 스크롤 막대를 머리글 안에 둔다", async () => {
+    const observed: Element[] = [];
+    vi.stubGlobal("ResizeObserver", class {
+      private readonly callback: () => void;
+      constructor(callback: () => void) { this.callback = callback; }
+      observe(el: Element) { observed.push(el); this.callback(); }
+      unobserve() {}
+      disconnect() {}
+    });
+    const rect = vi.spyOn(HTMLTableSectionElement.prototype, "getBoundingClientRect").mockReturnValue({ height: 80 } as DOMRect);
+    try {
+      renderPage(true);
+      await screen.findByText("프로젝트 - 이번 주 진행 사항");
+      expect(observed).toContain(document.querySelector(".wr-team-wrap"));
+      await waitFor(() => expect(document.querySelector<HTMLElement>(".wr-team-hbar")!.style.top).toBe("73px"));
+    } finally {
+      rect.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each([true, false])("손잡이로 팀원 순서를 바꾸고, 저장한 뒤 표를 다시 받는다 (관리자 %s)", async (admin) => {
     renderPage(admin);
     const handle = await screen.findByLabelText("한지우 순서 변경");
