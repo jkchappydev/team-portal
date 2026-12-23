@@ -3,6 +3,7 @@ import { ActionIcon, Box, Group, Kbd, Menu, Text, UnstyledButton } from "@mantin
 import { useHotkeys } from "@mantine/hooks";
 import { Link as RouterLink } from "react-router-dom";
 import { logout } from "../api/auth";
+import { LogoutCountdown } from "../user/LogoutCountdown";
 import type { MemberDto } from "../api/members";
 import { SearchDialog } from "../documents/SearchDialog";
 import { RankBadge } from "../members/RankBadge";
@@ -105,6 +106,8 @@ export function TopBar({ user, mobile, navOpened, onToggleNav }: Props) {
           {SEARCH_ICON}
         </ActionIcon>
       )}
+      {/* 좁은 화면은 팀 이름 자리를 위해 남은 시간을 뺌 */}
+      {user && !mobile && <LogoutCountdown />}
       {user && <DocumentUpdatesBell />}
       {user && (
         <Menu position="bottom-end" width={160}>

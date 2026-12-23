@@ -2,14 +2,16 @@ import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { endSession, getMe, reportActivity } from "../api/auth";
+import { endSession, extendSession, getMe, getSession } from "../api/auth";
 import { ApiError } from "../api/client";
 import { updateMember } from "../api/members";
 import { AuthGate, CONNECTION_RETRY_MS, LoginPage, PENDING_RECHECK_MS, connectionErrorCode, pendingRecheckInterval } from "./AuthGate";
 
-vi.mock("../api/auth", () => ({ getMe: vi.fn(), logout: vi.fn(), endSession: vi.fn(), reportActivity: vi.fn() }));
+vi.mock("../api/auth", () => ({ getMe: vi.fn(), logout: vi.fn(), endSession: vi.fn(), extendSession: vi.fn(), getSession: vi.fn() }));
 vi.mock("../api/teams", () => ({ getDepartment: vi.fn(async () => "문화콘텐츠사업부"), listTeams: vi.fn(async () => ["개발팀", "운영팀", "기획팀"]), listSubTeams: vi.fn(async () => ({})) }));
 vi.mock("../api/members", async (importOriginal) => ({ ...(await importOriginal<typeof import("../api/members")>()), updateMember: vi.fn() }));
+
+const HOUR = 60 * 60_000;
 
 describe("AuthGate", () => {
   beforeAll(() => {
@@ -21,7 +23,7 @@ describe("AuthGate", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     localStorage.clear();
-    vi.mocked(reportActivity).mockResolvedValue(undefined);
+    vi.mocked(getSession).mockResolvedValue({ remainingMs: 4 * HOUR, extendable: true });
     vi.mocked(endSession).mockResolvedValue(undefined);
   });
   afterEach(() => { cleanup(); window.history.replaceState({}, "", "/"); });
@@ -37,20 +39,54 @@ describe("AuthGate", () => {
     expect((await screen.findByText("Google로 로그인")).closest("a")?.getAttribute("href")).toBe("/oauth2/authorization/google");
   });
 
-  it("4시간 동안 조작이 없으면 세션을 끊고 로그인 화면으로 바꾼다", async () => {
+  // 1초 간격 타이머를 모두 돌리지 않고 시각만 앞당김
+  async function skip(ms: number) {
+    vi.setSystemTime(Date.now() + ms);
+    await vi.advanceTimersByTimeAsync(1_000);
+  }
+
+  async function withPortal(run: () => Promise<void>) {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       vi.mocked(getMe).mockResolvedValue({ email: "a@example.com", status: "APPROVED", memberId: 1, memberName: "홍길동", admin: false });
       renderGate();
       expect(await screen.findByText("포털 본문")).toBeTruthy();
-      vi.mocked(getMe).mockRejectedValue(new ApiError("UNAUTHENTICATED", "로그인 필요", 401));
-      await vi.advanceTimersByTimeAsync(4 * 60 * 60_000 + 30_000);
-      expect(await screen.findByText(/4시간 동안 사용하지 않아 로그아웃되었습니다/)).toBeTruthy();
-      expect(screen.queryByText("포털 본문")).toBeNull();
-      expect(endSession).toHaveBeenCalledTimes(1);
+      await run();
     } finally {
       vi.useRealTimers();
     }
+  }
+
+  it("조작이 있어도 4시간이 지나면 세션을 끊고 로그인 화면으로 바꾼다", () => withPortal(async () => {
+    await skip(3 * HOUR);
+    fireEvent.keyDown(window, { key: "a" });
+    vi.mocked(getMe).mockRejectedValue(new ApiError("UNAUTHENTICATED", "로그인 필요", 401));
+    await skip(HOUR);
+    expect(await screen.findByText(/로그인 유지 시간이 만료되어 로그아웃되었습니다/)).toBeTruthy();
+    expect(screen.queryByText("포털 본문")).toBeNull();
+    expect(endSession).toHaveBeenCalledTimes(1);
+  }));
+
+  it("만료 10분 전에 안내 창을 띄우고 연장하면 닫는다", () => withPortal(async () => {
+    vi.mocked(extendSession).mockResolvedValue({ remainingMs: 4 * HOUR, extendable: true });
+    await skip(4 * HOUR - 11 * 60_000);
+    expect(screen.queryByText("자동 로그아웃 안내")).toBeNull();
+    await skip(60_000);
+    fireEvent.click(await screen.findByRole("button", { name: "연장하기" }));
+    await vi.advanceTimersByTimeAsync(2_000);
+    await waitFor(() => expect(screen.queryByText("자동 로그아웃 안내")).toBeNull());
+    await skip(HOUR);
+    expect(screen.getByText("포털 본문")).toBeTruthy();
+    expect(endSession).not.toHaveBeenCalled();
+  }));
+
+  it("최대 로그인 기간에 닿으면 연장 버튼을 보여주지 않는다", () => {
+    vi.mocked(getSession).mockResolvedValue({ remainingMs: 5 * 60_000, extendable: false });
+    return withPortal(async () => {
+      await skip(0);
+      expect(await screen.findByText(/연장할 수 없습니다/)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "연장하기" })).toBeNull();
+    });
   });
 
   it("도메인 오류는 회사 계정 안내를 보여준다", () => {

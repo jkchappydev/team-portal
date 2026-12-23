@@ -59,21 +59,22 @@ class SessionGuardTest {
     assertThat(session.isInvalid()).isFalse();
   }
 
-  // 최대 유지 기간이 지나면 계속 쓰고 있어도 세션을 끊음
+  // 최대 유지 기간이 지나면 계속 연장해도 세션을 끊음
   @Test
   void check_afterMaxAge_invalidates() {
     guard.markLogin(request(CHROME_131));
+    clock.now = LOGIN.plus(Duration.ofDays(7)).minusSeconds(60);
+    assertThat(guard.extend(session)).isEqualTo(new SessionGuard.SessionStatus(60_000, false));
     clock.now = LOGIN.plus(Duration.ofDays(7)).plusSeconds(1);
-    SessionGuard.markActivity(session, clock.now);
 
     assertThat(guard.check(request(CHROME_131), user)).isFalse();
     assertThat(session.isInvalid()).isTrue();
     verify(accessLogs, never()).record(any(), any(), any(), any(), any());
   }
 
-  // 자동 조회가 계속 들어와도 조작이 없으면 세션을 끊음
+  // 유지 시간이 지나면 쓰고 있어도 세션을 끊음
   @Test
-  void check_requestsWithoutActivity_invalidatesAfterIdleTimeout() {
+  void check_afterDuration_invalidates() {
     guard.markLogin(request(CHROME_131));
     clock.now = LOGIN.plus(Duration.ofHours(4));
     assertThat(guard.check(request(CHROME_131), user)).isTrue();
@@ -83,25 +84,27 @@ class SessionGuardTest {
     assertThat(session.isInvalid()).isTrue();
   }
 
-  // 조작하면 그때부터 다시 셈
+  // 연장하면 그때부터 다시 셈
   @Test
-  void check_afterActivity_extendsIdleTimeout() {
+  void extend_restartsDuration() {
     guard.markLogin(request(CHROME_131));
     clock.now = LOGIN.plus(Duration.ofHours(3));
-    new SessionActivityController(clock).activity(session);
-    clock.now = LOGIN.plus(Duration.ofHours(6));
+    assertThat(guard.status(session)).isEqualTo(new SessionGuard.SessionStatus(Duration.ofHours(1).toMillis(), true));
+    assertThat(guard.extend(session)).isEqualTo(new SessionGuard.SessionStatus(Duration.ofHours(4).toMillis(), true));
 
+    clock.now = LOGIN.plus(Duration.ofHours(6));
     assertThat(guard.check(request(CHROME_131), user)).isTrue();
   }
 
-  // 조작 시각이 없는 이전 세션은 바로 끊지 않음
+  // 유지 시간 기록이 없는 이전 세션은 끊지 않고 남은 시간을 처음 조회할 때부터 셈
   @Test
-  void check_sessionWithoutActivityMark_allowed() {
+  void status_sessionWithoutMark_startsCountingNow() {
     guard.markLogin(request(CHROME_131));
-    session.removeAttribute(SessionGuard.LAST_ACTIVITY_AT);
+    session.removeAttribute(SessionGuard.EXTENDED_AT);
     clock.now = LOGIN.plus(Duration.ofDays(1));
 
     assertThat(guard.check(request(CHROME_131), user)).isTrue();
+    assertThat(guard.status(session).remainingMs()).isEqualTo(Duration.ofHours(4).toMillis());
   }
 
   // 다른 브라우저·운영체제에서 쓴 쿠키는 끊고 기록

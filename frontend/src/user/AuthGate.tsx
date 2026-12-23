@@ -7,7 +7,8 @@ import { ApiError } from "../api/client";
 import { Navigate } from "react-router-dom";
 import { ProfileSetup } from "./ProfileSetup";
 import { ErrorPage } from "../layout/ErrorPage";
-import { ACTIVITY_KEY, IdleWatcher, isIdleExpired } from "./idleLogout";
+import { SessionExpiry } from "./SessionExpiry";
+import { SESSION_KEY, isSessionExpired } from "./sessionClock";
 
 // Google 공식 "G" 로고 (로그인 버튼용)
 function GoogleIcon() {
@@ -34,7 +35,7 @@ function AuthCard({ children }: { children: ReactNode }) {
 
 const iconProps = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
-export function LoginPage({ idle = false }: { idle?: boolean }) {
+export function LoginPage({ expired = false }: { expired?: boolean }) {
   const error = new URLSearchParams(window.location.search).get("error");
   return (
     <AuthCard>
@@ -45,9 +46,9 @@ export function LoginPage({ idle = false }: { idle?: boolean }) {
           <Title order={2} mt={8}>{process.env.NEXT_PUBLIC_PORTAL_NAME || "문화콘텐츠사업부"}</Title>
           <Text size="sm" c="dimmed" ta="center">회사 Google 계정으로 로그인해 주세요</Text>
         </Stack>
-        {idle && (
+        {expired && (
           <Alert color="blue" variant="light" radius="md">
-            4시간 동안 사용하지 않아 로그아웃되었습니다. 다시 로그인해 주세요.
+            로그인 유지 시간이 만료되어 로그아웃되었습니다. 다시 로그인해 주세요.
           </Alert>
         )}
         {error && (
@@ -127,7 +128,7 @@ export function pendingRecheckInterval(me: AuthMe | undefined): number | false {
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [idle, setIdle] = useState(false);
+  const [expired, setExpired] = useState(false);
   const { data: me, isPending, isFetching, error } = useQuery({
     queryKey: ["auth", "me"],
     queryFn: getMe,
@@ -150,30 +151,30 @@ export function AuthGate({ children }: { children: ReactNode }) {
     window.addEventListener("portal:auth-changed", changed);
     return () => window.removeEventListener("portal:auth-changed", changed);
   }, [queryClient]);
-  // 오래 조작하지 않으면 작업 화면을 바로 닫고 세션을 끊음
-  const onIdle = useCallback(() => {
-    setIdle(true);
+  // 로그인 유지 시간이 끝나면 작업 화면을 바로 닫고 세션을 끊음
+  const onExpire = useCallback(() => {
+    setExpired(true);
     void endSession().catch(() => undefined)
       .then(() => queryClient.invalidateQueries({ queryKey: ["auth", "me"] }));
   }, [queryClient]);
   // 다른 탭에서 다시 로그인하면 이 탭도 포털로 돌아옴
   useEffect(() => {
-    if (!idle) return;
+    if (!expired) return;
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== ACTIVITY_KEY || isIdleExpired()) return;
-      void queryClient.invalidateQueries({ queryKey: ["auth", "me"] }).then(() => setIdle(false));
+      if (event.key !== SESSION_KEY || isSessionExpired()) return;
+      void queryClient.invalidateQueries({ queryKey: ["auth", "me"] }).then(() => setExpired(false));
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [idle, queryClient]);
-  if (idle) return <LoginPage idle />;
+  }, [expired, queryClient]);
+  if (expired) return <LoginPage expired />;
   if (isPending) return <AuthLoading />;
-  if (error instanceof ApiError && error.code === "UNAUTHENTICATED") return <LoginPage idle={!!me && isIdleExpired()} />;
+  if (error instanceof ApiError && error.code === "UNAUTHENTICATED") return <LoginPage expired={!!me && isSessionExpired()} />;
   // 이미 들어와 있던 사용자는 다른 탭에서 돌아올 때 잠깐 연결이 끊겨도 작업 화면을 그대로 둠
   if (!me) return <ErrorPage code={connectionErrorCode(error)} actionLabel="다시 시도" loading={isFetching}
     onAction={() => void queryClient.invalidateQueries({ queryKey: ["auth", "me"] })} />;
   const inactive = me.status === "APPROVED" && me.active === false;
   if (inactive || me.status !== "APPROVED") return <AccessStatus me={me} />;
   if (me.profileComplete === false) return <ProfileSetup me={me} />;
-  return <><IdleWatcher onIdle={onIdle} />{children}</>;
+  return <><SessionExpiry onExpire={onExpire} />{children}</>;
 }

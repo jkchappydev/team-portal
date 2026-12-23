@@ -40,7 +40,7 @@ server:
   forward-headers-strategy: framework
   servlet:
     session:
-      # 요청이 이 시간 동안 없으면 세션 삭제 (화면을 켜 둔 채 조작이 없는 경우는 app.auth.session-idle-timeout으로 확인)
+      # 요청이 이 시간 동안 없으면 세션 삭제 (쓰고 있는 세션의 유지 시간은 app.auth.session-duration으로 확인)
       timeout: ${SESSION_TIMEOUT:4h}
       cookie:
         secure: ${SESSION_COOKIE_SECURE:false}
@@ -50,9 +50,9 @@ server:
 
 app:
   auth:
-    # 화면을 켜 두어도 이 시간 동안 조작이 없으면 로그아웃 (프런트 user/idleLogout.ts의 IDLE_LIMIT_MS와 같은 값)
-    session-idle-timeout: ${SESSION_TIMEOUT:4h}
-    # 로그인 후 계속 쓰고 있어도 이 기간이 지나면 다시 로그인
+    # 로그인(또는 마지막 연장) 후 이 시간이 지나면 쓰고 있어도 로그아웃
+    session-duration: ${SESSION_TIMEOUT:4h}
+    # 계속 연장해도 로그인 후 이 기간이 지나면 다시 로그인
     session-max-age: ${SESSION_MAX_AGE:7d}
     allowed-email-domains: ${ALLOWED_EMAIL_DOMAINS:example.com,example.org,keci.kr,shingu.or.kr}
     allowed-hosted-domains: ${ALLOWED_HOSTED_DOMAINS:example.org,example.com,keci.kr,shingu.or.kr}

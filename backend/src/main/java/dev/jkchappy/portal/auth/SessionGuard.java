@@ -11,24 +11,28 @@ import java.time.Instant;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 // 로그인 쿠키를 빼앗겨도 오래 못 쓰도록 세션을 점검
-// - 사용자가 화면을 조작하지 않은 시간이 길면 다시 로그인 (화면이 스스로 보내는 조회는 조작으로 치지 않음)
-// - 로그인 후 최대 유지 기간이 지나면 계속 쓰고 있어도 다시 로그인
+// - 로그인(또는 마지막 연장) 후 유지 시간이 지나면 쓰고 있어도 다시 로그인
+// - 계속 연장해도 로그인 후 최대 유지 기간이 지나면 다시 로그인
 // - 로그인한 브라우저 종류·운영체제가 바뀌면(다른 기기에서 쿠키를 쓴 것으로 보고) 세션을 끊고 기록
 public class SessionGuard {
 
   static final String LOGIN_AT = "portal.loginAt";
-  static final String LAST_ACTIVITY_AT = "portal.lastActivityAt";
+  static final String EXTENDED_AT = "portal.extendedAt";
   static final String BROWSER = "portal.browser";
 
-  private final Duration idleTimeout;
+  // 남은 시간(밀리초)과 지금 연장하면 더 늘어나는지
+  public record SessionStatus(long remainingMs, boolean extendable) {
+  }
+
+  private final Duration duration;
   private final Duration maxAge;
   private final Clock clock;
   private final AccountService accounts;
   private final AccessLogService accessLogs;
 
-  public SessionGuard(Duration idleTimeout, Duration maxAge, Clock clock, AccountService accounts,
+  public SessionGuard(Duration duration, Duration maxAge, Clock clock, AccountService accounts,
     AccessLogService accessLogs) {
-    this.idleTimeout = idleTimeout;
+    this.duration = duration;
     this.maxAge = maxAge;
     this.clock = clock;
     this.accounts = accounts;
@@ -40,12 +44,34 @@ public class SessionGuard {
     HttpSession session = request.getSession();
     session.setAttribute(LOGIN_AT, clock.instant().toEpochMilli());
     session.setAttribute(BROWSER, browserOf(request));
-    markActivity(session, clock.instant());
+    session.setAttribute(EXTENDED_AT, clock.millis());
   }
 
-  // 사용자가 화면을 조작한 시각을 세션에 남김
-  static void markActivity(HttpSession session, Instant at) {
-    session.setAttribute(LAST_ACTIVITY_AT, at.toEpochMilli());
+  // 지금부터 유지 시간을 다시 셈
+  public SessionStatus extend(HttpSession session) {
+    session.setAttribute(EXTENDED_AT, clock.millis());
+    return status(session);
+  }
+
+  public SessionStatus status(HttpSession session) {
+    // 이 점검이 생기기 전에 로그인한 세션은 지금부터 셈
+    if (session.getAttribute(EXTENDED_AT) == null) session.setAttribute(EXTENDED_AT, clock.millis());
+    Instant expiresAt = expiresAt(session);
+    return new SessionStatus(Math.max(0, Duration.between(clock.instant(), expiresAt).toMillis()),
+      expiresAt.isBefore(maxExpiresAt(session)));
+  }
+
+  // 유지 시간과 최대 유지 기간 중 먼저 끝나는 시각
+  private Instant expiresAt(HttpSession session) {
+    Instant max = maxExpiresAt(session);
+    Long extendedAt = (Long) session.getAttribute(EXTENDED_AT);
+    if (extendedAt == null) return max;
+    Instant expiresAt = Instant.ofEpochMilli(extendedAt).plus(duration);
+    return expiresAt.isBefore(max) ? expiresAt : max;
+  }
+
+  private Instant maxExpiresAt(HttpSession session) {
+    return Instant.ofEpochMilli((Long) session.getAttribute(LOGIN_AT)).plus(maxAge);
   }
 
   // 계속 써도 되는 세션이면 true, 아니면 세션을 끊고 false
@@ -57,14 +83,7 @@ public class SessionGuard {
       markLogin(request);
       return true;
     }
-    Instant loginAt = Instant.ofEpochMilli((Long) session.getAttribute(LOGIN_AT));
-    if (clock.instant().isAfter(loginAt.plus(maxAge))) {
-      session.invalidate();
-      return false;
-    }
-    // 조작 시각이 없는 세션(이 점검이 생기기 전에 로그인)은 첫 조작 알림부터 셈
-    Long lastActivityAt = (Long) session.getAttribute(LAST_ACTIVITY_AT);
-    if (lastActivityAt != null && clock.instant().isAfter(Instant.ofEpochMilli(lastActivityAt).plus(idleTimeout))) {
+    if (clock.instant().isAfter(expiresAt(session))) {
       session.invalidate();
       return false;
     }

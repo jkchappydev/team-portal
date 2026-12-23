@@ -22,8 +22,13 @@ export interface AuthMe {
 }
 export const getMe = () => apiFetch<AuthMe>("/api/auth/me");
 export const endSession = () => apiFetch<void>("/api/auth/logout", { method: "POST" });
-// 사용자가 화면을 조작하고 있음을 서버에 알림 (자동 조회와 구분)
-export const reportActivity = () => apiFetch<void>("/api/auth/activity", { method: "POST" });
+// 자동 로그아웃까지 남은 시간과 연장 가능 여부 (로그인 후 최대 기간에 닿으면 연장할 수 없음)
+export interface SessionStatus {
+  remainingMs: number;
+  extendable: boolean;
+}
+export const getSession = () => apiFetch<SessionStatus>("/api/auth/session");
+export const extendSession = () => apiFetch<SessionStatus>("/api/auth/session/extend", { method: "POST" });
 export async function logout() {
   await endSession();
   window.location.assign("/");

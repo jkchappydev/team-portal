@@ -35,12 +35,15 @@ public class SecurityConfig {
   private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
   @Bean
+  static SessionGuard sessionGuard(@Value("${app.auth.session-duration}") Duration duration,
+    @Value("${app.auth.session-max-age}") Duration maxAge, Clock clock, AccountService accounts, AccessLogService accessLogs) {
+    return new SessionGuard(duration, maxAge, clock, accounts, accessLogs);
+  }
+
+  @Bean
   SecurityFilterChain securityFilterChain(HttpSecurity http, PortalOidcUserService users,
-    AccountService accounts, AccessLogService accessLogs, Clock clock,
-    @Value("${app.auth.session-idle-timeout}") Duration sessionIdleTimeout,
-    @Value("${app.auth.session-max-age}") Duration sessionMaxAge,
+    AccountService accounts, AccessLogService accessLogs, SessionGuard sessionGuard,
     HandlerExceptionResolver handlerExceptionResolver) throws Exception {
-    SessionGuard sessionGuard = new SessionGuard(sessionIdleTimeout, sessionMaxAge, clock, accounts, accessLogs);
     SimpleUrlAuthenticationSuccessHandler toHome = new SimpleUrlAuthenticationSuccessHandler("/");
     toHome.setAlwaysUseDefaultTargetUrl(true);
     // 실시간 알림(SSE) 응답을 이어 쓰는 비동기 디스패치는 처음 요청에서 이미 인증을 거침
@@ -76,7 +79,7 @@ public class SecurityConfig {
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
           throws ServletException, IOException {
           var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-          // 오래 조작하지 않았거나 최대 유지 기간이 지났거나 다른 브라우저에서 쓴 세션은 끊고 다시 로그인하게 함
+          // 유지 시간이 지났거나 다른 브라우저에서 쓴 세션은 끊고 다시 로그인하게 함
           if (request.getRequestURI().startsWith("/api/") && !request.getRequestURI().equals("/api/auth/logout")
             && authentication != null && authentication.getPrincipal() instanceof OidcUser sessionUser
             && !sessionGuard.check(request, sessionUser)) {
