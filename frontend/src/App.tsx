@@ -26,11 +26,13 @@ import { ProfileSetupPreview } from "./user/ProfileSetup";
 import { NotFoundPage } from "./layout/NotFoundPage";
 import { resetQueriesOnTeamChange } from "./teamScope";
 import { installEscBlur } from "./escBlur";
+import { preloadEditorFor } from "./documents/editorLoader";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 if (typeof window !== "undefined") {
   resetQueriesOnTeamChange(queryClient);
   installEscBlur();
+  preloadEditorFor(window.location.pathname);
 }
 
 export default function App() {

@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ActionIcon, Alert, Box, Button, Group, Loader, Menu, Text, Textarea, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Alert, Box, Button, Group, Menu, Text, Textarea, UnstyledButton } from "@mantine/core";
 import type { DocumentDetailDto } from "../api/documents";
 import type { MemberDto } from "../api/members";
 import { FavoriteButton } from "./FavoriteButton";
@@ -14,9 +14,7 @@ import type { Viewer } from "./presence";
 import { formatDateTime } from "./format";
 import { PageProperties } from "./properties/PageProperties";
 import { shouldFocusTitle } from "./titleFocus";
-
-// 편집기 번들은 페이지 화면에서만 로드
-const CollaborativeEditor = lazy(() => import("./CollaborativeEditor"));
+import { CollaborativeEditor } from "./editorLoader";
 
 interface Props {
   doc: DocumentDetailDto;
@@ -229,10 +227,8 @@ export function PageView({ doc, user, breadcrumb, menuItems, onRename, renameErr
       {/* 첨부 파일은 본문에 끌어다 놓아 넣으므로 별도 첨부 패널 없이 본문만 표시 */}
       {/* 페이지 본문에서는 "/일정"으로 이 페이지 아래에 일정 블록을 넣을 수 있음 */}
       <Box className="page-editor">
-        <Suspense fallback={<Loader size="sm" />}>
-          <CollaborativeEditor key={`${doc.id}-${user.id}`} documentId={doc.id} user={user}
-            spaceId={doc.kind === "PAGE" ? doc.spaceId : undefined} onViewersChange={setViewers} />
-        </Suspense>
+        <CollaborativeEditor key={`${doc.id}-${user.id}`} documentId={doc.id} user={user}
+          spaceId={doc.kind === "PAGE" ? doc.spaceId : undefined} onViewersChange={setViewers} />
       </Box>
     </Box>
   );

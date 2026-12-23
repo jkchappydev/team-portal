@@ -1,8 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { Component, StrictMode, useEffect } from "react";
 import type { ErrorInfo, ReactNode } from "react";
+import { loadedComponent } from "../../src/loadedComponent";
 
 // 앱 본체가 실제로 그려졌는지 표시 (layout의 부팅 감시 스크립트가 스크립트 오류 때 안내 화면을 띄울지 판단)
 function MountedMark() {
@@ -14,7 +14,7 @@ function MountedMark() {
 
 // 기존 앱은 브라우저 전용(localStorage·window·공동 편집)이라 서버에서 미리 그리지 않음
 // 앱 본체 조각을 받아 그릴 때 표시를 붙임 (조각이 깨지면 표시가 없어 안내 화면이 뜸)
-const App = dynamic(() => import("../../src/App").then(({ default: Inner }) => {
+const App = loadedComponent(() => import("../../src/App").then(({ default: Inner }) => {
   function AppWithMark() {
     return (
       <>
@@ -24,7 +24,9 @@ const App = dynamic(() => import("../../src/App").then(({ default: Inner }) => {
     );
   }
   return AppWithMark;
-}), { ssr: false });
+}));
+// 브라우저에서는 첫 그리기를 기다리지 않고 바로 받기 시작
+if (typeof window !== "undefined") App.preload();
 
 // 배포 직후 예전 화면이 새 스크립트 조각을 찾지 못한 경우 (한 번만 자동 새로고침)
 const RELOAD_FLAG = "portal.chunkReloaded";
