@@ -3,6 +3,8 @@ import type { SessionStatus } from "../api/auth";
 
 // 여러 탭이 같은 만료 시각을 봄 (한 탭에서 연장하면 다른 탭에도 적용)
 export const SESSION_KEY = "portal.session";
+// 같은 탭에는 storage 이벤트가 오지 않아 따로 알림
+const SESSION_SAVED = "portal:session-saved";
 
 interface StoredSession {
   expiresAt: number;
@@ -18,6 +20,7 @@ export interface SessionClock {
 export function saveSession({ remainingMs, extendable }: SessionStatus): void {
   const stored: StoredSession = { expiresAt: Date.now() + remainingMs, extendable };
   localStorage.setItem(SESSION_KEY, JSON.stringify(stored));
+  window.dispatchEvent(new Event(SESSION_SAVED));
 }
 
 export function readSession(): SessionClock | null {
@@ -44,10 +47,12 @@ export function useSessionClock(): SessionClock | null {
     const timer = window.setInterval(update, 1_000);
     // 다른 탭에서 연장했거나 절전에서 깨어나면 바로 맞춤
     window.addEventListener("storage", update);
+    window.addEventListener(SESSION_SAVED, update);
     document.addEventListener("visibilitychange", update);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("storage", update);
+      window.removeEventListener(SESSION_SAVED, update);
       document.removeEventListener("visibilitychange", update);
     };
   }, []);

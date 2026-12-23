@@ -200,6 +200,33 @@ body {
   background: var(--mantine-color-default-hover);
 }
 
+/* 상단 바 연장하기: 남은 시간에 이어지는 글자 버튼 (바탕·테두리·그림자 없이 hover는 글자색만 진하게) */
+html .mantine-Button-root.top-extend {
+  height: 36px;
+  padding: 0 4px;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--mantine-color-dimmed);
+  font-weight: 400;
+}
+
+html .mantine-Button-root.top-extend .mantine-Button-label {
+  transition: color 150ms ease;
+}
+
+html .mantine-Button-root.top-extend:not(:disabled, [data-disabled]):hover {
+  color: var(--mantine-color-text);
+}
+
+/* 상단 바 자동 로그아웃 남은 시간: 평소 파랑, 1시간 이하 주황, 10분 이하 빨강 (light-dark()는 운영 빌드에서 무효라 테마별로) */
+.logout-clock { color: var(--mantine-color-blue-9); }
+.logout-clock[data-level="notice"] { color: var(--mantine-color-orange-9); }
+.logout-clock[data-level="warning"] { color: var(--mantine-color-red-9); }
+[data-mantine-color-scheme="dark"] .logout-clock { color: var(--mantine-color-blue-4); }
+[data-mantine-color-scheme="dark"] .logout-clock[data-level="notice"] { color: var(--mantine-color-orange-4); }
+[data-mantine-color-scheme="dark"] .logout-clock[data-level="warning"] { color: var(--mantine-color-red-4); }
+
 /* 사이드바 트리: 평소엔 페이지 아이콘, 마우스를 올리면 같은 자리에 펼치기 화살표 */
 .tree-slot {
   position: relative;
