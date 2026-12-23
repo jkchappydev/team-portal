@@ -1,6 +1,7 @@
 package dev.jkchappy.portal.document;
 
 import dev.jkchappy.portal.document.dto.SnapshotMeta;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -17,8 +18,9 @@ public interface DocumentSnapshotRepository extends JpaRepository<DocumentSnapsh
   @Query("delete from DocumentSnapshot s where s.documentId in :ids")
   void deleteByDocumentIds(@Param("ids") Collection<Long> ids);
 
-  // 문서의 가장 최근 스냅샷
-  Optional<DocumentSnapshot> findFirstByDocumentIdOrderByCreatedAtDesc(Long documentId);
+  // 문서의 가장 최근 스냅샷 시각 (저장할 때마다 조회하므로 본문은 읽지 않음)
+  @Query("select max(s.createdAt) from DocumentSnapshot s where s.documentId = :documentId")
+  Optional<Instant> findLastCreatedAt(@Param("documentId") Long documentId);
 
   // 수정 이력 목록 (본문 제외, 최근순)
   @Query("select new dev.jkchappy.portal.document.dto.SnapshotMeta(s.id, s.createdAt, s.createdBy, s.reason) "

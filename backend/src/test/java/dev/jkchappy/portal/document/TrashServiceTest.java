@@ -119,7 +119,7 @@ class TrashServiceTest {
     assertThat(documentRepository.findById(sibling.getId())).isPresent();
     assertThat(attachmentRepository.findByDocumentIdIn(java.util.List.of(parent.getId(), grandChild.getId()))).isEmpty();
     assertThat(attachmentRepository.findByDocumentIdIn(java.util.List.of(sibling.getId()))).hasSize(1);
-    assertThat(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(parent.getId())).isEmpty();
+    assertThat(snapshotRepository.findLastCreatedAt(parent.getId())).isEmpty();
     assertThat(countReads(grandChild.getId())).isZero();
     assertThat(countReads(sibling.getId())).isEqualTo(1);
     verify(fileStorage).delete(parentFile);

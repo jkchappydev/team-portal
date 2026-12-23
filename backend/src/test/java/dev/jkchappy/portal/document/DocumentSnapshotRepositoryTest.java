@@ -35,19 +35,20 @@ class DocumentSnapshotRepositoryTest {
   private MemberRepository memberRepository;
 
   @Test
-  void findFirstByDocumentId_returnsLatestSnapshot() {
+  void findLastCreatedAt_returnsLatestTimeOfDocument() {
     Space space = spaceRepository.save(Space.create("개발", null, 1L));
     Document doc = documentRepository.save(Document.create(space.getId(), "문서", 1L));
     Instant base = Instant.parse("2026-11-04T01:00:00Z");
     snapshotRepository.save(DocumentSnapshot.create(doc.getId(), new byte[] {1}, base));
     snapshotRepository.save(DocumentSnapshot.create(doc.getId(), new byte[] {2}, base.plusSeconds(700)));
+    // 다른 문서의 더 최근 사본은 섞이지 않음
+    Document other = documentRepository.save(Document.create(space.getId(), "다른 문서", 1L));
+    snapshotRepository.save(DocumentSnapshot.create(other.getId(), new byte[] {3}, base.plusSeconds(900)));
     snapshotRepository.flush();
 
-    var latest = snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(doc.getId());
-
-    assertThat(latest).isPresent();
-    assertThat(latest.get().getContentState()).containsExactly(2);
-    assertThat(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(-1L)).isEmpty();
+    assertThat(snapshotRepository.findLastCreatedAt(doc.getId())).contains(base.plusSeconds(700));
+    // 사본이 없는 문서는 빈 값
+    assertThat(snapshotRepository.findLastCreatedAt(-1L)).isEmpty();
   }
 
   @Test

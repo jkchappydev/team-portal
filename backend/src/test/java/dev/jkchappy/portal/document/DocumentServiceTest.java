@@ -856,7 +856,7 @@ class DocumentServiceTest {
     Document doc = liveDocument();
     contentSaved();
     ReflectionTestUtils.setField(doc, "kind", DocumentKind.WBS);
-    when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
+    when(snapshotRepository.findLastCreatedAt(1L)).thenReturn(Optional.empty());
 
     service().saveContent(1L, new byte[] {1}, "회의 메모", 2L);
 
@@ -875,7 +875,7 @@ class DocumentServiceTest {
     liveDocument();
     contentSaved();
     when(memberService.findNamesByIds(Set.of(2L))).thenReturn(Map.of(2L, "김팀원"));
-    when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
+    when(snapshotRepository.findLastCreatedAt(1L)).thenReturn(Optional.empty());
     Instant now = Instant.parse("2026-11-04T01:00:00Z");
 
     serviceAt(now).saveContent(1L, new byte[] {1}, "본문", 2L);
@@ -895,8 +895,8 @@ class DocumentServiceTest {
     liveDocument();
     contentSaved();
     Instant last = Instant.parse("2026-11-04T01:00:00Z");
-    when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L))
-      .thenReturn(Optional.of(DocumentSnapshot.create(1L, new byte[] {0}, last)));
+    when(snapshotRepository.findLastCreatedAt(1L))
+      .thenReturn(Optional.of(last));
 
     serviceAt(last.plusSeconds(599)).saveContent(1L, new byte[] {1}, "본문", null);
 
@@ -908,8 +908,8 @@ class DocumentServiceTest {
     liveDocument();
     contentSaved();
     Instant last = Instant.parse("2026-11-04T01:00:00Z");
-    when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L))
-      .thenReturn(Optional.of(DocumentSnapshot.create(1L, new byte[] {0}, last)));
+    when(snapshotRepository.findLastCreatedAt(1L))
+      .thenReturn(Optional.of(last));
 
     serviceAt(last.plusSeconds(600)).saveContent(1L, new byte[] {1}, "본문", null);
 
@@ -921,7 +921,7 @@ class DocumentServiceTest {
     liveDocument();
     contentSaved();
     when(memberService.findNamesByIds(Set.of(99L))).thenReturn(Map.of());
-    when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
+    when(snapshotRepository.findLastCreatedAt(1L)).thenReturn(Optional.empty());
 
     serviceAt(Instant.parse("2026-11-04T01:00:00Z")).saveContent(1L, new byte[] {1}, "본문", 99L);
 
@@ -932,7 +932,7 @@ class DocumentServiceTest {
   void saveContent_nullUpdatedBy_keepsPreviousUpdatedBy() {
     liveDocument();
     contentSaved();
-    when(snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(1L)).thenReturn(Optional.empty());
+    when(snapshotRepository.findLastCreatedAt(1L)).thenReturn(Optional.empty());
 
     serviceAt(Instant.parse("2026-11-04T01:00:00Z")).saveContent(1L, new byte[] {1}, "본문", null);
 

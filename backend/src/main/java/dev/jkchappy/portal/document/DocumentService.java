@@ -471,8 +471,8 @@ public class DocumentService {
     if (documentRepository.updateContent(id, state, plainText, editor, now) == 0) {
       throw new BusinessException(ErrorCode.NOT_FOUND);
     }
-    boolean needSnapshot = snapshotRepository.findFirstByDocumentIdOrderByCreatedAtDesc(id)
-      .map(last -> !last.getCreatedAt().plus(SNAPSHOT_INTERVAL).isAfter(now))
+    boolean needSnapshot = snapshotRepository.findLastCreatedAt(id)
+      .map(last -> !last.plus(SNAPSHOT_INTERVAL).isAfter(now))
       .orElse(true);
     if (needSnapshot) {
       snapshotRepository.save(DocumentSnapshot.create(id, state, now, editor, SnapshotReason.AUTO));
