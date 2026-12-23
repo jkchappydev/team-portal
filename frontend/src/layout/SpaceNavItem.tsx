@@ -68,7 +68,6 @@ interface SpaceNavItemProps {
 
 // 사이드바 프로젝트 한 줄: 아이콘 + 이름, 마우스를 올리면 ⋯ 메뉴 (프로젝트 안 페이지는 본문 /페이지 블록으로 들어감)
 export function SpaceNavItem({ space, reorderable = false, dropLine = null }: SpaceNavItemProps) {
-  const [hovered, setHovered] = useState(false);
   // ⋯ 메뉴가 열려 있는 동안은 마우스가 벗어나도 버튼 유지
   const [menuOpened, setMenuOpened] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -102,8 +101,6 @@ export function SpaceNavItem({ space, reorderable = false, dropLine = null }: Sp
           noWrap
           py={4}
           pl={6}
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
           onKeyDown={(e) => {
             if (e.key !== "Delete") return;
             e.preventDefault();
@@ -113,6 +110,7 @@ export function SpaceNavItem({ space, reorderable = false, dropLine = null }: Sp
           data-flip-id={`space-${space.id}`}
           data-new={isNew || undefined}
           data-space-row
+          data-menu-open={menuOpened || undefined}
           data-drop-position={dropLine ?? undefined}
           onDragStart={(e: DragEvent<HTMLAnchorElement>) => {
             if (!reorderable) return;
@@ -130,7 +128,8 @@ export function SpaceNavItem({ space, reorderable = false, dropLine = null }: Sp
               <span aria-hidden className="tree-slot-icon"><PageIcon icon={space.icon} project={space.kind === "PROJECT"} /></span>
             </Box>
           }
-          rightSection={hovered || menuOpened ? (
+          // 표시 여부는 index.css의 :hover로 정함 (mouseleave 이벤트를 놓쳐 버튼이 두 줄에 남는 일이 없게 상태로 두지 않음)
+          rightSection={(
             <Menu position="bottom-start" withinPortal opened={menuOpened} onChange={setMenuOpened}>
               <Tooltip label="삭제 등" withArrow openDelay={300} disabled={menuOpened}>
                 <Menu.Target>
@@ -155,7 +154,7 @@ export function SpaceNavItem({ space, reorderable = false, dropLine = null }: Sp
                 <Menu.Item color="red" onClick={() => setConfirmDelete(true)}>{spaceLabel(space.kind)} 삭제</Menu.Item>
               </Menu.Dropdown>
             </Menu>
-          ) : null}
+          )}
           styles={{ section: { marginInlineEnd: 6 } }}
         />
       </Box>

@@ -90,6 +90,19 @@ describe("SpaceNavItem", () => {
     await waitFor(() => expect(deleteSpace).toHaveBeenCalledWith(1));
   });
 
+  it("⋯ 버튼 표시는 마우스 이벤트 상태가 아니라 스타일(:hover)로 정하고, 메뉴가 열린 줄만 따로 표시한다", async () => {
+    renderItem();
+    const row = screen.getByText("스쿨북스").closest("[data-space-row]")!;
+    // 버튼은 스타일이 숨길 수 있는 오른쪽 칸에 항상 있음
+    expect(screen.getByLabelText("스쿨북스 메뉴").closest('.mantine-NavLink-section[data-position="right"]')?.parentElement).toBe(row);
+    fireEvent.mouseEnter(row);
+    expect(row.hasAttribute("data-menu-open")).toBe(false);
+    fireEvent.click(screen.getByLabelText("스쿨북스 메뉴"));
+    expect(row.hasAttribute("data-menu-open")).toBe(true);
+    fireEvent.keyDown(await screen.findByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(row.hasAttribute("data-menu-open")).toBe(false));
+  });
+
   it("줄을 선택한 채 Delete 키를 누르면 삭제 확인 창이 뜬다", async () => {
     renderItem();
     fireEvent.keyDown(screen.getByText("스쿨북스").closest("a")!, { key: "Delete" });
