@@ -12,7 +12,7 @@ import type { TrashItemDto } from "../api/documents";
 import { restoreSpace } from "../api/spaces";
 import { FORMS_KEY, restoreForm } from "../api/forms";
 import { FileKindIcon } from "../forms/FileKindIcon";
-import { TrashIcon } from "../layout/SidebarIcons";
+import { RestoreIcon, TrashIcon } from "../layout/SidebarIcons";
 import { ChevronLineIcon, SearchLineIcon } from "./DefaultIcons";
 import { formatDateTime } from "./format";
 import { PageIcon } from "./PageIconView";
@@ -160,7 +160,7 @@ function ExpandToggle({ item, expanded, onToggle }: { item: TrashItemDto; expand
   );
 }
 
-// 줄 동작: 복원이 기본(글자 버튼), 영구 삭제는 회색 아이콘(마우스를 올리면 빨강) — 빨간 버튼은 확인 창에만 둠
+// 줄 동작: 복원은 되돌리기 아이콘, 영구 삭제는 빨간 휴지통 아이콘 (둘 다 마우스를 올리면 원형 바탕과 이름 툴팁)
 function RowActions({ item, busy, restoring, onRestore, onPurge }: {
   item: TrashItemDto;
   busy: boolean;
@@ -170,19 +170,22 @@ function RowActions({ item, busy, restoring, onRestore, onPurge }: {
 }) {
   return (
     <Group gap={4} justify="flex-end" wrap="nowrap">
-      <Button
-        size="compact-sm"
-        variant="default"
-        fw={400}
-        disabled={busy}
-        loading={restoring}
-        onClick={() => onRestore(
-          { kind: item.kind, id: item.id },
-          item.trashedParent ? { name: item.name, parent: item.trashedParent, location: item.location } : undefined,
-        )}
-      >
-        복원
-      </Button>
+      <Tooltip label="복원" withArrow openDelay={300}>
+        <ActionIcon
+          className="trash-restore"
+          variant="subtle"
+          color="gray"
+          disabled={busy}
+          loading={restoring}
+          aria-label={`${item.name} 복원`}
+          onClick={() => onRestore(
+            { kind: item.kind, id: item.id },
+            item.trashedParent ? { name: item.name, parent: item.trashedParent, location: item.location } : undefined,
+          )}
+        >
+          <RestoreIcon />
+        </ActionIcon>
+      </Tooltip>
       <Tooltip label="영구 삭제" withArrow openDelay={300}>
         <ActionIcon className="trash-purge" variant="subtle" color="gray" disabled={busy}
           aria-label={`${item.name} 영구 삭제`} onClick={() => onPurge(item)}>
@@ -520,7 +523,7 @@ export function TrashPage() {
           {selectedItems.length > 0 && (
             <>
               <Text size="sm" c="dimmed" style={{ fontVariantNumeric: "tabular-nums" }}>{selectedItems.length}개 선택됨</Text>
-              {/* 표 줄의 복원·영구 삭제와 같은 모양 (복원은 회색 버튼, 삭제는 마우스를 올리면 빨강) */}
+              {/* 여러 항목에 한 번에 적용되는 동작이라 아이콘 대신 글자 버튼 */}
               <Group gap={4} wrap="nowrap">
                 <Button size="compact-sm" variant="default" fw={400} loading={restoreMany.isPending} disabled={purge.isPending}
                   onClick={requestRestoreMany}>

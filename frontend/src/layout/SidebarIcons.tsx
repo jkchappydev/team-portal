@@ -114,6 +114,11 @@ export function TrashIcon() {
   );
 }
 
+// 휴지통에서 복원 (lucide rotate-ccw)
+export function RestoreIcon() {
+  return <LineIcon><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" /></LineIcon>;
+}
+
 // 팀 페이지 이동 (lucide arrow-left-right)
 export function SwitchIcon() {
   return <LineIcon><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4" /></LineIcon>;

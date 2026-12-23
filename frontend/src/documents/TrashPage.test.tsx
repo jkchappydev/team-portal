@@ -98,7 +98,7 @@ describe("TrashPage", () => {
   it("원래 상위 페이지가 휴지통에 있으면 복원 위치를 확인 창으로 알리고, 확인해야 복원한다", async () => {
     renderPage();
     await screen.findByText("상위 페이지");
-    fireEvent.click(within(rowOf("상위 페이지")).getByRole("button", { name: "복원" }));
+    fireEvent.click(within(rowOf("상위 페이지")).getByRole("button", { name: "상위 페이지 복원" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(
       "\"상위 페이지\" 페이지는 원래 상위 페이지(회의록 모음)가 휴지통에 있어 \"운영 › 회의록\" 아래로 복원됩니다.",
@@ -111,7 +111,7 @@ describe("TrashPage", () => {
   it("복원 위치 확인 창에서 취소하면 복원하지 않는다", async () => {
     renderPage();
     await screen.findByText("상위 페이지");
-    fireEvent.click(within(rowOf("상위 페이지")).getByRole("button", { name: "복원" }));
+    fireEvent.click(within(rowOf("상위 페이지")).getByRole("button", { name: "상위 페이지 복원" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "취소" }));
     expect(restoreDocument).not.toHaveBeenCalled();
   });
@@ -119,7 +119,7 @@ describe("TrashPage", () => {
   it("원래 자리로 돌아가는 항목은 확인 창 없이 바로 복원한다", async () => {
     renderPage();
     await screen.findByText("회의록 모음");
-    fireEvent.click(within(rowOf("회의록 모음")).getByRole("button", { name: "복원" }));
+    fireEvent.click(within(rowOf("회의록 모음")).getByRole("button", { name: "회의록 모음 복원" }));
     await waitFor(() => expect(restoreDocument).toHaveBeenCalledWith(40));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -154,11 +154,11 @@ describe("TrashPage", () => {
   it("종류에 맞는 복원 API를 호출한다", async () => {
     renderPage();
     await screen.findByText("상위 페이지");
-    fireEvent.click(within(rowOf("회의록 모음")).getByRole("button", { name: "복원" }));
+    fireEvent.click(within(rowOf("회의록 모음")).getByRole("button", { name: "회의록 모음 복원" }));
     await waitFor(() => expect(restoreDocument).toHaveBeenCalledWith(40));
-    fireEvent.click(within(rowOf("고객 포털")).getByRole("button", { name: "복원" }));
+    fireEvent.click(within(rowOf("고객 포털")).getByRole("button", { name: "고객 포털 복원" }));
     await waitFor(() => expect(restoreSpace).toHaveBeenCalledWith(9));
-    fireEvent.click(within(rowOf("품의서.xlsx")).getByRole("button", { name: "복원" }));
+    fireEvent.click(within(rowOf("품의서.xlsx")).getByRole("button", { name: "품의서.xlsx 복원" }));
     await waitFor(() => expect(restoreForm).toHaveBeenCalledWith(7));
   });
 
@@ -302,7 +302,7 @@ describe("TrashPage", () => {
       const row = within(list).getByText("품의서.xlsx").closest("li") as HTMLElement;
       // 아래 줄에 삭제 일시 · 원래 위치
       expect(within(row).getByText(/ · 공유 보관함$/)).toBeTruthy();
-      fireEvent.click(within(row).getByRole("button", { name: "복원" }));
+      fireEvent.click(within(row).getByRole("button", { name: /복원$/ }));
       await waitFor(() => expect(restoreForm).toHaveBeenCalledWith(7));
       fireEvent.click(within(row).getByRole("button", { name: "품의서.xlsx 영구 삭제" }));
       expect(await screen.findByRole("dialog", { name: "영구 삭제" })).toBeTruthy();
