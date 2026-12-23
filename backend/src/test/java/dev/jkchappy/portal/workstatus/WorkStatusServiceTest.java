@@ -163,7 +163,7 @@ class WorkStatusServiceTest {
       LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 2), null, null, null, null, null), 1L);
 
     verify(events).publishEvent(new LiveUpdateEvent(LiveUpdateEvent.WORK_STATUS));
-    // 팀장 이상에게 남길 변경 알림 (바꾼 사람과 표기)
+    // 모든 팀원에게 남길 변경 알림 (바꾼 사람과 표기)
     verify(events).publishEvent(new WorkStatusChangedEvent(WorkStatusAction.CREATED, 1L, "홍길동 연차",
       LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 2)));
   }

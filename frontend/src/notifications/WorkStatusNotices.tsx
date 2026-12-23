@@ -15,7 +15,7 @@ const ACTION_BADGES: Record<WorkStatusNoticeAction, { label: string; tone: Badge
   DELETED: { label: "삭제", tone: "red" },
 };
 
-// 수정 알림 종 안의 "근무 상황 변경" 칸 (팀장 이상·개발자에게만 보임)
+// 수정 알림 종 안의 "근무 상황 변경" 칸
 // 누르면 그 알림을 확인 처리하고 해당 달 근무 상황표로 이동
 // divided: 위에 다른 칸(가입 요청)이 있으면 제목 줄 위쪽에도 구분선
 export function WorkStatusNotices({ items, onNavigate, divided = false }: { items: WorkStatusNoticeDto[]; onNavigate: () => void; divided?: boolean }) {

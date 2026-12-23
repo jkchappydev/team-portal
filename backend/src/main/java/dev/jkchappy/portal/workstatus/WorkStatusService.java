@@ -100,7 +100,7 @@ public class WorkStatusService {
     publishChanged(WorkStatusAction.DELETED, ws, memberName, currentUserId);
   }
 
-  // 근무 상황표를 열어 둔 다른 화면에 변경 알림 (저장 확정 후 전송), 팀장 이상에게 남길 변경 알림
+  // 근무 상황표를 열어 둔 다른 화면에 변경 알림 (저장 확정 후 전송), 모든 팀원에게 남길 변경 알림
   private void publishChanged(WorkStatusAction action, WorkStatus ws, String memberName, Long actorId) {
     events.publishEvent(new LiveUpdateEvent(LiveUpdateEvent.WORK_STATUS));
     events.publishEvent(new WorkStatusChangedEvent(action, actorId,

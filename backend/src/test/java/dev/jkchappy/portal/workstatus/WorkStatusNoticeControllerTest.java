@@ -55,13 +55,12 @@ class WorkStatusNoticeControllerTest {
 
   @Test
   void unread_returnsCurrentUsersNotices() throws Exception {
-    when(noticeService.findUnread(1L)).thenReturn(new WorkStatusNoticeList(true, List.of(
+    when(noticeService.findUnread(1L)).thenReturn(new WorkStatusNoticeList(List.of(
       new WorkStatusNoticeResponse(7L, WorkStatusAction.UPDATED, "홍길동 연차", LocalDate.of(2026, 11, 20),
         LocalDate.of(2026, 11, 20), "김팀원", Instant.parse("2026-11-13T01:00:00Z")))));
 
     mockMvc.perform(get("/api/notifications/work-status").with(loginAs(1L)))
       .andExpect(status().isOk())
-      .andExpect(jsonPath("$.data.enabled").value(true))
       .andExpect(jsonPath("$.data.items[0].label").value("홍길동 연차"))
       .andExpect(jsonPath("$.data.items[0].action").value("UPDATED"))
       .andExpect(jsonPath("$.data.items[0].startDate").value("2026-11-20"));

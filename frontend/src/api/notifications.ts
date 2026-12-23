@@ -39,9 +39,7 @@ export interface WorkStatusNoticeDto {
   createdAt: string;
 }
 
-// enabled: 알림을 받는 팀원(팀장 이상·개발자)인지
 export interface WorkStatusNoticeListDto {
-  enabled: boolean;
   items: WorkStatusNoticeDto[];
 }
 

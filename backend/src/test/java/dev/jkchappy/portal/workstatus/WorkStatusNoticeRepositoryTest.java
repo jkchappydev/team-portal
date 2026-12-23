@@ -46,25 +46,33 @@ class WorkStatusNoticeRepositoryTest {
   }
 
   @Test
-  // 직책과 무관하게 관리자·개발자 권한만 받음 (팀장이어도 권한이 없으면 제외)
-  void recipients_areAdminsAndDevelopers() {
+  // 권한·직책과 무관하게 모두 받고, 바꾼 본인과 비활성·삭제된 팀원만 제외
+  void insertForAllMembers_reachesEveryActiveMemberExceptActor() {
+    Member actor = member("바꾼사람", JobRank.TEAM_LEAD);
     Member admin = member("관리자", JobRank.RESPONSIBLE);
     admin.grantAdmin();
-    member("팀장", JobRank.TEAM_LEAD);
-    member("본부장", JobRank.HEAD);
-    Member developer = member("개발자", JobRank.SENIOR);
-    developer.grantDeveloper();
-    Member inactive = member("비활성관리자", JobRank.SENIOR);
-    inactive.grantAdmin();
+    Member plain = member("팀원", JobRank.SENIOR);
+    Member inactive = member("비활성", JobRank.SENIOR);
     inactive.deactivate();
-    Member deleted = member("삭제관리자", JobRank.SENIOR);
-    deleted.grantAdmin();
+    Member deleted = member("삭제", JobRank.SENIOR);
     deleted.markDeleted(LocalDate.of(2026, 11, 1));
     entityManager.flush();
 
-    assertThat(memberRepository.findWorkStatusNoticeRecipients())
-      .extracting(Member::getId)
-      .containsExactlyInAnyOrder(admin.getId(), developer.getId());
+    noticeRepository.insertForAllMembers(actor.getId(), "UPDATED", "홍길동 연차",
+      LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 21), NOW);
+
+    var notices = noticeRepository.findAll();
+    assertThat(notices).extracting(WorkStatusNotice::getRecipientId)
+      .contains(admin.getId(), plain.getId())
+      .doesNotContain(actor.getId(), inactive.getId(), deleted.getId());
+    assertThat(notices).allSatisfy(notice -> {
+      assertThat(notice.getActorId()).isEqualTo(actor.getId());
+      assertThat(notice.getAction()).isEqualTo(WorkStatusAction.UPDATED);
+      assertThat(notice.getLabel()).isEqualTo("홍길동 연차");
+      assertThat(notice.getEndDate()).isEqualTo(LocalDate.of(2026, 11, 21));
+      assertThat(notice.getCreatedAt()).isEqualTo(NOW);
+      assertThat(notice.getReadAt()).isNull();
+    });
   }
 
   @Test

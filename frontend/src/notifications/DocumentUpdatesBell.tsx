@@ -64,13 +64,13 @@ export function DocumentUpdatesBell() {
     queryFn: listDocumentUpdates,
     refetchInterval: POLL_MS,
   });
-  // 근무 상황 변경 알림 (팀장 이상·개발자만 enabled)
+  // 근무 상황 변경 알림 (모든 팀원)
   const { data: workStatus, isFetched: workStatusLoaded } = useQuery({
     queryKey: WORK_STATUS_NOTICES_KEY,
     queryFn: listWorkStatusNotices,
     refetchInterval: POLL_MS,
   });
-  const workStatusItems = workStatus?.enabled ? workStatus.items : [];
+  const workStatusItems = workStatus?.items ?? [];
   // 처음 불러온 뒤 알림 수가 늘어나면 종을 한 번 흔듦 (화면을 처음 열 때는 흔들지 않음)
   const count = updates.length + pending + workStatusItems.length;
   const loaded = isSuccess && workStatusLoaded && (!user?.admin || pendingLoaded);
@@ -129,11 +129,11 @@ export function DocumentUpdatesBell() {
             </Stack>
           </>
         )}
-        {workStatus?.enabled && <WorkStatusNotices items={workStatusItems} onNavigate={() => setOpened(false)} divided={pending > 0} />}
+        {workStatus && <WorkStatusNotices items={workStatusItems} onNavigate={() => setOpened(false)} divided={pending > 0} />}
         {/* 위에 다른 칸이 있으면 위쪽에도 구분선 */}
         <Group px="sm" py={8} justify="space-between"
           style={{ borderBottom: "1px solid var(--mantine-color-default-border)",
-            borderTop: workStatus?.enabled || pending > 0 ? "1px solid var(--mantine-color-default-border)" : undefined }}>
+            borderTop: workStatus || pending > 0 ? "1px solid var(--mantine-color-default-border)" : undefined }}>
           <Text size="sm" fw={600}>최근 수정된 게시글</Text>
           {updates.length > 0 && (
             <UnstyledButton className="notice-clear" disabled={readAllUpdates.isPending}

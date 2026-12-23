@@ -71,7 +71,7 @@ describe("DocumentUpdatesBell", () => {
     vi.clearAllMocks();
     localStorage.clear();
     vi.mocked(useCurrentUser).mockReturnValue({ user: { id: 1, name: "팀원", active: true, admin: false }, me: null });
-    vi.mocked(listWorkStatusNotices).mockResolvedValue({ enabled: false, items: [] });
+    vi.mocked(listWorkStatusNotices).mockResolvedValue({ items: [] });
   });
 
   function renderBell() {
@@ -197,8 +197,8 @@ describe("DocumentUpdatesBell", () => {
     await waitFor(() => expect(bell().hasAttribute("data-ring")).toBe(true));
   });
 
-  it("팀장 이상·개발자는 최근 수정된 게시글 위에 근무 상황 변경을 보고, 누르면 확인 처리 후 그 달 근무 상황표로 이동한다", async () => {
-    vi.mocked(listWorkStatusNotices).mockResolvedValue({ enabled: true, items: [notice(5, "홍길동 연차"), notice(6, "이순신 출장", "DELETED")] });
+  it("최근 수정된 게시글 위에 근무 상황 변경을 보고, 누르면 확인 처리 후 그 달 근무 상황표로 이동한다", async () => {
+    vi.mocked(listWorkStatusNotices).mockResolvedValue({ items: [notice(5, "홍길동 연차"), notice(6, "이순신 출장", "DELETED")] });
     vi.mocked(listDocumentUpdates).mockResolvedValue([update(11, "배포 절차")]);
     renderBell();
 
@@ -216,14 +216,14 @@ describe("DocumentUpdatesBell", () => {
   });
 
   it("칸마다 모두 삭제로 그 칸 알림을 모두 확인 처리하고, 알림이 없으면 버튼을 두지 않는다", async () => {
-    vi.mocked(listWorkStatusNotices).mockResolvedValue({ enabled: true, items: [notice(5, "홍길동 연차")] });
+    vi.mocked(listWorkStatusNotices).mockResolvedValue({ items: [notice(5, "홍길동 연차")] });
     vi.mocked(listDocumentUpdates).mockResolvedValue([update(11, "배포 절차")]);
     renderBell();
     fireEvent.click(await screen.findByLabelText("수정 알림"));
     await screen.findByText("홍길동 연차");
     const [workClear, docClear] = screen.getAllByRole("button", { name: "모두 삭제", hidden: true });
 
-    vi.mocked(listWorkStatusNotices).mockResolvedValue({ enabled: true, items: [] });
+    vi.mocked(listWorkStatusNotices).mockResolvedValue({ items: [] });
     fireEvent.click(workClear);
     await waitFor(() => expect(markAllWorkStatusNoticesRead).toHaveBeenCalled());
     expect(await screen.findByText("근무 상황 변경이 없습니다.")).toBeTruthy();
@@ -236,12 +236,12 @@ describe("DocumentUpdatesBell", () => {
     expect(screen.queryByRole("button", { name: "모두 삭제", hidden: true })).toBeNull();
   });
 
-  it("알림 대상이 아니면 근무 상황 변경 칸을 보이지 않는다", async () => {
+  it("관리자가 아닌 팀원에게도 근무 상황 변경 칸을 보여 준다", async () => {
     vi.mocked(listDocumentUpdates).mockResolvedValue([]);
     renderBell();
     fireEvent.click(screen.getByLabelText("수정 알림"));
     expect(await screen.findByText("최근 수정된 게시글")).toBeTruthy();
-    expect(screen.queryByText("근무 상황 변경")).toBeNull();
+    expect(screen.getByText("근무 상황 변경")).toBeTruthy();
   });
 
   it("일반 팀원은 가입 요청 수를 조회하지 않는다", async () => {

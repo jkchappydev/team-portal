@@ -2,8 +2,6 @@ package dev.jkchappy.portal.workstatus;
 
 import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
-import dev.jkchappy.portal.member.Member;
-import dev.jkchappy.portal.member.MemberRepository;
 import dev.jkchappy.portal.member.MemberService;
 import dev.jkchappy.portal.workstatus.dto.WorkStatusNoticeList;
 import dev.jkchappy.portal.workstatus.dto.WorkStatusNoticeResponse;
@@ -18,7 +16,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// 근무 상황 등록·수정·삭제를 관리자·개발자 권한 팀원에게 알림 (바꾼 본인은 제외)
+// 근무 상황 등록·수정·삭제를 모든 팀원에게 알림 (바꾼 본인은 제외)
 @Service
 @RequiredArgsConstructor
 public class WorkStatusNoticeService {
@@ -28,27 +26,18 @@ public class WorkStatusNoticeService {
   static final int MAX_ITEMS = 30;
 
   private final WorkStatusNoticeRepository noticeRepository;
-  private final MemberRepository memberRepository;
   private final MemberService memberService;
   private final Clock clock;
 
-  // 근무 상황 저장과 같은 트랜잭션에서 받는 사람마다 알림을 남김
+  // 근무 상황 저장과 같은 트랜잭션에서 알림을 남김
   @EventListener
   public void onChanged(WorkStatusChangedEvent event) {
-    Instant now = clock.instant();
-    List<WorkStatusNotice> notices = memberRepository.findWorkStatusNoticeRecipients().stream()
-      .map(Member::getId)
-      .filter(id -> !id.equals(event.actorId()))
-      .map(id -> WorkStatusNotice.of(id, event, now))
-      .toList();
-    noticeRepository.saveAll(notices);
+    noticeRepository.insertForAllMembers(event.actorId(), event.action().name(), event.label(),
+      event.startDate(), event.endDate(), clock.instant());
   }
 
   @Transactional(readOnly = true)
   public WorkStatusNoticeList findUnread(Long memberId) {
-    if (!isRecipient(memberId)) {
-      return new WorkStatusNoticeList(false, List.of());
-    }
     List<WorkStatusNotice> notices = noticeRepository
       .findByRecipientIdAndReadAtIsNullAndCreatedAtAfterOrderByCreatedAtDescIdDesc(
         memberId, clock.instant().minus(LOOKBACK), Limit.of(MAX_ITEMS));
@@ -57,7 +46,7 @@ public class WorkStatusNoticeService {
     List<WorkStatusNoticeResponse> items = notices.stream()
       .map(n -> WorkStatusNoticeResponse.from(n, names.getOrDefault(n.getActorId(), "")))
       .toList();
-    return new WorkStatusNoticeList(true, items);
+    return new WorkStatusNoticeList(items);
   }
 
   // 알림 하나 확인 (다른 사람 알림이면 NOT_FOUND)
@@ -71,12 +60,5 @@ public class WorkStatusNoticeService {
   @Transactional
   public void markAllRead(Long memberId) {
     noticeRepository.markAllRead(memberId, clock.instant());
-  }
-
-  private boolean isRecipient(Long memberId) {
-    return memberRepository.findById(memberId)
-      .filter(m -> m.isActive() && m.getDeletedOn() == null)
-      .filter(m -> m.isAdmin() || m.isDeveloper())
-      .isPresent();
   }
 }
