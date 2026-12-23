@@ -4,6 +4,7 @@ import dev.jkchappy.portal.common.ApiResponse;
 import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
 import dev.jkchappy.portal.document.dto.CollabContentRequest;
+import dev.jkchappy.portal.document.dto.ScheduleScanRequest;
 import dev.jkchappy.portal.member.MemberService;
 import dev.jkchappy.portal.collab.CollabTicketService;
 import dev.jkchappy.portal.notification.DocumentBlockChangeService;
@@ -11,6 +12,7 @@ import dev.jkchappy.portal.notification.DocumentMentionService;
 import jakarta.validation.Valid;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -34,6 +36,7 @@ public class InternalCollabController {
   private final CollabTicketService tickets;
   private final DocumentMentionService documentMentionService;
   private final DocumentBlockChangeService documentBlockChangeService;
+  private final ScheduleReferenceService scheduleReferenceService;
 
   // 문서가 살아 있고 사용자가 활성일 때만 접속 허용
   @GetMapping("/collab/authorize")
@@ -46,11 +49,7 @@ public class InternalCollabController {
 
   @GetMapping("/documents/{id}/content")
   public ApiResponse<Map<String, String>> getContent(@PathVariable Long id) {
-    byte[] state = documentService.getLiveDocument(id).getContentState();
-    // 아직 본문이 없으면 null
-    Map<String, String> body = new HashMap<>();
-    body.put("state", state == null ? null : Base64.getEncoder().encodeToString(state));
-    return ApiResponse.ok(body);
+    return ApiResponse.ok(stateBody(documentService.getLiveDocument(id).getContentState()));
   }
 
   @PutMapping("/documents/{id}/content")
@@ -68,5 +67,33 @@ public class InternalCollabController {
     documentMentionService.sync(id, request.mentionedMemberIds(), request.updatedBy());
     // 바뀐 블록의 수정 시각·수정자 기록 (수정 알림에서 바뀐 위치 표시용)
     documentBlockChangeService.record(id, request.blockChanges(), request.removedBlockIds());
+    // 본문이 쓰는 일정 기록 (어느 본문에서도 쓰이지 않는 일정을 나중에 정리)
+    scheduleReferenceService.sync(id, request.scheduleIds());
+  }
+
+  // 일정 블록을 확인하지 않은 본문 ID (afterId 다음부터)
+  @GetMapping("/schedule-scans")
+  public ApiResponse<List<Long>> pendingScheduleScans(@RequestParam(defaultValue = "0") long afterId,
+    @RequestParam(defaultValue = "100") int limit) {
+    return ApiResponse.ok(scheduleReferenceService.findPendingScans(afterId, Math.clamp(limit, 1, 500)));
+  }
+
+  // 확인할 본문 (휴지통에 있는 페이지 포함)
+  @GetMapping("/schedule-scans/{id}")
+  public ApiResponse<Map<String, String>> scheduleScanContent(@PathVariable Long id) {
+    return ApiResponse.ok(stateBody(scheduleReferenceService.findContentState(id)));
+  }
+
+  @PutMapping("/schedule-scans/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void completeScheduleScan(@PathVariable Long id, @Valid @RequestBody ScheduleScanRequest request) {
+    scheduleReferenceService.completeScan(id, request.scheduleIds());
+  }
+
+  // 아직 본문이 없으면 null
+  private static Map<String, String> stateBody(byte[] state) {
+    Map<String, String> body = new HashMap<>();
+    body.put("state", state == null ? null : Base64.getEncoder().encodeToString(state));
+    return body;
   }
 }

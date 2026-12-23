@@ -206,6 +206,7 @@ public class SpaceService {
   @Transactional
   public void delete(Long id) {
     getLiveSpace(id).softDelete();
+    documentRepository.rehomeHiddenSchedules();
   }
 
   @Transactional
@@ -213,6 +214,7 @@ public class SpaceService {
     Space space = spaceRepository.findById(id)
       .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     space.restore();
+    documentRepository.rehomeHiddenSchedules();
   }
 
   private Space getLiveSpace(Long id) {

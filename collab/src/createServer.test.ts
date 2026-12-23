@@ -13,6 +13,9 @@ function mockClient(overrides: Partial<BackendClient> = {}): BackendClient {
     authorize: vi.fn().mockResolvedValue({ userId: 7, userName: "홍길동" }),
     fetchContent: vi.fn().mockResolvedValue(null),
     storeContent: vi.fn().mockResolvedValue(undefined),
+    fetchPendingScheduleScans: vi.fn().mockResolvedValue([]),
+    fetchScheduleScanContent: vi.fn().mockResolvedValue(null),
+    completeScheduleScan: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }

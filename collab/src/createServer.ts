@@ -4,7 +4,7 @@ import * as Y from "yjs";
 import type { BackendClient } from "./backendClient.js";
 import { BlockChangeTracker, type PendingBlockChanges } from "./blockChanges.js";
 import type { CollabConfig } from "./config.js";
-import { extractMentions, extractText } from "./extractText.js";
+import { extractMentions, extractSchedules, extractText } from "./extractText.js";
 
 interface ConnectionContext {
   userId: number;
@@ -76,6 +76,7 @@ export function createServer(
             updatedBy,
             extractMentions(document),
             pending,
+            extractSchedules(document),
           ));
           failedDocuments.delete(documentName);
         });
@@ -157,7 +158,8 @@ export function createServer(
           const updatedBy = lastContext?.userId ?? null;
           try {
             await storeWithChanges(document as Y.Doc, (pending) => client.storeContent(documentId, state,
-              extractText(document as Y.Doc), updatedBy, extractMentions(document as Y.Doc), pending));
+              extractText(document as Y.Doc), updatedBy, extractMentions(document as Y.Doc), pending,
+              extractSchedules(document as Y.Doc)));
             failedDocuments.delete(documentName);
           } catch (error) {
             console.error(`[collab] ${documentName} 저장 실패`, error);

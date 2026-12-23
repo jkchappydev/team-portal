@@ -68,6 +68,17 @@ public class TrashService {
     spaceRepository.deleteRow(id);
   }
 
+  // 어느 본문에서도 쓰이지 않는 일정(WBS)과 작업 전체를 영구 삭제 (쓰이는지는 ScheduleCleanupService가 확인)
+  @Transactional
+  public void purgeSchedule(Long id) {
+    Document doc = documentRepository.findById(id)
+      .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    if (!doc.isWbs()) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "일정만 삭제할 수 있습니다.");
+    }
+    purge(List.of(id));
+  }
+
   // 시작 페이지부터 상위 참조를 따라 내려가며 하위 페이지 ID 수집 (삭제 여부 무관)
   private Set<Long> subtreeIds(Long spaceId, Long rootId) {
     Map<Long, List<Long>> childrenByParent = new HashMap<>();
@@ -89,7 +100,16 @@ public class TrashService {
   }
 
   // 참조 순서에 맞춰 행을 지우고, 커밋된 뒤에 파일 본체 삭제
-  private void purge(Collection<Long> documentIds) {
+  private void purge(Collection<Long> requestedIds) {
+    if (requestedIds.isEmpty()) {
+      return;
+    }
+    // 다른 페이지 본문도 쓰는 일정은 지우지 않고 그 페이지 아래로 옮김
+    List<Long> usedOutside = documentRepository.findSchedulesUsedOutside(requestedIds);
+    if (!usedOutside.isEmpty()) {
+      documentRepository.rehomeSchedulesOutside(usedOutside, requestedIds);
+    }
+    List<Long> documentIds = requestedIds.stream().filter(id -> !usedOutside.contains(id)).toList();
     if (documentIds.isEmpty()) {
       return;
     }

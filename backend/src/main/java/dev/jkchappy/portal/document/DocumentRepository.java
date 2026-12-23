@@ -39,10 +39,41 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
   List<Document> findTrashed(@Param("team") String team);
 
   // 보관 기간이 지난 휴지통 페이지 (휴지통 화면에 보이는 것만: 삭제된 최상위 안의 페이지와 WBS 항목 제외), 오래된 것부터
+  // (WBS는 ScheduleCleanupService가 쓰이지 않는 것을 따로 정리)
   @Query("select d.id from Document d where d.deletedAt <= :cutoff "
     + "and d.kind <> dev.jkchappy.portal.document.DocumentKind.WBS "
     + "and d.spaceId in (select s.id from Space s where s.deletedAt is null) order by d.deletedAt, d.id")
   List<Long> findExpiredTrashIds(@Param("cutoff") Instant cutoff, Limit limit);
+
+  // 소속 페이지가 휴지통에 있어 보이지 않는 일정(WBS)을, 본문에서 그 일정을 쓰는 살아 있는 페이지 아래로 옮김
+  // (옮기거나 복사한 일정 블록이 원래 페이지와 함께 사라지지 않게, 페이지·프로젝트를 삭제하거나 복원한 뒤 호출)
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(value = "with recursive hidden(id) as ("
+    + "select d.id from document d join space s on s.id = d.space_id where d.deleted_at is not null or s.deleted_at is not null "
+    + "union select c.id from document c join hidden h on c.parent_id = h.id), "
+    + "target as (select distinct on (r.schedule_id) r.schedule_id, p.space_id, "
+    + "case when s.home_document_id = p.id then null else p.id end as parent_id "
+    + "from document_schedule r join document p on p.id = r.document_id join space s on s.id = p.space_id "
+    + "where r.schedule_id in (select id from hidden) and p.id not in (select id from hidden) and p.kind = 'PAGE' "
+    + "order by r.schedule_id, p.id) "
+    + "update document w set parent_id = t.parent_id, space_id = t.space_id from target t "
+    + "where w.id = t.schedule_id and w.deleted_at is null", nativeQuery = true)
+  int rehomeHiddenSchedules();
+
+  // 함께 영구 삭제하려는 문서 중 그 밖의 페이지(휴지통 포함) 본문도 쓰는 일정
+  @Query(value = "select distinct r.schedule_id from document_schedule r join document p on p.id = r.document_id "
+    + "where r.schedule_id in (:ids) and r.document_id not in (:ids) and p.kind = 'PAGE'", nativeQuery = true)
+  List<Long> findSchedulesUsedOutside(@Param("ids") Collection<Long> ids);
+
+  // 위 일정을 그 일정을 쓰는 밖의 페이지 아래로 옮김
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(value = "update document w set parent_id = t.parent_id, space_id = t.space_id from ("
+    + "select distinct on (r.schedule_id) r.schedule_id, p.space_id, "
+    + "case when s.home_document_id = p.id then null else p.id end as parent_id "
+    + "from document_schedule r join document p on p.id = r.document_id join space s on s.id = p.space_id "
+    + "where r.schedule_id in (:scheduleIds) and r.document_id not in (:ids) and p.kind = 'PAGE' "
+    + "order by r.schedule_id, p.id) t where w.id = t.schedule_id", nativeQuery = true)
+  void rehomeSchedulesOutside(@Param("scheduleIds") Collection<Long> scheduleIds, @Param("ids") Collection<Long> ids);
 
   // 공간별 삭제되지 않은 하위 페이지 수 (프로젝트 본문 페이지 제외)
   @Query("select d.spaceId, count(d) from Document d where d.deletedAt is null "

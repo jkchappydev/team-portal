@@ -11,7 +11,12 @@ export interface BackendClient {
     updatedBy: number | null,
     mentionedMemberIds: number[],
     blockChanges: PendingBlockChanges,
+    scheduleIds: number[],
   ): Promise<void>;
+  // 일정 블록을 확인하지 않은 본문 (scheduleScan)
+  fetchPendingScheduleScans(afterId: number, limit: number): Promise<number[]>;
+  fetchScheduleScanContent(documentId: number): Promise<Uint8Array | null>;
+  completeScheduleScan(documentId: number, scheduleIds: number[]): Promise<void>;
 }
 
 interface ApiBody<T> {
@@ -53,7 +58,7 @@ export function createBackendClient(
       return state ? new Uint8Array(Buffer.from(state, "base64")) : null;
     },
 
-    async storeContent(documentId, state, plainText, updatedBy, mentionedMemberIds, blockChanges) {
+    async storeContent(documentId, state, plainText, updatedBy, mentionedMemberIds, blockChanges, scheduleIds) {
       const res = await fetch(`${config.backendUrl}/internal/documents/${documentId}/content`, {
         method: "PUT",
         signal: AbortSignal.timeout(10_000),
@@ -67,10 +72,47 @@ export function createBackendClient(
           // 지난 저장 이후 바뀐 블록과 지운 블록 (수정 위치 표시용)
           blockChanges: blockChanges.changes,
           removedBlockIds: blockChanges.removedIds,
+          // 본문의 일정 블록이 가리키는 일정 (백엔드가 쓰이지 않는 일정을 정리하는 데 사용)
+          scheduleIds,
         }),
       });
       if (!res.ok) {
         throw new Error(`storeContent 실패: ${res.status}`);
+      }
+    },
+
+    async fetchPendingScheduleScans(afterId, limit) {
+      const res = await fetch(`${config.backendUrl}/internal/schedule-scans?afterId=${afterId}&limit=${limit}`, {
+        headers,
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) {
+        throw new Error(`fetchPendingScheduleScans 실패: ${res.status}`);
+      }
+      return ((await res.json()) as ApiBody<number[]>).data ?? [];
+    },
+
+    async fetchScheduleScanContent(documentId) {
+      const res = await fetch(`${config.backendUrl}/internal/schedule-scans/${documentId}`, {
+        headers,
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) {
+        throw new Error(`fetchScheduleScanContent 실패: ${res.status}`);
+      }
+      const state = ((await res.json()) as ApiBody<{ state: string | null }>).data?.state;
+      return state ? new Uint8Array(Buffer.from(state, "base64")) : null;
+    },
+
+    async completeScheduleScan(documentId, scheduleIds) {
+      const res = await fetch(`${config.backendUrl}/internal/schedule-scans/${documentId}`, {
+        method: "PUT",
+        signal: AbortSignal.timeout(10_000),
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ scheduleIds }),
+      });
+      if (!res.ok) {
+        throw new Error(`completeScheduleScan 실패: ${res.status}`);
       }
     },
   };

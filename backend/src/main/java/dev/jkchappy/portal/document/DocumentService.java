@@ -403,6 +403,7 @@ public class DocumentService {
       throw new BusinessException(ErrorCode.INVALID_INPUT, "최상위 페이지 본문은 최상위 페이지를 삭제해야 지울 수 있습니다.");
     }
     doc.softDelete();
+    documentRepository.rehomeHiddenSchedules();
   }
 
   @Transactional
@@ -418,6 +419,7 @@ public class DocumentService {
     // 삭제된 페이지면 되살리고, 상위 삭제로 함께 숨겨진 페이지면 위치만 옮김
     doc.restore();
     relocateUnderLiveAncestor(doc);
+    documentRepository.rehomeHiddenSchedules();
   }
 
   // 상위 경로에 삭제된 페이지가 있으면 그 위에서 가장 가까운 살아 있는 페이지 아래로 옮김

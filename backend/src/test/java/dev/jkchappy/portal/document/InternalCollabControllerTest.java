@@ -73,6 +73,39 @@ class InternalCollabControllerTest {
   @MockitoBean
   private DocumentBlockChangeService documentBlockChangeService;
 
+  @MockitoBean
+  private ScheduleReferenceService scheduleReferenceService;
+
+  @Test
+  void scheduleScan_withoutToken_returns403() throws Exception {
+    mockMvc.perform(get("/internal/schedule-scans")).andExpect(status().isForbidden());
+  }
+
+  @Test
+  void scheduleScan_listsReadsAndCompletes() throws Exception {
+    when(scheduleReferenceService.findPendingScans(10L, 100)).thenReturn(List.of(11L));
+    when(scheduleReferenceService.findContentState(11L)).thenReturn(new byte[] {1, 2});
+
+    mockMvc.perform(get("/internal/schedule-scans").param("afterId", "10").header(TOKEN_HEADER, "test-token"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data[0]").value(11));
+    mockMvc.perform(get("/internal/schedule-scans/11").header(TOKEN_HEADER, "test-token"))
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.data.state").value("AQI="));
+    mockMvc.perform(put("/internal/schedule-scans/11").header(TOKEN_HEADER, "test-token")
+        .contentType(MediaType.APPLICATION_JSON).content("{\"scheduleIds\":[5]}"))
+      .andExpect(status().isNoContent());
+    verify(scheduleReferenceService).completeScan(11L, List.of(5L));
+  }
+
+  @Test
+  void putContent_recordsSchedules() throws Exception {
+    mockMvc.perform(put("/internal/documents/1/content").header(TOKEN_HEADER, "test-token")
+        .contentType(MediaType.APPLICATION_JSON).content("{\"state\":\"AQI=\",\"plainText\":\"\",\"scheduleIds\":[5]}"))
+      .andExpect(status().isNoContent());
+    verify(scheduleReferenceService).sync(1L, List.of(5L));
+  }
+
   @Test
   void request_withoutToken_returns403() throws Exception {
     mockMvc.perform(get("/internal/documents/1/content"))
