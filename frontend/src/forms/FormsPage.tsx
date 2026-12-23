@@ -285,7 +285,7 @@ export function FormsPage() {
       {/* 삭제 확인 (연락처·링크 삭제 확인 창과 같은 모양) */}
       <Modal opened={deleting !== null} onClose={closeDelete} title="파일 삭제" centered>
         <Stack>
-          <Text size="sm">"{shownDeleting?.name}" 파일을 삭제하시겠습니까?</Text>
+          <Text size="sm">"{shownDeleting?.name}" 파일을 삭제하시겠습니까? 휴지통에서 30일 동안 복원할 수 있습니다.</Text>
           {remove.error && <Alert color="red">파일을 삭제하지 못했습니다.</Alert>}
           <Group justify="flex-end">
             <Button variant="default" onClick={closeDelete}>취소</Button>

@@ -216,6 +216,7 @@ class DocumentControllerTest {
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data.items[0].kind").value("form"))
       .andExpect(jsonPath("$.data.items[0].name").value("품의서.xlsx"))
+      .andExpect(jsonPath("$.data.items[0].purgeAt").value("2027-01-22T19:00:00Z"))
       .andExpect(jsonPath("$.data.items[1].kind").value("document"));
   }
 

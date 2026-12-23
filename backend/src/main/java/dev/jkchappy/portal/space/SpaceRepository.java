@@ -1,6 +1,8 @@
 package dev.jkchappy.portal.space;
 
+import java.time.Instant;
 import java.util.List;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -25,6 +27,10 @@ public interface SpaceRepository extends JpaRepository<Space, Long> {
 
   // 그 팀의 휴지통 프로젝트 (최근 삭제순)
   List<Space> findByDeletedAtIsNotNullAndTeamOrderByDeletedAtDesc(String team);
+
+  // 보관 기간이 지난 휴지통 최상위 항목, 오래된 것부터
+  @Query("select s.id from Space s where s.deletedAt <= :cutoff order by s.deletedAt, s.id")
+  List<Long> findExpiredTrashIds(@Param("cutoff") Instant cutoff, Limit limit);
 
   // 사이드바에 보이는 공간: 삭제되지 않은 그 팀의 공간 (프로젝트는 팀끼리만 공유)
   @Query("select s from Space s where s.deletedAt is null and s.team = :team "

@@ -24,7 +24,15 @@ import { PageGate } from "../layout/PageGate";
 const INDENT = 20;
 
 // 표 최소 폭 (좁은 화면에서는 가로 스크롤)
-const TABLE_MIN_WIDTH = 860;
+const TABLE_MIN_WIDTH = 940;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// 자동 영구 삭제까지 남은 기간 (하루가 안 남으면 "1일 미만")
+function remainingTime(purgeAt: string): string {
+  const days = Math.floor((new Date(purgeAt).getTime() - Date.now()) / DAY_MS);
+  return days < 1 ? "1일 미만" : `${days}일`;
+}
 
 // 복원 대상 (하위 페이지는 페이지 복원 API로 위치만 옮김, form은 공유 보관함 파일)
 interface RestoreTarget {
@@ -266,6 +274,7 @@ function TrashRow({ item, checked, expanded, busy, pending, onToggleCheck, onTog
         <Table.Td><Text size="sm" c="dimmed">{FILTER_LABELS[group]}</Text></Table.Td>
         <Table.Td><Text size="sm" c="dimmed" truncate maw={220}>{item.location}</Text></Table.Td>
         <Table.Td><Text size="sm" c="dimmed" style={{ fontVariantNumeric: "tabular-nums" }}>{formatDateTime(item.deletedAt)}</Text></Table.Td>
+        <Table.Td><Text size="sm" c="dimmed" style={{ fontVariantNumeric: "tabular-nums" }}>{remainingTime(item.purgeAt)}</Text></Table.Td>
         <Table.Td>
           <RowActions item={item} busy={busy} restoring={isPending(item.kind, item.id)} onRestore={onRestore} onPurge={onPurge} />
         </Table.Td>
@@ -273,7 +282,7 @@ function TrashRow({ item, checked, expanded, busy, pending, onToggleCheck, onTog
       {expanded && item.children.map((child) => (
         <Table.Tr key={child.id} data-testid={`trash-child-${child.id}`} data-depth={child.depth} bg="var(--sheet-band-bg)">
           <Table.Td />
-          <Table.Td colSpan={4}>
+          <Table.Td colSpan={5}>
             <Group gap={6} wrap="nowrap" pl={24 + (child.depth - 1) * INDENT} style={{ minWidth: 0 }}>
               <span className="trash-item-icon"><PageIcon icon={child.icon} /></span>
               <Text size="sm" c="dimmed" truncate>{child.title}</Text>
@@ -290,7 +299,7 @@ function TrashRow({ item, checked, expanded, busy, pending, onToggleCheck, onTog
   );
 }
 
-// 좁은 화면 한 줄: 표 대신 두 줄 (위 이름, 아래 삭제 일시 · 원래 위치), 오른쪽에 복원·영구 삭제
+// 좁은 화면 한 줄: 표 대신 두 줄 (위 이름, 아래 삭제 일시 · 남은 기간 · 원래 위치), 오른쪽에 복원·영구 삭제
 function TrashCompactRow({ item, checked, expanded, busy, pending, onToggleCheck, onToggleExpand, onRestore, onPurge }: TrashRowProps) {
   const isPending = (kind: RestoreTarget["kind"], id: number) => pending?.kind === kind && pending.id === id;
   return (
@@ -305,7 +314,7 @@ function TrashCompactRow({ item, checked, expanded, busy, pending, onToggleCheck
           </Group>
           {/* 아래 줄은 이름과 같은 선에서 시작 (아이콘 칸 18 + 간격 6), 종류는 아이콘으로 보여 생략하고 잘리지 않게 일시를 앞에 */}
           <Text size="xs" c="dimmed" truncate pl={24} style={{ fontVariantNumeric: "tabular-nums" }}>
-            {formatDateTime(item.deletedAt)} · {item.location}
+            {formatDateTime(item.deletedAt)} · {remainingTime(item.purgeAt)} 남음 · {item.location}
           </Text>
         </Box>
         <RowActions item={item} busy={busy} restoring={isPending(item.kind, item.id)} onRestore={onRestore} onPurge={onPurge} />
@@ -492,7 +501,7 @@ export function TrashPage() {
     <PageGate queries={[trashQuery]} errorMessage="휴지통을 불러오지 못했습니다.">
     {/* 넓은 화면에서 비우기 버튼·검색 칸이 표와 함께 화면 오른쪽 끝까지 밀려나지 않게 공유 보관함·외부 연락처와 같은 최대 폭 */}
     <Box maw={PAGE_MAX_WIDTH}>
-      <PageHeader mb="md">
+      <PageHeader mb={4}>
         <PageTitle>휴지통</PageTitle>
         <Button
           className="trash-purge"
@@ -505,6 +514,7 @@ export function TrashPage() {
           휴지통 비우기
         </Button>
       </PageHeader>
+      <Text size="sm" c="dimmed" mb="md">삭제 후 30일이 지나면 자동으로 영구 삭제됩니다.</Text>
       {error && <Alert color="red" mb="sm">휴지통을 불러오지 못했습니다.</Alert>}
       {actionError && <Alert color="red" mb="sm">{errorMessage(actionError, "복원하지 못했습니다.")}</Alert>}
       <Group justify="space-between" mb="sm" gap="sm">
@@ -570,6 +580,7 @@ export function TrashPage() {
                 <col style={{ width: 84 }} />
                 <col style={{ width: 220 }} />
                 <col style={{ width: 140 }} />
+                <col style={{ width: 84 }} />
                 <col style={{ width: 112 }} />
               </colgroup>
               <Table.Thead>
@@ -586,6 +597,7 @@ export function TrashPage() {
                   <Table.Th>종류</Table.Th>
                   <Table.Th>원래 위치</Table.Th>
                   <Table.Th>삭제 일시</Table.Th>
+                  <Table.Th>남은 기간</Table.Th>
                   <Table.Th aria-label="관리" />
                 </Table.Tr>
               </Table.Thead>

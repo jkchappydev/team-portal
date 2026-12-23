@@ -1,5 +1,7 @@
 package dev.jkchappy.portal.document.dto;
 
+import dev.jkchappy.portal.document.TrashRetention;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -9,4 +11,10 @@ import java.util.List;
 // children: 함께 숨겨진 하위 페이지 (깊이 우선 순서, form은 빈 목록)
 public record TrashItem(String kind, Long id, String name, String icon, String spaceKind, String location,
   Long trashedParentId, String trashedParent, OffsetDateTime deletedAt, List<TrashChild> children) {
+
+  // 자동으로 영구 삭제되는 시각
+  @JsonProperty("purgeAt")
+  public OffsetDateTime purgeAt() {
+    return TrashRetention.purgeAt(deletedAt.toInstant()).atOffset(deletedAt.getOffset());
+  }
 }

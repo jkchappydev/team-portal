@@ -2,7 +2,7 @@ import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { purgeTrashItem, restoreDocument } from "../api/documents";
+import { getTrash, purgeTrashItem, restoreDocument } from "../api/documents";
 import { restoreSpace } from "../api/spaces";
 import { restoreForm } from "../api/forms";
 import { TrashPage } from "./TrashPage";
@@ -13,7 +13,7 @@ vi.mock("../api/documents", () => ({
     items: [
       {
         kind: "document", id: 1, name: "상위 페이지", icon: "🎯", spaceKind: null, location: "운영 › 회의록", trashedParentId: 40, trashedParent: "회의록 모음",
-        deletedAt: "2026-11-04T06:55:00Z",
+        deletedAt: "2026-11-04T06:55:00Z", purgeAt: "2099-01-01T19:00:00Z",
         children: [
           { id: 2, title: "하위", icon: null, depth: 1 },
           { id: 3, title: "하위의 하위", icon: null, depth: 2 },
@@ -21,17 +21,17 @@ vi.mock("../api/documents", () => ({
       },
       {
         kind: "space", id: 9, name: "고객 포털", icon: null, spaceKind: "PROJECT", location: "사이드바", trashedParentId: null, trashedParent: null,
-        deletedAt: "2026-11-04T02:28:00Z",
+        deletedAt: "2026-11-04T02:28:00Z", purgeAt: "2099-01-01T19:00:00Z",
         children: [{ id: 20, title: "최상위 안 페이지", icon: null, depth: 1 }],
       },
       {
         kind: "form", id: 7, name: "품의서.xlsx", icon: null, spaceKind: null, location: "공유 보관함", trashedParentId: null, trashedParent: null,
-        deletedAt: "2026-11-04T01:00:00Z", children: [],
+        deletedAt: "2026-11-04T01:00:00Z", purgeAt: "2099-01-01T19:00:00Z", children: [],
       },
       // "상위 페이지"보다 나중에 지운 원래 상위 페이지
       {
         kind: "document", id: 40, name: "회의록 모음", icon: null, spaceKind: null, location: "운영", trashedParentId: null,
-        trashedParent: null, deletedAt: "2026-11-04T00:30:00Z", children: [],
+        trashedParent: null, deletedAt: "2026-11-04T00:30:00Z", purgeAt: "2099-01-01T19:00:00Z", children: [],
       },
     ],
   })),
@@ -287,6 +287,19 @@ describe("TrashPage", () => {
     expect(within(dialog).getByText(/휴지통의 항목 4개를 모두 영구 삭제하시겠습니까?/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "영구 삭제" }));
     await waitFor(() => expect(purgeTrashItem).toHaveBeenCalledTimes(4));
+  });
+
+  it("자동 영구 삭제까지 남은 기간을 보여 주고, 하루가 안 남으면 1일 미만으로 표시한다", async () => {
+    const hour = 60 * 60 * 1000;
+    const item = (id: number, name: string, left: number) => ({
+      kind: "form" as const, id, name, icon: null, spaceKind: null, location: "공유 보관함", trashedParentId: null, trashedParent: null,
+      deletedAt: "2026-12-24T00:00:00Z", purgeAt: new Date(Date.now() + left).toISOString(), children: [],
+    });
+    vi.mocked(getTrash).mockResolvedValueOnce({ items: [item(1, "가.txt", 30.5 * 24 * hour), item(2, "나.txt", 5 * hour)] });
+    renderPage();
+    expect(await screen.findByText("삭제 후 30일이 지나면 자동으로 영구 삭제됩니다.")).toBeTruthy();
+    expect(within(rowOf("가.txt")).getByText("30일")).toBeTruthy();
+    expect(within(rowOf("나.txt")).getByText("1일 미만")).toBeTruthy();
   });
 
   it("좁은 화면에서는 표 대신 두 줄 목록으로 보여 주고, 줄에서 바로 복원·영구 삭제를 할 수 있다", async () => {

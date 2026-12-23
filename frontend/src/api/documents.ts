@@ -68,6 +68,8 @@ export interface TrashItemDto {
   trashedParentId: number | null;
   trashedParent: string | null;
   deletedAt: string;
+  // 자동으로 영구 삭제되는 시각
+  purgeAt: string;
   // 깊이 우선 순서
   children: TrashChildDto[];
 }

@@ -3,6 +3,7 @@ package dev.jkchappy.portal.document;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -36,6 +37,12 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     + "and d.spaceId in (select s.id from Space s where s.deletedAt is null and s.team = :team) "
     + "order by d.deletedAt desc")
   List<Document> findTrashed(@Param("team") String team);
+
+  // 보관 기간이 지난 휴지통 페이지 (휴지통 화면에 보이는 것만: 삭제된 최상위 안의 페이지와 WBS 항목 제외), 오래된 것부터
+  @Query("select d.id from Document d where d.deletedAt <= :cutoff "
+    + "and d.kind <> dev.jkchappy.portal.document.DocumentKind.WBS "
+    + "and d.spaceId in (select s.id from Space s where s.deletedAt is null) order by d.deletedAt, d.id")
+  List<Long> findExpiredTrashIds(@Param("cutoff") Instant cutoff, Limit limit);
 
   // 공간별 삭제되지 않은 하위 페이지 수 (프로젝트 본문 페이지 제외)
   @Query("select d.spaceId, count(d) from Document d where d.deletedAt is null "
