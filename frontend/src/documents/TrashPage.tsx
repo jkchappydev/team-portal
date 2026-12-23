@@ -514,7 +514,7 @@ export function TrashPage() {
           휴지통 비우기
         </Button>
       </PageHeader>
-      <Text size="sm" c="dimmed" mb="md">삭제 후 30일이 지나면 자동으로 영구 삭제됩니다.</Text>
+      <Text size="sm" c="red" mb="md">삭제 후 30일이 지나면 자동으로 영구 삭제됩니다.</Text>
       {error && <Alert color="red" mb="sm">휴지통을 불러오지 못했습니다.</Alert>}
       {actionError && <Alert color="red" mb="sm">{errorMessage(actionError, "복원하지 못했습니다.")}</Alert>}
       <Group justify="space-between" mb="sm" gap="sm">
