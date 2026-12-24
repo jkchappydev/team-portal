@@ -1,9 +1,10 @@
-import { Alert, Button, Center, Paper, Stack, Text, Title } from "@mantine/core";
+import { Alert, Button, Stack, Text, Title } from "@mantine/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, useNavigate } from "react-router-dom";
 import { logout } from "../api/auth";
 import type { AuthMe } from "../api/auth";
 import { MemberInfoForm } from "../members/MemberInfoForm";
+import { AuthCard } from "./AuthCard";
 import { useCurrentUser } from "./currentUser";
 
 // 승인 후 처음 들어온 팀원이 부서·직책·연락처를 직접 입력하는 화면
@@ -13,22 +14,20 @@ export function ProfileSetup({ me, onPreviewDone }: { me: AuthMe; onPreviewDone?
   const queryClient = useQueryClient();
   const preview = onPreviewDone !== undefined;
   return (
-    <Center mih="100vh" p="md">
-      <Paper withBorder radius="md" p="xl" w="100%" maw={420}>
-        <Stack>
-          {preview && <Alert color="yellow" variant="light" p="xs">미리보기 화면입니다. 입력해도 저장되지 않습니다.</Alert>}
-          <Title order={3}>내 정보 입력</Title>
-          <MemberInfoForm
-            member={{ id: me.memberId!, name: me.memberName ?? "" }}
-            submitLabel="시작하기"
-            firstSetup
-            preview={preview}
-            onSaved={() => onPreviewDone ? onPreviewDone() : void queryClient.invalidateQueries({ queryKey: ["auth", "me"] })}
-          />
-          <Text size="xs" c="dimmed">{me.email} · <Button variant="subtle" size="compact-xs" onClick={() => void logout()}>로그아웃</Button></Text>
-        </Stack>
-      </Paper>
-    </Center>
+    <AuthCard maw={420}>
+      <Stack>
+        {preview && <Alert color="yellow" variant="light" p="xs">미리보기 화면입니다. 입력해도 저장되지 않습니다.</Alert>}
+        <Title order={3}>내 정보 입력</Title>
+        <MemberInfoForm
+          member={{ id: me.memberId!, name: me.memberName ?? "" }}
+          submitLabel="시작하기"
+          firstSetup
+          preview={preview}
+          onSaved={() => onPreviewDone ? onPreviewDone() : void queryClient.invalidateQueries({ queryKey: ["auth", "me"] })}
+        />
+        <Text size="xs" c="dimmed">{me.email} · <Button variant="subtle" size="compact-xs" onClick={() => void logout()}>로그아웃</Button></Text>
+      </Stack>
+    </AuthCard>
   );
 }
 
