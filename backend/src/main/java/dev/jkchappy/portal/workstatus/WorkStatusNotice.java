@@ -14,7 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// 받는 사람 한 명에게 보내는 근무 상황 변경 알림
+// 근무 상황 변경 알림 (변경 한 건당 한 행을 모든 팀원이 함께 봄, 확인 상태는 WorkStatusNoticeRepository의 별도 테이블)
 @Entity
 @Table(name = "work_status_notice")
 @Getter
@@ -24,9 +24,6 @@ public class WorkStatusNotice {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
-
-  @Column(name = "recipient_id", nullable = false)
-  private Long recipientId;
 
   @Column(name = "actor_id", nullable = false)
   private Long actorId;
@@ -47,12 +44,8 @@ public class WorkStatusNotice {
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;
 
-  @Column(name = "read_at")
-  private Instant readAt;
-
-  public static WorkStatusNotice of(Long recipientId, WorkStatusChangedEvent event, Instant createdAt) {
+  public static WorkStatusNotice of(WorkStatusChangedEvent event, Instant createdAt) {
     WorkStatusNotice notice = new WorkStatusNotice();
-    notice.recipientId = recipientId;
     notice.actorId = event.actorId();
     notice.action = event.action();
     notice.label = event.label();
@@ -60,11 +53,5 @@ public class WorkStatusNotice {
     notice.endDate = event.endDate();
     notice.createdAt = createdAt;
     return notice;
-  }
-
-  public void markRead(Instant at) {
-    if (readAt == null) {
-      readAt = at;
-    }
   }
 }

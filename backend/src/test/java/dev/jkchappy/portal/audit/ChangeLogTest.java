@@ -48,6 +48,8 @@ class ChangeLogTest {
     Map.entry("document_block_change", "본문 변경 이력 자체 (바꾼 사람·시각 저장)"),
     Map.entry("document_read", "읽음 표시"),
     Map.entry("work_status_notice", "근무 상황 저장 때 자동으로 만드는 알림 (바꾼 사람·시각 저장)"),
+    Map.entry("work_status_notice_read", "근무 상황 알림 확인 표시 (화면 조작마다 바뀌는 읽음 상태)"),
+    Map.entry("work_status_notice_read_until", "근무 상황 알림 모두 확인 시각 (화면 조작마다 바뀌는 읽음 상태)"),
     Map.entry("document_mention", "본문에서 자동으로 뽑은 값 (언급한 사람·시각 저장)"),
     Map.entry("document_person", "document_property에서 자동으로 뽑은 값"),
     Map.entry("document_schedule", "본문에서 자동으로 뽑은 값"),

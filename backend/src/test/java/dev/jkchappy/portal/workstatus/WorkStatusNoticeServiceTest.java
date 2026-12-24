@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -43,17 +46,21 @@ class WorkStatusNoticeServiceTest {
   }
 
   @Test
-  void onChanged_leavesNoticeForAllMembersAtOnce() {
+  void onChanged_savesOneNoticePerChange() {
     service().onChanged(EVENT);
 
-    verify(noticeRepository).insertForAllMembers(2L, "CREATED", "홍길동 연차",
-      LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 20), NOW);
+    ArgumentCaptor<WorkStatusNotice> saved = ArgumentCaptor.forClass(WorkStatusNotice.class);
+    verify(noticeRepository, times(1)).save(saved.capture());
+    assertThat(saved.getValue().getActorId()).isEqualTo(2L);
+    assertThat(saved.getValue().getAction()).isEqualTo(WorkStatusAction.CREATED);
+    assertThat(saved.getValue().getLabel()).isEqualTo("홍길동 연차");
+    assertThat(saved.getValue().getCreatedAt()).isEqualTo(NOW);
   }
 
   @Test
   void findUnread_returnsItemsWithActorName() {
-    when(noticeRepository.findByRecipientIdAndReadAtIsNullAndCreatedAtAfterOrderByCreatedAtDescIdDesc(
-      any(), any(), any())).thenReturn(List.of(WorkStatusNotice.of(5L, EVENT, NOW)));
+    when(noticeRepository.findUnread(5L, NOW.minus(WorkStatusNoticeService.LOOKBACK),
+      WorkStatusNoticeService.MAX_ITEMS)).thenReturn(List.of(WorkStatusNotice.of(EVENT, NOW)));
     when(memberService.findNamesByIds(anyList())).thenReturn(Map.of(2L, "김팀원"));
 
     WorkStatusNoticeList result = service().findUnread(5L);
@@ -65,11 +72,18 @@ class WorkStatusNoticeServiceTest {
   }
 
   @Test
-  void markRead_othersNotice_throwsNotFound() {
-    when(noticeRepository.findByIdAndRecipientId(9L, 1L)).thenReturn(Optional.empty());
+  void markRead_missingOrOwnNotice_throwsNotFound() {
+    when(noticeRepository.findById(9L)).thenReturn(Optional.empty());
+    when(noticeRepository.findById(10L)).thenReturn(Optional.of(WorkStatusNotice.of(EVENT, NOW)));
 
-    assertThatThrownBy(() -> service().markRead(1L, 9L))
-      .isInstanceOfSatisfying(BusinessException.class,
-        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    // 없는 알림(9), 본인(2)이 바꾼 알림(10)
+    assertThatThrownBy(() -> service().markRead(1L, 9L)).isInstanceOfSatisfying(BusinessException.class,
+      e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    assertThatThrownBy(() -> service().markRead(2L, 10L)).isInstanceOfSatisfying(BusinessException.class,
+      e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    verify(noticeRepository, never()).markRead(any(), any());
+
+    service().markRead(1L, 10L);
+    verify(noticeRepository).markRead(1L, 10L);
   }
 }

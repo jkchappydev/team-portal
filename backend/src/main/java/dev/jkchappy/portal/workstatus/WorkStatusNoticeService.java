@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
-import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,18 +28,16 @@ public class WorkStatusNoticeService {
   private final MemberService memberService;
   private final Clock clock;
 
-  // 근무 상황 저장과 같은 트랜잭션에서 알림을 남김
+  // 근무 상황 저장과 같은 트랜잭션에서 알림을 남김 (팀원 수와 관계없이 한 행)
   @EventListener
   public void onChanged(WorkStatusChangedEvent event) {
-    noticeRepository.insertForAllMembers(event.actorId(), event.action().name(), event.label(),
-      event.startDate(), event.endDate(), clock.instant());
+    noticeRepository.save(WorkStatusNotice.of(event, clock.instant()));
   }
 
   @Transactional(readOnly = true)
   public WorkStatusNoticeList findUnread(Long memberId) {
     List<WorkStatusNotice> notices = noticeRepository
-      .findByRecipientIdAndReadAtIsNullAndCreatedAtAfterOrderByCreatedAtDescIdDesc(
-        memberId, clock.instant().minus(LOOKBACK), Limit.of(MAX_ITEMS));
+      .findUnread(memberId, clock.instant().minus(LOOKBACK), MAX_ITEMS);
     Map<Long, String> names = memberService.findNamesByIds(
       notices.stream().map(WorkStatusNotice::getActorId).distinct().toList());
     List<WorkStatusNoticeResponse> items = notices.stream()
@@ -49,16 +46,18 @@ public class WorkStatusNoticeService {
     return new WorkStatusNoticeList(items);
   }
 
-  // 알림 하나 확인 (다른 사람 알림이면 NOT_FOUND)
+  // 알림 하나 확인 (없는 알림이거나 본인이 바꾼 알림이면 NOT_FOUND)
   @Transactional
   public void markRead(Long memberId, Long noticeId) {
-    noticeRepository.findByIdAndRecipientId(noticeId, memberId)
-      .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND))
-      .markRead(clock.instant());
+    noticeRepository.findById(noticeId)
+      .filter(notice -> !notice.getActorId().equals(memberId))
+      .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    noticeRepository.markRead(memberId, noticeId);
   }
 
   @Transactional
   public void markAllRead(Long memberId) {
-    noticeRepository.markAllRead(memberId, clock.instant());
+    noticeRepository.markAllRead(memberId);
+    noticeRepository.deleteReadsBeforeReadUntil(memberId);
   }
 }
