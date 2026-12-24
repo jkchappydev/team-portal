@@ -3049,7 +3049,7 @@ html[data-glass] .app-tab-bar > .app-tab-add.app-tab-add:not(:disabled, [data-di
 .org-member-row {
   border-radius: var(--radius-sm);
 }
-.org-member-row:hover {
+.org-member-row:not([data-static]):hover {
   background: var(--mantine-color-default-hover);
 }
 .org-member-group[data-drop-target] .org-member-row:hover {
@@ -5426,7 +5426,7 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
     .notice-clear,
     .week-picker-target,
     .sidebar-section-header,
-    .org-member-row,
+    .org-member-row:not([data-static]),
     .wr-filter-toggle,
     .mantine-ActionIcon-root:is([data-variant="subtle"], [data-variant="transparent"]):not(:disabled, [data-disabled], .trash-purge, .trash-restore, .app-tab-add)):hover {
     background-color: var(--glass-hover-bg);
@@ -5438,7 +5438,7 @@ html[data-glass] :is(a, button, [role="tab"], [role="button"], .project-card, .t
     background-clip: padding-box;
   }
 
-  /* 표 줄(외부 연락처 한 줄 보기·휴지통 등 Mantine 표 highlightOnHover): 부서원 목록 줄과 같은 유리 hover
+  /* 표 줄(외부 연락처 한 줄 보기·휴지통 등 Mantine 표 highlightOnHover): 부서 관리의 부서원 줄과 같은 유리 hover
      줄(tr) 한 장에 그려 광택이 칸마다 끊기지 않게 하고, 모서리는 clip-path로 같은 곡률, 선택(체크)된 줄은 선택 표시 그대로 */
   html[data-glass] .mantine-Table-table {
     --table-hover-color: transparent;

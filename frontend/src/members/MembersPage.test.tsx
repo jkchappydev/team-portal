@@ -211,6 +211,7 @@ describe("팀원 관리", () => {
     vi.mocked(placeMember).mockResolvedValue();
     await renderPage();
     const moving = (await screen.findByText("둘째")).closest("[data-member-row]")!;
+    expect(moving.hasAttribute("data-static")).toBe(false);
     const target = screen.getByText("첫째").closest(".org-member-group")!;
     const dataTransfer = { clearData: vi.fn(), setData: vi.fn(), effectAllowed: "move", dropEffect: "move" };
     fireEvent.dragStart(moving, { dataTransfer });
@@ -280,6 +281,8 @@ describe("팀원 관리", () => {
     expect(screen.queryByRole("button", { name: "부서 추가" })).toBeNull();
     expect(screen.queryByRole("button", { name: "운영팀 메뉴" })).toBeNull();
     expect(document.querySelector("[data-member-row][draggable=\"true\"]")).toBeNull();
+    // 보기 전용 줄은 hover 효과 제외 표시
+    expect(document.querySelector("[data-member-row]:not([data-static])")).toBeNull();
     expect(listAdminTeams).not.toHaveBeenCalled();
   });
 

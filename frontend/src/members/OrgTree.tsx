@@ -278,7 +278,7 @@ export function OrgTree({ members, renderMemberActions, renderMemberBadges, canD
           <Box className="org-drop-slot" data-open={active || undefined} />
         )}
         {group.members.map((member, index) => (
-          <Group key={member.id} data-member-row data-indent={indent} className="org-member-row" pl={indent} pr={12} py={6} justify="space-between" wrap="nowrap"
+          <Group key={member.id} data-member-row data-static={!editable || undefined} data-indent={indent} className="org-member-row" pl={indent} pr={12} py={6} justify="space-between" wrap="nowrap"
             data-drop-position={slot === index ? "before"
               : slot === group.members.length && index === group.members.length - 1 ? "after" : undefined}
             style={member.active ? undefined : { opacity: 0.55 }}
