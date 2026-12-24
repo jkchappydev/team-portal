@@ -167,14 +167,16 @@ public class WeeklyReportService {
   public TeamWeeklyReport findTeam(LocalDate weekStart, String team) {
     requireMonday(weekStart);
     if (team == null) return new TeamWeeklyReport(weekStart, List.of());
-    Map<Long, Report> current = reportsOfWeek(weekStart);
+    // 그 팀 팀원의 보고만 조회 (전 직원 보고를 읽지 않음)
+    List<Member> candidates = memberRepository.findNotDeletedBeforeInTeam(weekStart, team);
+    List<Long> memberIds = candidates.stream().map(Member::getId).toList();
+    Map<Long, Report> current = reportsOfWeek(weekStart, memberIds);
     // 재직 팀원 + 퇴사 처리한 날이 속한 주(월~일)까지의 퇴사자 + 그 주에 쓴 보고가 있는 비활성 팀원
     // (월요일 기준이라 deletedOn >= 그 주 월요일이면 퇴사한 주이거나 그 전 주)
-    List<Member> members = MemberOrder.sorted(memberRepository.findNotDeletedBefore(weekStart).stream()
-      .filter(m -> team.equals(m.getTeam()))
+    List<Member> members = MemberOrder.sorted(candidates.stream()
       .filter(m -> m.isActive() || m.isDeleted() || current.containsKey(m.getId()))
       .toList());
-    Map<Long, Report> previous = reportsOfWeek(weekStart.minusWeeks(1));
+    Map<Long, Report> previous = reportsOfWeek(weekStart.minusWeeks(1), memberIds);
     List<Long> ids = new ArrayList<>();
     current.values().forEach(r -> ids.add(r.id()));
     previous.values().forEach(r -> ids.add(r.id()));
@@ -213,10 +215,15 @@ public class WeeklyReportService {
       .stream().findFirst().orElse(null);
   }
 
-  private Map<Long, Report> reportsOfWeek(LocalDate weekStart) {
+  private Map<Long, Report> reportsOfWeek(LocalDate weekStart, Collection<Long> memberIds) {
     Map<Long, Report> map = new HashMap<>();
-    jdbcTemplate.query("select id, member_id, status, submitted_at, updated_at, issue from weekly_report where week_start = ?",
-      (rs, i) -> toReport(rs), weekStart).forEach(r -> map.put(r.memberId(), r));
+    if (memberIds.isEmpty()) {
+      return map;
+    }
+    namedJdbc.query("select id, member_id, status, submitted_at, updated_at, issue from weekly_report "
+        + "where week_start = :weekStart and member_id in (:memberIds)",
+      new MapSqlParameterSource("weekStart", weekStart).addValue("memberIds", memberIds),
+      (rs, i) -> toReport(rs)).forEach(r -> map.put(r.memberId(), r));
     return map;
   }
 

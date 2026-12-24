@@ -57,8 +57,10 @@ class WorkStatusRepositoryTest {
   }
 
   @Test
-  void findLeaveOverlapping_excludesNonLeaveTypes() {
+  void findLeaveOverlapping_excludesNonLeaveTypesAndOtherMembers() {
     Member member = memberRepository.save(Member.create("홍길동"));
+    Member other = memberRepository.save(Member.create("다른 팀원"));
+    save(other.getId(), WorkStatusType.LEAVE, LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 2), null);
     workStatusRepository.save(WorkStatus.create(member.getId(), WorkStatusType.LEAVE,
       LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 2), null, null, null, null, null,
       member.getId()));
@@ -66,9 +68,11 @@ class WorkStatusRepositoryTest {
       LocalDate.of(2026, 11, 3), LocalDate.of(2026, 11, 3), null, null, null, "서울", null,
       member.getId()));
 
-    assertThat(workStatusRepository.findLeaveOverlapping(LocalDate.of(2026, 1, 1),
-      LocalDate.of(2026, 12, 31))).extracting(WorkStatus::getType)
-      .containsExactly(WorkStatusType.LEAVE);
+    assertThat(workStatusRepository.findLeaveOverlapping(java.util.List.of(member.getId()), LocalDate.of(2026, 1, 1),
+      LocalDate.of(2026, 12, 31))).singleElement().satisfies(found -> {
+        assertThat(found.getMemberId()).isEqualTo(member.getId());
+        assertThat(found.getType()).isEqualTo(WorkStatusType.LEAVE);
+      });
   }
 
   private WorkStatus save(Long memberId, WorkStatusType type, LocalDate from, LocalDate to, HalfDayPeriod period) {

@@ -135,23 +135,32 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
   // memberId가 아직 확인하지 않은 알림 대상 문서, 최근순 (본문 블록 저장소인 WBS 항목 제외)
   // 프로젝트 알림 설정(없으면 ALL)에 따라 ALL은 since 이후 다른 사람의 수정, ALL·MENTION은 since 이후 다른 사람의 @언급
   // OFF인 프로젝트는 모두 제외
-  @Query(value = "select " + COLUMNS + "from document d join space s on s.id = d.space_id "
+  // 문서 전체를 훑지 않도록 팀 프로젝트를 먼저 고르고, 프로젝트별 최근 수정(공간·수정 시각 인덱스)과 내 언급을 따로 읽어 합침
+  @Query(value = "with visible as (select s.id, coalesce(ns.level, 'ALL') as level from space s "
+    + "left join notification_setting ns on ns.space_id = s.id and ns.member_id = :memberId "
+    + "where s.team = :team and s.deleted_at is null and coalesce(ns.level, 'ALL') <> 'OFF'), "
+    + "candidate as (select e.id, e.updated_at as at from visible v cross join lateral ("
+    + "select d.id, d.updated_at from document d "
     + "left join document_read r on r.document_id = d.id and r.member_id = :memberId "
-    + "left join notification_setting ns on ns.space_id = d.space_id and ns.member_id = :memberId "
-    + "left join document_mention m on m.document_id = d.id and m.member_id = :memberId "
-    + "and m.mentioned_by <> :memberId and m.mentioned_at > :since "
-    + "and (r.read_at is null or r.read_at < m.mentioned_at) "
-    + "where d.deleted_at is null and s.deleted_at is null and d.kind <> 'WBS' and s.team = :team "
-    + "and coalesce(ns.level, 'ALL') <> 'OFF' "
-    + "and ((coalesce(ns.level, 'ALL') = 'ALL' and d.updated_by <> :memberId and d.updated_at > :since "
-    + "and (r.read_at is null or r.read_at < d.updated_at)) or m.member_id is not null) "
-    + "order by greatest(d.updated_at, m.mentioned_at) desc limit :limit", nativeQuery = true)
+    + "where d.space_id = v.id and d.updated_at > :since and d.deleted_at is null and d.kind <> 'WBS' "
+    + "and d.updated_by <> :memberId and (r.read_at is null or r.read_at < d.updated_at) "
+    + "order by d.updated_at desc limit :limit) e where v.level = 'ALL' "
+    + "union all select d.id, greatest(d.updated_at, m.mentioned_at) from document_mention m "
+    + "join document d on d.id = m.document_id join visible v on v.id = d.space_id "
+    + "left join document_read r on r.document_id = d.id and r.member_id = :memberId "
+    + "where m.member_id = :memberId and m.mentioned_by <> :memberId and m.mentioned_at > :since "
+    + "and d.deleted_at is null and d.kind <> 'WBS' and (r.read_at is null or r.read_at < m.mentioned_at)), "
+    + "latest as (select id, max(at) as at from candidate group by id order by at desc limit :limit) "
+    + "select " + COLUMNS + "from latest l join document d on d.id = l.id order by l.at desc", nativeQuery = true)
   List<Document> findUnreadUpdates(@Param("memberId") Long memberId, @Param("since") Instant since,
     @Param("limit") int limit, @Param("team") String team);
 
   // 그 팀 프로젝트에서 최근에 수정한 페이지·파일 (메인 화면 최근 수정된 게시글), 수정 시각 최신순 (WBS 항목·삭제된 문서·삭제된 공간 제외)
-  @Query(value = "select " + COLUMNS + "from document d join space s on s.id = d.space_id "
-    + "where d.deleted_at is null and s.deleted_at is null and d.kind <> 'WBS' and s.team = :team "
+  // 프로젝트마다 최근 limit건만 읽어 합침 (문서 전체를 훑지 않음)
+  @Query(value = "select " + COLUMNS + "from space s cross join lateral ("
+    + "select e.* from document e where e.space_id = s.id and e.deleted_at is null and e.kind <> 'WBS' "
+    + "order by e.updated_at desc, e.id desc limit :limit) d "
+    + "where s.deleted_at is null and s.team = :team "
     + "order by d.updated_at desc, d.id desc limit :limit", nativeQuery = true)
   List<Document> findRecentlyUpdated(@Param("team") String team, @Param("limit") int limit);
 

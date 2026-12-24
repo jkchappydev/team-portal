@@ -17,10 +17,12 @@ import dev.jkchappy.portal.workstatus.WorkStatusType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -82,9 +84,12 @@ public class AnnualLeaveService {
   }
 
   private List<AnnualLeaveSummaryResponse> summarize(int year, List<Member> members) {
-    Map<Long, AnnualLeaveBalance> balances = balanceRepository.findByYear(year).stream()
+    if (members.isEmpty()) return List.of();
+    // 표에 나올 팀원의 기록만 조회 (전 직원 1년 치를 읽지 않음)
+    List<Long> memberIds = members.stream().map(Member::getId).toList();
+    Map<Long, AnnualLeaveBalance> balances = balanceRepository.findByYearAndMemberIdIn(year, memberIds).stream()
       .collect(Collectors.toMap(AnnualLeaveBalance::getMemberId, Function.identity()));
-    Map<Long, TreeMap<Integer, WeekUsage>> usage = calculateUsage(year);
+    Map<Long, TreeMap<Integer, WeekUsage>> usage = calculateUsage(year, memberIds);
 
     // 가입된 팀원은 모두, 삭제한 팀원은 삭제한 해까지만 표시
     return MemberOrder.sorted(members).stream()
@@ -109,7 +114,7 @@ public class AnnualLeaveService {
     AnnualLeaveBalance saved = balanceRepository.save(balance);
     // 연차 표는 근무 상황표 화면에 함께 있어 같은 알림 사용
     events.publishEvent(new LiveUpdateEvent(LiveUpdateEvent.WORK_STATUS));
-    return toResponse(member, saved, calculateUsage(year).getOrDefault(memberId, new TreeMap<>()));
+    return toResponse(member, saved, calculateUsage(year, Set.of(memberId)).getOrDefault(memberId, new TreeMap<>()));
   }
 
   // 한 주의 사용 일수와 연차를 쓴 날짜 목록
@@ -126,9 +131,9 @@ public class AnnualLeaveService {
   }
 
   // 팀원별 (월*10+주) → 사용 일수와 날짜. 연도 밖 날짜와 기간 연차의 주말은 제외
-  private Map<Long, TreeMap<Integer, WeekUsage>> calculateUsage(int year) {
+  private Map<Long, TreeMap<Integer, WeekUsage>> calculateUsage(int year, Collection<Long> memberIds) {
     return calculateUsage(year,
-      workStatusRepository.findLeaveOverlapping(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31)));
+      workStatusRepository.findLeaveOverlapping(memberIds, LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31)));
   }
 
   private Map<Long, TreeMap<Integer, WeekUsage>> calculateUsage(int year, List<WorkStatus> statuses) {

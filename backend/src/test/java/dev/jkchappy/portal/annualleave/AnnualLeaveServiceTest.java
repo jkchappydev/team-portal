@@ -66,8 +66,8 @@ class AnnualLeaveServiceTest {
     AnnualLeaveBalance balance = AnnualLeaveBalance.create(1L, 2026,
       new BigDecimal("15"), new BigDecimal("1"));
     when(memberRepository.findVisibleInYear(LocalDate.of(2026, 1, 1))).thenReturn(List.of(member));
-    when(balanceRepository.findByYear(2026)).thenReturn(List.of(balance));
-    when(workStatusRepository.findLeaveOverlapping(LocalDate.of(2026, 1, 1),
+    when(balanceRepository.findByYearAndMemberIdIn(2026, List.of(1L))).thenReturn(List.of(balance));
+    when(workStatusRepository.findLeaveOverlapping(List.of(1L), LocalDate.of(2026, 1, 1),
       LocalDate.of(2026, 12, 31))).thenReturn(List.of(
       status(1L, WorkStatusType.LEAVE, LocalDate.of(2026, 11, 6), LocalDate.of(2026, 11, 9)),
       status(1L, WorkStatusType.HALF_DAY, LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 10)),
@@ -86,10 +86,10 @@ class AnnualLeaveServiceTest {
     Member member = member(1L, "홍길동");
     AnnualLeaveBalance balance = AnnualLeaveBalance.create(1L, 2026, new BigDecimal("15"), BigDecimal.ZERO);
     when(memberRepository.findVisibleInYear(LocalDate.of(2026, 1, 1))).thenReturn(List.of(member));
-    when(balanceRepository.findByYear(2026)).thenReturn(List.of(balance));
+    when(balanceRepository.findByYearAndMemberIdIn(2026, List.of(1L))).thenReturn(List.of(balance));
     WorkStatus halfOfficial = WorkStatus.create(1L, WorkStatusType.OFFICIAL_LEAVE, LocalDate.of(2026, 10, 30),
       LocalDate.of(2026, 10, 30), HalfDayPeriod.AM, null, null, null, "민방위", 1L);
-    when(workStatusRepository.findLeaveOverlapping(LocalDate.of(2026, 1, 1),
+    when(workStatusRepository.findLeaveOverlapping(List.of(1L), LocalDate.of(2026, 1, 1),
       LocalDate.of(2026, 12, 31))).thenReturn(List.of(
       status(1L, WorkStatusType.OFFICIAL_LEAVE, LocalDate.of(2026, 1, 16), LocalDate.of(2026, 1, 16)),
       halfOfficial,
@@ -114,10 +114,10 @@ class AnnualLeaveServiceTest {
     Member member = member(1L, "홍길동");
     AnnualLeaveBalance balance = AnnualLeaveBalance.create(1L, 2026, new BigDecimal("15"), BigDecimal.ZERO);
     when(memberRepository.findVisibleInYear(LocalDate.of(2026, 1, 1))).thenReturn(List.of(member));
-    when(balanceRepository.findByYear(2026)).thenReturn(List.of(balance));
+    when(balanceRepository.findByYearAndMemberIdIn(2026, List.of(1L))).thenReturn(List.of(balance));
     WorkStatus birthday = WorkStatus.create(1L, WorkStatusType.OTHER, LocalDate.of(2026, 10, 30),
       LocalDate.of(2026, 10, 30), null, null, null, null, "생일반차", 1L);
-    when(workStatusRepository.findLeaveOverlapping(LocalDate.of(2026, 1, 1),
+    when(workStatusRepository.findLeaveOverlapping(List.of(1L), LocalDate.of(2026, 1, 1),
       LocalDate.of(2026, 12, 31))).thenReturn(List.of(
       birthday,
       status(1L, WorkStatusType.HALF_DAY, LocalDate.of(2026, 10, 30), LocalDate.of(2026, 10, 30))));
@@ -135,8 +135,8 @@ class AnnualLeaveServiceTest {
   void findByYear_splitsUsageByCalendarWeek() {
     Member member = member(1L, "홍길동");
     when(memberRepository.findVisibleInYear(LocalDate.of(2026, 1, 1))).thenReturn(List.of(member));
-    when(balanceRepository.findByYear(2026)).thenReturn(List.of());
-    when(workStatusRepository.findLeaveOverlapping(LocalDate.of(2026, 1, 1),
+    when(balanceRepository.findByYearAndMemberIdIn(2026, List.of(1L))).thenReturn(List.of());
+    when(workStatusRepository.findLeaveOverlapping(List.of(1L), LocalDate.of(2026, 1, 1),
       LocalDate.of(2026, 12, 31))).thenReturn(List.of(
       status(1L, WorkStatusType.LEAVE, LocalDate.of(2026, 11, 6), LocalDate.of(2026, 11, 9)),
       status(1L, WorkStatusType.HALF_DAY, LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 10)),
@@ -160,8 +160,8 @@ class AnnualLeaveServiceTest {
   void findByYear_listsLeaveDatesOfEachWeek() {
     Member member = member(1L, "홍길동");
     when(memberRepository.findVisibleInYear(LocalDate.of(2026, 1, 1))).thenReturn(List.of(member));
-    when(balanceRepository.findByYear(2026)).thenReturn(List.of());
-    when(workStatusRepository.findLeaveOverlapping(LocalDate.of(2026, 1, 1),
+    when(balanceRepository.findByYearAndMemberIdIn(2026, List.of(1L))).thenReturn(List.of());
+    when(workStatusRepository.findLeaveOverlapping(List.of(1L), LocalDate.of(2026, 1, 1),
       LocalDate.of(2026, 12, 31))).thenReturn(List.of(
       status(1L, WorkStatusType.HALF_DAY, LocalDate.of(2026, 11, 13), LocalDate.of(2026, 11, 13)),
       status(1L, WorkStatusType.LEAVE, LocalDate.of(2026, 11, 6), LocalDate.of(2026, 11, 10))));
@@ -181,8 +181,8 @@ class AnnualLeaveServiceTest {
   void findByYear_leaveAcrossYearBoundary_countsOnlyThisYear() {
     Member member = member(1L, "홍길동");
     when(memberRepository.findVisibleInYear(LocalDate.of(2026, 1, 1))).thenReturn(List.of(member));
-    when(balanceRepository.findByYear(2026)).thenReturn(List.of());
-    when(workStatusRepository.findLeaveOverlapping(LocalDate.of(2026, 1, 1),
+    when(balanceRepository.findByYearAndMemberIdIn(2026, List.of(1L))).thenReturn(List.of());
+    when(workStatusRepository.findLeaveOverlapping(List.of(1L), LocalDate.of(2026, 1, 1),
       LocalDate.of(2026, 12, 31))).thenReturn(List.of(
       status(1L, WorkStatusType.LEAVE, LocalDate.of(2025, 12, 30), LocalDate.of(2026, 1, 2))));
 
@@ -202,7 +202,8 @@ class AnnualLeaveServiceTest {
     when(balanceRepository.findByMemberIdAndYear(1L, 2026)).thenReturn(Optional.empty());
     when(balanceRepository.save(any(AnnualLeaveBalance.class)))
       .thenAnswer(invocation -> invocation.getArgument(0));
-    when(workStatusRepository.findLeaveOverlapping(any(), any())).thenReturn(List.of(
+    when(workStatusRepository.findLeaveOverlapping(java.util.Set.of(1L), LocalDate.of(2026, 1, 1),
+      LocalDate.of(2026, 12, 31))).thenReturn(List.of(
       status(1L, WorkStatusType.HALF_DAY, LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 1))));
 
     AnnualLeaveSummaryResponse result = service().update(1L, 2026,
@@ -220,7 +221,7 @@ class AnnualLeaveServiceTest {
     Member left = member(2L, "퇴사자");
     left.markDeleted(LocalDate.of(2026, 6, 30));
     when(memberRepository.findVisibleInYear(LocalDate.of(2026, 1, 1))).thenReturn(List.of(active, left));
-    when(balanceRepository.findByYear(2026)).thenReturn(List.of());
+    when(balanceRepository.findByYearAndMemberIdIn(2026, List.of(1L, 2L))).thenReturn(List.of());
 
     List<AnnualLeaveSummaryResponse> result = service().findByYear(2026);
 

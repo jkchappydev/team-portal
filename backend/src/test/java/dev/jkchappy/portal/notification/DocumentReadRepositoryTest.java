@@ -157,6 +157,24 @@ class DocumentReadRepositoryTest {
     assertThat(unreadTitles()).containsExactly("내가 고친 페이지");
   }
 
+  // 여러 프로젝트를 합쳐 최신순으로 제한하고, 수정·언급이 겹친 문서는 한 번만 나옴
+  @Test
+  void findUnreadUpdates_mergesProjectsWithLimit_withoutDuplicates() {
+    Instant now = Instant.now();
+    Long second = spaceRepository.save(Space.create("기획", null, dev.jkchappy.portal.space.SpaceKind.PAGE,
+      dev.jkchappy.portal.space.SpaceSection.INTERNAL, other, "개발팀")).getId();
+    saveEdited("4분 전", other, now.minusSeconds(240));
+    saveUpdatedAt(Document.create(second, "3분 전", other), now.minusSeconds(180));
+    saveEdited("2분 전", other, now.minusSeconds(120));
+    // 수정은 오래됐지만 방금 언급되어 맨 위
+    Document mentioned = saveUpdatedAt(Document.create(second, "언급", other), now.minusSeconds(300));
+    documentMentionRepository.insert(mentioned.getId(), me, other, now);
+
+    assertThat(documentRepository.findUnreadUpdates(me, since, 3, "개발팀")).extracting(Document::getTitle)
+      .containsExactly("언급", "2분 전", "3분 전");
+    assertThat(unreadTitles()).containsExactly("언급", "2분 전", "3분 전", "4분 전");
+  }
+
   @Test
   void notificationSetting_upsertOverwrites() {
     notificationSettingRepository.upsert(me, spaceId, "OFF");

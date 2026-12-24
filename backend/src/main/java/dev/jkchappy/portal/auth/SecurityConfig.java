@@ -4,6 +4,7 @@ import dev.jkchappy.portal.account.AccountService;
 import dev.jkchappy.portal.audit.AccessEvent;
 import dev.jkchappy.portal.audit.AccessLogService;
 import dev.jkchappy.portal.audit.AuditActor;
+import dev.jkchappy.portal.member.CurrentUserArgumentResolver;
 import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
 import jakarta.servlet.DispatcherType;
@@ -90,7 +91,10 @@ public class SecurityConfig {
           if (request.getRequestURI().startsWith("/api/") && !request.getRequestURI().equals("/api/auth/me")
             && !request.getRequestURI().equals("/api/auth/logout") && authentication != null
             && authentication.getPrincipal() instanceof OidcUser user) {
-            try { accounts.requireActiveMemberId(user.getSubject()); }
+            try {
+              // 컨트롤러가 같은 요청에서 다시 조회하지 않도록 확인한 팀원 번호를 넘김
+              request.setAttribute(CurrentUserArgumentResolver.VERIFIED_MEMBER_ID, accounts.requireActiveMemberId(user.getSubject()));
+            }
             catch (BusinessException e) { handlerExceptionResolver.resolveException(request, response, null, e); return; }
           }
           // 이 요청에서 바꾼 데이터의 작업자로 남김

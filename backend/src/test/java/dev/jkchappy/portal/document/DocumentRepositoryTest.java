@@ -167,6 +167,12 @@ class DocumentRepositoryTest {
 
     assertThat(documentRepository.findRecentlyUpdated("개발팀", 2)).extracting(Document::getId)
       .containsExactly(edited.getId(), newer.getId());
+
+    // 같은 팀의 여러 프로젝트를 합쳐 최신순
+    Space second = spaceRepository.save(Space.create("기획", null, SpaceKind.PAGE, SpaceSection.INTERNAL, 1L, "개발팀"));
+    Document between = updatedAt(Document.create(second.getId(), "다른 프로젝트 글", 1L), base.plusSeconds(75));
+    assertThat(documentRepository.findRecentlyUpdated("개발팀", 3)).extracting(Document::getId)
+      .containsExactly(edited.getId(), between.getId(), newer.getId());
   }
 
   @Autowired
