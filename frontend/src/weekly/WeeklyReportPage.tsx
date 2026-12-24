@@ -463,11 +463,9 @@ export function WeeklyReportPage() {
                         <Stack gap={8}>
                           {m.plan.map((p, i) => (
                             <Text key={i} component="div" size="sm" lh={1.5}>
-                              <Badge size="sm" radius="sm" mr={6} fw={500} style={{ textTransform: "none", verticalAlign: 1 }}
-                                variant={selected !== null && columnOf(p.spaceId, projectIds) === selected ? "filled" : "default"}
-                                // 고른 프로젝트가 아니면 다른 라벨과 같은 회색 톤 배지
-                                className={selected !== null && columnOf(p.spaceId, projectIds) === selected ? undefined : "tone-badge"} data-tone="gray"
-                                color={selected !== null && columnOf(p.spaceId, projectIds) === selected ? "dark" : undefined}>
+                              <Badge variant="default" size="sm" className="tone-badge" mr={6} style={{ verticalAlign: 1 }}
+                                // 고른 프로젝트만 짙게 채우고 나머지는 다른 라벨과 같은 회색 배지
+                                data-tone={selected !== null && columnOf(p.spaceId, projectIds) === selected ? "selected" : "gray"}>
                                 {spaceName(p.spaceId)}
                               </Badge>
                               <ItemContent item={p} />

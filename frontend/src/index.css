@@ -2558,16 +2558,16 @@ body.bn-column-resizing {
 .icon-text { display: inline-flex; align-items: center; gap: 6px; }
 .icon-text svg { flex-shrink: 0; }
 .metric-chart-icon { display: inline-flex; }
-/* 서버 상태 배지: 초록 Online, 빨강 Offline (아이콘과 글자를 함께 써 색만으로 구분하지 않음), 모양은 직책 배지(.tone-badge)와 같은 옅은 바탕·테두리·진한 글자 */
+/* 서버 상태 배지: 초록 Online, 빨강 Offline (아이콘과 글자를 함께 써 색만으로 구분하지 않음), 모양은 공통 배지(.tone-badge)와 같은 테두리 없는 옅은 면 */
 .server-status-badge {
-  display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px 0 5px; border-radius: var(--radius-sm);
-  border: 1px solid var(--tone-border); background: var(--tone-bg); color: var(--tone-text);
-  font-size: 11px; font-weight: 400; -webkit-text-stroke: 0.3px currentColor; line-height: 18px; white-space: nowrap; flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px 0 6px; border-radius: 6px;
+  background: color-mix(in srgb, var(--tone) 15%, transparent); color: var(--tone-text);
+  font-size: 12px; font-weight: 400; line-height: 22px; white-space: nowrap; flex-shrink: 0;
 }
-.server-status-badge.is-online { --tone-bg: var(--mantine-color-green-0); --tone-border: var(--mantine-color-green-3); --tone-text: var(--mantine-color-green-9); }
-.server-status-badge.is-offline { --tone-bg: var(--mantine-color-red-0); --tone-border: var(--mantine-color-red-3); --tone-text: var(--mantine-color-red-9); }
-[data-mantine-color-scheme="dark"] .server-status-badge.is-online { --tone-bg: rgba(64, 192, 87, 0.14); --tone-border: rgba(81, 207, 102, 0.42); --tone-text: var(--mantine-color-green-2); }
-[data-mantine-color-scheme="dark"] .server-status-badge.is-offline { --tone-bg: rgba(250, 82, 82, 0.15); --tone-border: rgba(255, 107, 107, 0.45); --tone-text: var(--mantine-color-red-2); }
+.server-status-badge.is-online { --tone: var(--mantine-color-green-6); --tone-text: #237032; }
+.server-status-badge.is-offline { --tone: var(--mantine-color-red-6); --tone-text: var(--mantine-color-red-9); }
+[data-mantine-color-scheme="dark"] .server-status-badge.is-online { --tone-text: var(--mantine-color-green-3); }
+[data-mantine-color-scheme="dark"] .server-status-badge.is-offline { --tone-text: var(--mantine-color-red-3); }
 /* 서버 버튼 앞 상태 점 */
 .server-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
 .server-dot.is-online { background: var(--mantine-color-green-6); }
@@ -3248,40 +3248,40 @@ html .laptop-card[data-reservable]:focus-visible {
   --control-checked: var(--mantine-color-gray-1);
 }
 
-/* 사람 옆 배지(직책·권한·상태): 옅은 바탕, 같은 계열 테두리, 진한 글자 (색은 members/RankBadge.tsx에서 정함)
-   다크 모드는 어두운 바탕에 묻히지 않게 반투명 바탕과 밝은 글자 */
+/* 공통 배지(직책·권한·상태·기록·건수): 테두리 없는 옅은 면과 같은 계열 글자 (색은 members/RankBadge.tsx에서 정함)
+   바탕은 --tone을 15%만 섞어 다크·라이트와 유리 면 위에서 같은 방식으로 비침 */
 .tone-badge.tone-badge {
-  height: 20px;
-  padding: 0 7px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--tone-border);
-  background: var(--tone-bg);
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
   color: var(--tone-text);
-  font-size: 11px;
-  /* 맑은 고딕은 500 굵기가 없어 보통 굵기에 얇은 윤곽선을 더해 보통과 굵게 사이로 */
+  font-size: 12px;
   font-weight: 400;
-  -webkit-text-stroke: 0.3px currentColor;
   letter-spacing: 0;
   text-transform: none;
 }
-.tone-badge[data-tone="pink"] { --tone-bg: var(--mantine-color-pink-0); --tone-border: var(--mantine-color-pink-3); --tone-text: var(--mantine-color-pink-9); }
-.tone-badge[data-tone="violet"] { --tone-bg: var(--mantine-color-violet-0); --tone-border: var(--mantine-color-violet-3); --tone-text: var(--mantine-color-violet-9); }
-.tone-badge[data-tone="blue"] { --tone-bg: var(--mantine-color-blue-0); --tone-border: var(--mantine-color-blue-3); --tone-text: var(--mantine-color-blue-9); }
-.tone-badge[data-tone="teal"] { --tone-bg: var(--mantine-color-teal-0); --tone-border: var(--mantine-color-teal-3); --tone-text: var(--mantine-color-teal-9); }
-.tone-badge[data-tone="yellow"] { --tone-bg: var(--mantine-color-yellow-0); --tone-border: var(--mantine-color-yellow-4); --tone-text: #7a4b00; }
-.tone-badge[data-tone="lime"] { --tone-bg: var(--mantine-color-lime-0); --tone-border: var(--mantine-color-lime-4); --tone-text: #3d5a00; }
-.tone-badge[data-tone="green"] { --tone-bg: var(--mantine-color-green-0); --tone-border: var(--mantine-color-green-3); --tone-text: var(--mantine-color-green-9); }
-.tone-badge[data-tone="red"] { --tone-bg: var(--mantine-color-red-0); --tone-border: var(--mantine-color-red-3); --tone-text: var(--mantine-color-red-9); }
-.tone-badge[data-tone="gray"] { --tone-bg: var(--mantine-color-gray-0); --tone-border: var(--mantine-color-gray-3); --tone-text: var(--mantine-color-gray-7); }
-[data-mantine-color-scheme="dark"] .tone-badge[data-tone="pink"] { --tone-bg: rgba(230, 73, 128, 0.15); --tone-border: rgba(240, 101, 149, 0.45); --tone-text: var(--mantine-color-pink-2); }
-[data-mantine-color-scheme="dark"] .tone-badge[data-tone="violet"] { --tone-bg: rgba(132, 94, 247, 0.16); --tone-border: rgba(151, 117, 250, 0.45); --tone-text: var(--mantine-color-violet-2); }
-[data-mantine-color-scheme="dark"] .tone-badge[data-tone="blue"] { --tone-bg: rgba(51, 154, 240, 0.16); --tone-border: rgba(77, 171, 247, 0.45); --tone-text: var(--mantine-color-blue-2); }
-[data-mantine-color-scheme="dark"] .tone-badge[data-tone="teal"] { --tone-bg: rgba(18, 184, 134, 0.14); --tone-border: rgba(32, 201, 151, 0.42); --tone-text: var(--mantine-color-teal-2); }
-[data-mantine-color-scheme="dark"] .tone-badge[data-tone="yellow"] { --tone-bg: rgba(250, 176, 5, 0.13); --tone-border: rgba(252, 196, 25, 0.4); --tone-text: var(--mantine-color-yellow-2); }
-[data-mantine-color-scheme="dark"] .tone-badge[data-tone="lime"] { --tone-bg: rgba(130, 201, 30, 0.13); --tone-border: rgba(148, 216, 45, 0.4); --tone-text: var(--mantine-color-lime-2); }
-[data-mantine-color-scheme="dark"] .tone-badge[data-tone="green"] { --tone-bg: rgba(64, 192, 87, 0.14); --tone-border: rgba(81, 207, 102, 0.42); --tone-text: var(--mantine-color-green-2); }
-[data-mantine-color-scheme="dark"] .tone-badge[data-tone="red"] { --tone-bg: rgba(250, 82, 82, 0.15); --tone-border: rgba(255, 107, 107, 0.45); --tone-text: var(--mantine-color-red-2); }
-[data-mantine-color-scheme="dark"] .tone-badge[data-tone="gray"] { --tone-bg: rgba(255, 255, 255, 0.05); --tone-border: rgba(255, 255, 255, 0.14); --tone-text: var(--mantine-color-dark-1); }
+.tone-badge[data-tone="pink"] { --tone: var(--mantine-color-pink-6); --tone-text: var(--mantine-color-pink-9); }
+.tone-badge[data-tone="violet"] { --tone: var(--mantine-color-violet-6); --tone-text: var(--mantine-color-violet-9); }
+.tone-badge[data-tone="blue"] { --tone: var(--mantine-color-blue-6); --tone-text: var(--mantine-color-blue-9); }
+.tone-badge[data-tone="teal"] { --tone: var(--mantine-color-teal-6); --tone-text: #066649; }
+.tone-badge[data-tone="yellow"] { --tone: var(--mantine-color-yellow-6); --tone-text: #7a4b00; }
+.tone-badge[data-tone="lime"] { --tone: var(--mantine-color-lime-6); --tone-text: #3d5a00; }
+.tone-badge[data-tone="green"] { --tone: var(--mantine-color-green-6); --tone-text: #237032; }
+.tone-badge[data-tone="red"] { --tone: var(--mantine-color-red-6); --tone-text: var(--mantine-color-red-9); }
+.tone-badge[data-tone="gray"] { --tone: rgb(140 150 160); --tone-text: var(--mantine-color-gray-7); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="pink"] { --tone-text: var(--mantine-color-pink-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="violet"] { --tone-text: var(--mantine-color-violet-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="blue"] { --tone-text: var(--mantine-color-blue-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="teal"] { --tone-text: var(--mantine-color-teal-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="yellow"] { --tone-text: var(--mantine-color-yellow-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="lime"] { --tone-text: var(--mantine-color-lime-2); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="green"] { --tone-text: var(--mantine-color-green-3); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="red"] { --tone-text: var(--mantine-color-red-3); }
+[data-mantine-color-scheme="dark"] .tone-badge[data-tone="gray"] { --tone-text: var(--mantine-color-dark-1); }
+/* 고른 프로젝트 이름: 크기는 다른 배지와 같고 바탕만 짙게 채움 */
+.tone-badge[data-tone="selected"] { background: var(--mantine-color-dark-filled); color: var(--mantine-color-white); }
 
 /* 연차 표 이번 주 열 강조 1px 사각형 (AnnualLeaveTable weekFrame): 칸 위 별도 층이라 줄 사이 회색 선보다 위에 그려짐 */
 /* 칸 경계선 자리(-1px)에 겹쳐 그려 회색 선을 덮음 */
@@ -3591,11 +3591,6 @@ html[data-glass] {
   --glass-glare-k: 1;
   --glass-danger-glare: 255 135 135; /* 삭제 버튼 붉은 반사광 (red-4) */
   --glass-danger-glare-a: 0.22;
-  /* 배지 공통(직책·권한·상태·접속 기록·서버 상태): 의미 색 바탕·테두리를 반투명으로 낮춰 유리 면이 비치게, 위쪽 옅은 빛 */
-  --glass-badge-fill: 70%;
-  --glass-badge-edge: 45%;
-  --glass-badge-radius: var(--radius-sm);
-  --glass-badge-shadow: inset 0 1px 0 rgb(var(--glass-hi) / 0.1);
   /* 이름표(Pill: 담당자 선택·MultiSelect·TagsInput): 짙은 단색 대신 옅게 비치는 면 + 가는 외곽선, 글자는 제목색·제거(X)는 보조 글자색 */
   --glass-pill-bg: rgb(var(--glass-hi) / 0.07);
   --glass-pill-edge: rgb(var(--glass-hi) / 0.2);
@@ -3698,9 +3693,6 @@ html[data-glass][data-mantine-color-scheme="light"] {
   --glass-glare-k: 0.6;
   --glass-danger-glare: 250 82 82; /* red-6 */
   --glass-danger-glare-a: 0.14;
-  --glass-badge-fill: 65%;
-  --glass-badge-edge: 75%;
-  --glass-badge-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7);
   /* 흰 입력창 위에서도 칸이 갈리도록 옅은 회청색 면 + 진한 외곽선 */
   --glass-pill-bg: rgb(17 24 39 / 0.05);
   --glass-pill-edge: rgb(17 24 39 / 0.16);
@@ -4404,15 +4396,7 @@ html[data-glass] .mantine-Alert-root.login-notice[data-variant="default"] {
   border-color: var(--glass-soft-border);
 }
 
-/* 배지: 직책·권한·상태·접속 기록 배지(.tone-badge)와 서버 상태 배지는 색 의미(--tone-*)를 유지한 채 공통 유리 배지 면으로 */
-html[data-glass] :is(.tone-badge.tone-badge, .server-status-badge) {
-  background: color-mix(in srgb, var(--tone-bg) var(--glass-badge-fill), transparent);
-  border-color: color-mix(in srgb, var(--tone-border) var(--glass-badge-edge), transparent);
-  border-radius: var(--glass-badge-radius);
-  box-shadow: var(--glass-badge-shadow);
-}
-
-/* 이름표(Pill): 담당자 선택·MultiSelect·TagsInput 공통, 외곽선은 안쪽 그림자로 그려 크기·곡률은 그대로 (위쪽 둘째 줄에 배지와 같은 옅은 빛) */
+/* 이름표(Pill): 담당자 선택·MultiSelect·TagsInput 공통, 외곽선은 안쪽 그림자로 그려 크기·곡률은 그대로 (위쪽 둘째 줄에 옅은 빛) */
 html[data-glass] .mantine-Pill-root {
   background-color: var(--glass-pill-bg);
   box-shadow: inset 0 0 0 1px var(--glass-pill-edge), inset 0 2px 0 var(--glass-pill-hi);
