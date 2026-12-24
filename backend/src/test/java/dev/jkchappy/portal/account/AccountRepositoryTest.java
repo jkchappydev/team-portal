@@ -54,4 +54,17 @@ class AccountRepositoryTest {
     assertThat(accounts.findByStatusInOrderByRequestedAtAsc(List.of(AccountStatus.PENDING, AccountStatus.REJECTED)))
       .extracting(Account::getGoogleSubject).containsExactly("earlier", "later");
   }
+
+  @Test
+  void recentPendingReturnsLatestFiveOnly() {
+    Instant now = Instant.parse("2126-01-01T00:00:00Z");
+    for (int i = 1; i <= 6; i++) {
+      accounts.save(Account.createPending("p" + i, "p" + i + "@example.com", "요청" + i, now.plusSeconds(i)));
+    }
+    Account rejected = Account.createPending("rejected", "rejected@example.com", "거절", now.plusSeconds(10));
+    rejected.reject(members.save(Member.create("관리자")).getId(), now);
+    accounts.save(rejected);
+    assertThat(accounts.findTop5ByStatusOrderByRequestedAtDescIdDesc(AccountStatus.PENDING))
+      .extracting(Account::getGoogleSubject).containsExactly("p6", "p5", "p4", "p3", "p2");
+  }
 }

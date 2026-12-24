@@ -1,5 +1,6 @@
 package dev.jkchappy.portal.account;
 
+import dev.jkchappy.portal.account.dto.PendingSignupsResponse;
 import dev.jkchappy.portal.account.dto.SignupRequestResponse;
 import dev.jkchappy.portal.common.ApiResponse;
 import dev.jkchappy.portal.common.BusinessException;
@@ -10,7 +11,6 @@ import dev.jkchappy.portal.member.dto.MemberResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -30,9 +30,9 @@ public class AdminController {
   }
 
   @GetMapping("/signup-requests/count")
-  public ApiResponse<Map<String, Long>> count(@CurrentUser Long userId) {
+  public ApiResponse<PendingSignupsResponse> pending(@CurrentUser Long userId) {
     accounts.requireAdmin(userId);
-    return ApiResponse.ok(Map.of("pending", accounts.countPending()));
+    return ApiResponse.ok(accounts.pendingSignups());
   }
 
   @PostMapping("/signup-requests/{id}/approve")

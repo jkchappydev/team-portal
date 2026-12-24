@@ -17,6 +17,8 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
   Optional<Account> findByMemberId(Long memberId);
   List<Account> findByStatusInOrderByRequestedAtAsc(Collection<AccountStatus> statuses);
   long countByStatus(AccountStatus status);
+  // 가입 요청 알림에 이름을 보여줄 최근 요청 (30초마다 조회하므로 5건만)
+  List<Account> findTop5ByStatusOrderByRequestedAtDescIdDesc(AccountStatus status);
   List<Account> findByMemberIdIn(Collection<Long> memberIds);
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select a from Account a where a.id = :id")

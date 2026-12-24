@@ -2,6 +2,7 @@ package dev.jkchappy.portal.account;
 
 import dev.jkchappy.portal.account.dto.AuthMeResponse;
 import dev.jkchappy.portal.account.dto.GoogleProfile;
+import dev.jkchappy.portal.account.dto.PendingSignupsResponse;
 import dev.jkchappy.portal.account.dto.SignupRequestResponse;
 import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
@@ -128,7 +129,11 @@ public class AccountService {
   }
 
   @Transactional(readOnly = true)
-  public long countPending() { return accounts.countByStatus(AccountStatus.PENDING); }
+  public PendingSignupsResponse pendingSignups() {
+    return new PendingSignupsResponse(accounts.countByStatus(AccountStatus.PENDING),
+      accounts.findTop5ByStatusOrderByRequestedAtDescIdDesc(AccountStatus.PENDING)
+        .stream().map(PendingSignupsResponse.Requester::from).toList());
+  }
 
   @Transactional
   public void approveWithMember(Long accountId, Long memberId, Long adminId) {

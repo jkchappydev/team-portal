@@ -10,7 +10,7 @@ import { PageIcon } from "../documents/PageIconView";
 import { formatRelative, isProjectHome, updatePath } from "./updateFormat";
 import { DOCUMENT_UPDATES_KEY, WORK_STATUS_NOTICES_KEY } from "./useMarkDocumentRead";
 import { useOpenUpdatedDocument } from "./useOpenUpdatedDocument";
-import { countPendingSignups } from "../api/admin";
+import { getPendingSignups } from "../api/admin";
 import { useCurrentUser } from "../user/currentUser";
 
 // 다른 팀원의 수정을 주기적으로 다시 조회하는 간격
@@ -57,8 +57,10 @@ export function DocumentUpdatesBell() {
   const [opened, setOpened] = useState(false);
   const { user } = useCurrentUser();
   const [seen, setSeen] = useState<Set<string>>(() => readSeen(user?.id));
-  const { data: pending = 0, isSuccess: pendingLoaded } = useQuery({ queryKey: ["admin", "signup-count"], queryFn: countPendingSignups,
+  const { data: signups, isSuccess: pendingLoaded } = useQuery({ queryKey: ["admin", "signup-count"], queryFn: getPendingSignups,
     enabled: !!user?.admin, refetchInterval: POLL_MS });
+  const pending = signups?.pending ?? 0;
+  const requesters = signups?.recent ?? [];
   const { data: updates = [], isSuccess } = useQuery({
     queryKey: DOCUMENT_UPDATES_KEY,
     queryFn: listDocumentUpdates,
@@ -84,11 +86,11 @@ export function DocumentUpdatesBell() {
   const readAllUpdates = useMutation({ mutationFn: markAllDocumentUpdatesRead,
     onSettled: () => queryClient.invalidateQueries({ queryKey: DOCUMENT_UPDATES_KEY }) });
   const { data: spaces = [] } = useQuery({ queryKey: ["spaces"], queryFn: listSpaces });
-  // 지금 보이는 알림마다 키 (같은 페이지라도 다시 수정되면 새 알림, 가입 요청은 건수가 늘면 새 알림)
+  // 지금 보이는 알림마다 키 (같은 페이지라도 다시 수정되면 새 알림, 가입 요청은 요청자마다)
   const keys = [
     ...updates.map((doc) => `doc:${doc.id}:${doc.updatedAt}`),
     ...workStatusItems.map((notice) => `work:${notice.id}`),
-    ...(pending > 0 ? [`signup:${pending}`] : []),
+    ...requesters.map((request) => `signup:${request.id}:${request.requestedAt}`),
   ];
   // 아직 종을 열어 보지 않은 알림이 있으면 빨간 점
   const unseen = keys.some((key) => !seen.has(key));
@@ -100,6 +102,10 @@ export function DocumentUpdatesBell() {
       saveSeen(user?.id, keys);
     }
     setOpened((v) => !v);
+  };
+  const openRequests = () => {
+    setOpened(false);
+    navigate("/members");
   };
 
   return (
@@ -113,7 +119,7 @@ export function DocumentUpdatesBell() {
         </Indicator>
       </Popover.Target>
       <Popover.Dropdown p={0}>
-        {/* 가입 요청(관리자만): 다른 칸과 같은 제목 줄·항목 모양, 건수는 공통 배지, 누르면 부서 관리 화면 */}
+        {/* 가입 요청(관리자만): 다른 칸과 같은 제목 줄·항목 모양, 건수는 공통 배지, 최근 요청자를 한 명씩 보이고 누르면 부서 관리 화면 */}
         {pending > 0 && (
           <>
             <Group px="sm" py={8} gap={6} style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
@@ -121,11 +127,17 @@ export function DocumentUpdatesBell() {
               <ToneBadge tone="gray">{pending}건</ToneBadge>
             </Group>
             <Stack gap={0} p={4}>
-              <UnstyledButton className="update-item" px="xs" py={6}
-                onClick={() => { setOpened(false); navigate("/members"); }}>
-                <Text size="sm" truncate>승인 대기 중인 가입 요청</Text>
-                <Text size="xs" c="dimmed" truncate>부서 관리에서 승인 또는 거절할 수 있습니다.</Text>
-              </UnstyledButton>
+              {requesters.map((request) => (
+                <UnstyledButton key={request.id} className="update-item" px="xs" py={6} onClick={openRequests}>
+                  <Text size="sm" truncate>{request.name}</Text>
+                  <Text size="xs" c="dimmed" truncate>{request.email} · {formatRelative(request.requestedAt)}</Text>
+                </UnstyledButton>
+              ))}
+              {pending > requesters.length && (
+                <UnstyledButton className="update-item" px="xs" py={6} onClick={openRequests}>
+                  <Text size="xs" c="dimmed">외 {pending - requesters.length}건</Text>
+                </UnstyledButton>
+              )}
             </Stack>
           </>
         )}

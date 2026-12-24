@@ -12,7 +12,7 @@ import { readHighlightIds } from "../documents/changeHighlight";
 import { formatRelative, isProjectHome, updatePath } from "./updateFormat";
 import type { SpaceDto } from "../api/spaces";
 import { useCurrentUser } from "../user/currentUser";
-import { countPendingSignups } from "../api/admin";
+import { getPendingSignups } from "../api/admin";
 
 const update = (id: number, title: string, kind: "PAGE" | "FILE" = "PAGE", mentioned = false) => ({
   id, spaceId: 1, spaceName: "스쿨북스", title, icon: null, updatedByName: "김동료",
@@ -49,7 +49,7 @@ vi.mock("../api/spaces", () => ({
   listSpaces: () => Promise.resolve([{ id: 1, name: "스쿨북스", description: null, documentCount: 1, homeDocumentId: 10, kind: "PROJECT", icon: null, cover: null }]),
 }));
 vi.mock("../user/currentUser", () => ({ useCurrentUser: vi.fn() }));
-vi.mock("../api/admin", () => ({ countPendingSignups: vi.fn() }));
+vi.mock("../api/admin", () => ({ getPendingSignups: vi.fn() }));
 
 describe("DocumentUpdatesBell", () => {
   beforeAll(() => {
@@ -171,17 +171,24 @@ describe("DocumentUpdatesBell", () => {
     expect(dot()).toBeNull();
   });
 
-  it("관리자는 가입 요청 건수를 함께 보고 팀원 화면으로 이동한다", async () => {
+  it("관리자는 가입 요청 건수와 요청자 이름을 보고 팀원 화면으로 이동한다", async () => {
     vi.mocked(useCurrentUser).mockReturnValue({ user: { id: 1, name: "관리자", active: true, admin: true }, me: null });
-    vi.mocked(countPendingSignups).mockResolvedValue(2);
+    vi.mocked(getPendingSignups).mockResolvedValue({ pending: 7, recent: [
+      { id: 5, name: "홍길동", email: "a@example.com", requestedAt: "2026-12-24T00:00:00Z" },
+      { id: 4, name: "이순신", email: "b@example.com", requestedAt: "2026-12-23T00:00:00Z" },
+    ] });
     vi.mocked(listDocumentUpdates).mockResolvedValue([update(11, "배포 절차")]);
     renderBell();
     await waitFor(() => expect(dot()).not.toBeNull());
     fireEvent.click(screen.getByLabelText("수정 알림"));
     // 다른 칸과 같은 제목 줄에 건수 배지, 항목을 누르면 이동
-    expect(await screen.findByText("2건")).toBeTruthy();
+    expect(await screen.findByText("7건")).toBeTruthy();
     expect(screen.getByText("가입 요청").className).toBe(screen.getByText("최근 수정된 게시글").className);
-    fireEvent.click(screen.getByText("승인 대기 중인 가입 요청"));
+    expect(screen.getByText("이순신")).toBeTruthy();
+    expect(screen.getByText(/^a@example\.com · /)).toBeTruthy();
+    // 목록에 없는 나머지는 건수로
+    expect(screen.getByText("외 5건")).toBeTruthy();
+    fireEvent.click(screen.getByText("홍길동"));
     expect(await screen.findByText("팀원 화면")).toBeTruthy();
   });
 
@@ -248,7 +255,7 @@ describe("DocumentUpdatesBell", () => {
     vi.mocked(listDocumentUpdates).mockResolvedValue([]);
     renderBell();
     await waitFor(() => expect(listDocumentUpdates).toHaveBeenCalled());
-    expect(countPendingSignups).not.toHaveBeenCalled();
+    expect(getPendingSignups).not.toHaveBeenCalled();
   });
 });
 

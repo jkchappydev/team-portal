@@ -15,7 +15,12 @@ export interface SignupRequestDto {
   previousJobRank?: JobRank | null;
 }
 export const listSignupRequests = () => apiFetch<SignupRequestDto[]>("/api/admin/signup-requests");
-export const countPendingSignups = async () => (await apiFetch<{ pending: number }>("/api/admin/signup-requests/count")).pending;
+// 승인 대기 중인 가입 요청 알림 (pending: 전체 건수, recent: 최근 요청 최대 5건)
+export interface PendingSignupsDto {
+  pending: number;
+  recent: { id: number; name: string; email: string; requestedAt: string }[];
+}
+export const getPendingSignups = () => apiFetch<PendingSignupsDto>("/api/admin/signup-requests/count");
 export const approveSignup = (id: number, data: { memberId: number } | { newMemberName: string }) =>
   apiFetch<void>(`/api/admin/signup-requests/${id}/approve`, { method: "POST", body: JSON.stringify(data) });
 export const rejectSignup = (id: number) => apiFetch<void>(`/api/admin/signup-requests/${id}/reject`, { method: "POST" });

@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import dev.jkchappy.portal.account.dto.PendingSignupsResponse;
 import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
 import dev.jkchappy.portal.common.GlobalExceptionHandler;
@@ -12,6 +13,8 @@ import dev.jkchappy.portal.common.WebConfig;
 import dev.jkchappy.portal.document.InternalTokenInterceptor;
 import dev.jkchappy.portal.member.CurrentUserArgumentResolver;
 import dev.jkchappy.portal.support.ControllerTestSecurity;
+import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +39,21 @@ class AdminControllerTest {
     doThrow(new BusinessException(ErrorCode.ADMIN_REQUIRED)).when(accounts).requireAdmin(1L);
     mvc.perform(get("/api/admin/signup-requests").with(loginAs(1)))
       .andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("ADMIN_REQUIRED"));
+  }
+
+  @Test
+  void pendingSignupsIncludeRequesterNames() throws Exception {
+    when(accounts.pendingSignups()).thenReturn(new PendingSignupsResponse(2,
+      List.of(new PendingSignupsResponse.Requester(5L, "홍길동", "a@example.com", Instant.parse("2026-12-24T00:00:00Z")))));
+    mvc.perform(get("/api/admin/signup-requests/count").with(loginAs(1)))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data.pending").value(2))
+      .andExpect(jsonPath("$.data.recent[0].name").value("홍길동"));
+  }
+
+  @Test
+  void nonAdminCannotSeePendingSignups() throws Exception {
+    doThrow(new BusinessException(ErrorCode.ADMIN_REQUIRED)).when(accounts).requireAdmin(1L);
+    mvc.perform(get("/api/admin/signup-requests/count").with(loginAs(1))).andExpect(status().isForbidden());
   }
 
   @Test
