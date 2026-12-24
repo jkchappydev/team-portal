@@ -37,11 +37,11 @@ describe("MemberInfoFields 부서·팀", () => {
   });
   afterEach(cleanup);
 
-  // 사업부는 한 곳이라 고르는 칸이 없고, 부서는 서버 목록(신설 부서 포함)과 맨 위 직속
-  it("사업부 칸 없이 부서를 고르고, 맨 위에 직속이 있다", async () => {
+  // 사업부는 한 곳이라 고르는 칸이 없고, 부서는 서버 목록(신설 부서 포함)과 맨 위 사업부 직속
+  it("사업부 칸 없이 부서를 고르고, 맨 위에 사업부 직속이 있다", async () => {
     render(<Harness initial={empty} />);
     await waitFor(() => expect(options()).toEqual(expect.arrayContaining(["운영팀", "기획팀", "신설팀"])));
-    expect(options()[0]).toBe("직속");
+    expect(options()[0]).toBe("사업부 직속");
     expect(screen.queryByText("문화콘텐츠사업부")).toBeNull();
     pick("기획팀");
     expect(screen.getByTestId("values").textContent).toBe(`기획팀/${DIRECT}`);
@@ -56,7 +56,7 @@ describe("MemberInfoFields 부서·팀", () => {
     await waitFor(() => expect(inputOf(/^팀/)?.placeholder).toBe("팀 선택"));
     // 고르기 전에는 직속으로 간주하지 않음
     expect(screen.getByTestId("values").textContent).toBe("개발팀/");
-    expect(options().filter((o) => o === "직속")).toHaveLength(2);
+    expect(options().filter((o) => o === "사업부 직속")).toHaveLength(2);
     await waitFor(() => expect(options()).toContain("이북팀"));
     pick("이북팀");
     expect(screen.getByTestId("values").textContent).toBe("개발팀/이북팀");

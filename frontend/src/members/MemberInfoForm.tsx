@@ -29,9 +29,9 @@ function withCurrent(options: string[], current: string | null | undefined): str
   return current && !options.includes(current) ? [...options, current] : options;
 }
 
-// 부서·팀 선택 목록: 단계와 관계없이 맨 위에 "직속"
+// 부서·팀 선택 목록: 단계와 관계없이 맨 위에 "사업부 직속"
 function affiliationOptions(names: string[]) {
-  return [{ value: DIRECT, label: "직속" }, ...names.map((name) => ({ value: name, label: name }))];
+  return [{ value: DIRECT, label: "사업부 직속" }, ...names.map((name) => ({ value: name, label: name }))];
 }
 
 interface FieldsProps {
