@@ -12,6 +12,7 @@ import { prefersReducedMotion } from "./reorderAnimation";
 import { installDragAutoScroll } from "./dragAutoScroll";
 import { MOTION, gsap } from "../motion/motion";
 import { useGlassMotion } from "../motion/useGlassMotion";
+import { useGlassScope } from "../motion/useGlassScope";
 import { GlassHalo } from "../motion/GlassHalo";
 import { GlassInteractions } from "../motion/GlassInteractions";
 import { installLayoutTransition, startPanelEntrance } from "../motion/panelMotion";
@@ -38,14 +39,7 @@ export function AppLayout() {
     motionTransitionsRef.current = motion.transitions;
     motionEnterRef.current = motion.glass && motion.panels;
   });
-  // 글래스 재질 범위를 문서 맨 위(html)에 표시 (index.css html[data-glass])
-  // CSS html:has(...)는 스타일을 다시 계산할 때마다 문서 전체를 뒤져 마우스 반응이 무거워져서 속성으로 대신함
-  useLayoutEffect(() => {
-    if (!motion.design) return;
-    const root = document.documentElement;
-    root.setAttribute("data-glass", "");
-    return () => root.removeAttribute("data-glass");
-  }, [motion.design]);
+  useGlassScope(motion.design);
   // 배경 원호 조명을 쓰는지 표시 (끈 경우 index.css가 정적 상단 빛으로 바탕 깊이를 대신함)
   useLayoutEffect(() => {
     if (!motion.halo) return;

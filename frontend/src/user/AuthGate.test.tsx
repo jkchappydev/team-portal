@@ -65,6 +65,8 @@ describe("AuthGate", () => {
     expect(await screen.findByText(/로그인 유지 시간이 만료되어 로그아웃되었습니다/)).toBeTruthy();
     expect(screen.queryByText("포털 본문")).toBeNull();
     expect(endSession).toHaveBeenCalledTimes(1);
+    // 로그인 화면도 포털과 같은 글래스 재질 범위
+    expect(document.documentElement.hasAttribute("data-glass")).toBe(true);
   }));
 
   it("만료 10분 전에 안내 창을 띄우고 연장하면 닫는다", () => withPortal(async () => {

@@ -219,6 +219,13 @@ html .mantine-Button-root.top-extend:not(:disabled, [data-disabled]):hover {
   color: var(--mantine-color-text);
 }
 
+/* 로그인 화면 만료 안내: 배치만 정하고 면·테두리는 보조 버튼과 같은 글래스 토큰 (아래 알림 상자 규칙 뒤) */
+.login-notice { padding: 12px 14px; }
+.login-notice .mantine-Alert-wrapper { gap: 10px; }
+.login-notice .mantine-Alert-icon { width: 18px; height: 18px; margin: 1px 0 0; color: inherit; }
+.login-notice .mantine-Alert-message { font-size: 13px; line-height: 20px; word-break: keep-all; color: inherit; }
+.login-notice .mantine-Alert-message span { display: inline-block; }
+
 /* 상단 바 자동 로그아웃 남은 시간: 평소 파랑, 1시간 이하 주황, 10분 이하 빨강 (light-dark()는 운영 빌드에서 무효라 테마별로) */
 .logout-clock { color: var(--mantine-color-blue-9); }
 .logout-clock[data-level="notice"] { color: var(--mantine-color-orange-9); }
@@ -4388,6 +4395,13 @@ html[data-glass] .modal-footer {
 html[data-glass] .mantine-Alert-root:not([data-variant="filled"], [data-variant="white"], [data-variant="transparent"]) {
   background-color: color-mix(in srgb, var(--alert-bg) var(--glass-alert-fill), transparent);
   border: 1px solid color-mix(in srgb, color-mix(in srgb, var(--alert-bg), var(--glass-alert-edge-mix) 35%) 35%, transparent);
+}
+
+/* 색 의미가 없는 안내(로그인 만료)는 보조 버튼과 같은 유리 면·테두리 */
+html[data-glass] .mantine-Alert-root.login-notice[data-variant="default"] {
+  color: var(--atm-text);
+  background-color: var(--glass-soft-bg);
+  border-color: var(--glass-soft-border);
 }
 
 /* 배지: 직책·권한·상태·접속 기록 배지(.tone-badge)와 서버 상태 배지는 색 의미(--tone-*)를 유지한 채 공통 유리 배지 면으로 */

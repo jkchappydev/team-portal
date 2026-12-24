@@ -7,6 +7,7 @@ import { ApiError } from "../api/client";
 import { Navigate } from "react-router-dom";
 import { ProfileSetup } from "./ProfileSetup";
 import { ErrorPage } from "../layout/ErrorPage";
+import { useGlassScope } from "../motion/useGlassScope";
 import { SessionExpiry } from "./SessionExpiry";
 import { SESSION_KEY, isSessionExpired } from "./sessionClock";
 
@@ -22,11 +23,12 @@ function GoogleIcon() {
   );
 }
 
-// 로그인·승인 대기 등 인증 화면 공통 카드
+// 로그인·승인 대기 등 인증 화면 공통 카드 (바탕·카드·버튼은 포털과 같은 글래스 재질)
 function AuthCard({ children }: { children: ReactNode }) {
+  useGlassScope();
   return (
-    <Center mih="100vh" p="md" bg="var(--mantine-color-default-hover)">
-      <Paper withBorder radius="lg" p={32} w="100%" maw={400} shadow="xs">
+    <Center mih="100vh" p="md">
+      <Paper withBorder p={32} w="100%" maw={400} className="glass-panel">
         {children}
       </Paper>
     </Center>
@@ -47,8 +49,13 @@ export function LoginPage({ expired = false }: { expired?: boolean }) {
           <Text size="sm" c="dimmed" ta="center">회사 Google 계정으로 로그인해 주세요</Text>
         </Stack>
         {expired && (
-          <Alert color="blue" variant="light" radius="md">
-            로그인 유지 시간이 만료되어 로그아웃되었습니다. 다시 로그인해 주세요.
+          <Alert className="login-notice" variant="default" radius="md" icon={(
+            <svg width="18" height="18" viewBox="0 0 24 24" {...iconProps}>
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5M12 8h.01" />
+            </svg>
+          )}>
+            로그인 유지 시간이 만료되어 로그아웃되었습니다. <span>다시 로그인해 주세요.</span>
           </Alert>
         )}
         {error && (
@@ -102,6 +109,7 @@ function AccessStatus({ me }: { me: AuthMe }) {
 
 // 로그인 정보를 확인하는 동안 보여주는 화면
 function AuthLoading() {
+  useGlassScope();
   return <Center h="100vh"><Loader size="sm" aria-label="불러오는 중" /></Center>;
 }
 
