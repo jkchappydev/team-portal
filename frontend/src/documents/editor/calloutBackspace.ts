@@ -86,6 +86,19 @@ export function mergeHeadingUp(editor: AnyEditor): boolean {
   return true;
 }
 
+// 노션처럼 들여쓴 하위 줄 중 마지막 문단 맨 앞에서 Backspace를 누르면 한 단계 밖으로 꺼냄
+// BlockNote 기본은 들여쓴 채로 위 줄 끝에 이어 붙임 (밖으로 나온 뒤 한 번 더 누르면 기본 동작으로 이어 붙음)
+// 아래에 같은 단계 줄이 있거나 콜아웃 본문이면 기본 동작
+export function outdentLastChild(editor: AnyEditor): boolean {
+  const selection = editor.prosemirrorState.selection;
+  if (!selection.empty || selection.$from.parentOffset !== 0) return false;
+  const { block, nextBlock, parentBlock } = editor.getTextCursorPosition();
+  if (block.type !== "paragraph" || nextBlock || !parentBlock || !TEXT_TYPES.has(parentBlock.type)) return false;
+  if (!editor.canUnnestBlock()) return false;
+  editor.unnestBlock();
+  return true;
+}
+
 // 노션처럼 빈 글 줄에서 Delete를 누르면 빈 줄만 지우고 아래 줄 형식(제목 등)은 그대로 둠
 // BlockNote 기본은 아래 줄 글을 빈 줄로 끌어와 아래 줄 형식이 빈 줄 형식(문단)으로 바뀌었음
 // 빈 줄에 하위 줄이 있거나, 바로 아래 같은 단계 글 줄이 없으면 기본 동작
@@ -105,7 +118,7 @@ export const calloutBackspaceExtension = createExtension({
   key: "calloutBackspace",
   keyboardShortcuts: {
     // 한글 조합 중에는 글자 지우기로 둠
-    Backspace: ({ editor, event }) => !event.isComposing && (liftCalloutTitle(editor) || mergeHeadingUp(editor)),
+    Backspace: ({ editor, event }) => !event.isComposing && (liftCalloutTitle(editor) || mergeHeadingUp(editor) || outdentLastChild(editor)),
     Delete: ({ editor, event }) => !event.isComposing && deleteEmptyLineForward(editor),
   },
 });

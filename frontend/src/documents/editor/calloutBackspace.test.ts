@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { BlockNoteEditor } from "@blocknote/core";
 import { editorSchema } from "./schema";
-import { deleteEmptyLineForward, liftCalloutTitle, mergeHeadingUp } from "./calloutBackspace";
+import { calloutBackspaceExtension, deleteEmptyLineForward, liftCalloutTitle, mergeHeadingUp } from "./calloutBackspace";
 
 const p = (text: string) => ({ type: "paragraph" as const, content: text });
 const text = (block: { content?: unknown }) =>
@@ -122,6 +122,59 @@ describe("제목 맨 앞 Backspace", () => {
     expect(mergeHeadingUp(editor)).toBe(false);
     editor.setTextCursorPosition(editor.document[0].id, "end");
     expect(mergeHeadingUp(editor)).toBe(false);
+  });
+});
+
+describe("들여쓴 마지막 문단 맨 앞 Backspace", () => {
+  // 실제 키 입력 순서(확장 → BlockNote 기본 동작)를 그대로 확인
+  function editorOf(content: unknown[]) {
+    const editor = BlockNoteEditor.create({
+      schema: editorSchema, initialContent: content as never, extensions: [calloutBackspaceExtension],
+    });
+    editor.mount(document.createElement("div"));
+    mounted.push(editor);
+    return editor;
+  }
+  const press = (editor: ReturnType<typeof editorOf>) => {
+    const event = new KeyboardEvent("keydown", { key: "Backspace" });
+    editor.prosemirrorView.someProp("handleKeyDown", (handle) => handle(editor.prosemirrorView, event));
+  };
+  const tree = (blocks: { content?: unknown; children: unknown[] }[]): unknown[] =>
+    blocks.map((b) => (b.children.length > 0 ? [text(b), tree(b.children as never)] : text(b)));
+
+  it("한 단계 밖으로 나가고, 한 번 더 누르면 바로 위 줄 끝에 이어 붙인다", () => {
+    const editor = editorOf([{ type: "numberedListItem", content: "열람", children: [p("저장"), p("반납")] }, p("아래")]);
+    editor.setTextCursorPosition(editor.document[0].children[1].id, "start");
+    press(editor);
+    expect(tree(editor.document)).toEqual([["열람", ["저장"]], "반납", "아래"]);
+    expect(text(editor.getTextCursorPosition().block)).toBe("반납");
+    expect(caretOffset(editor as never)).toBe(0);
+    press(editor);
+    expect(tree(editor.document)).toEqual([["열람", ["저장반납"]], "아래"]);
+    expect(caretOffset(editor as never)).toBe(2);
+  });
+
+  it("여러 단계 안쪽이면 한 번에 한 단계씩 나가고 하위 줄도 함께 옮긴다", () => {
+    const editor = editorOf([{ ...p("가"), children: [{ ...p("나"), children: [p("다"), { ...p("라"), children: [p("마")] }] }] }]);
+    editor.setTextCursorPosition(editor.document[0].children[0].children[1].id, "start");
+    press(editor);
+    expect(tree(editor.document)).toEqual([["가", [["나", ["다"]], ["라", ["마"]]]]]);
+    press(editor);
+    expect(tree(editor.document)).toEqual([["가", [["나", ["다"]]]], ["라", ["마"]]]);
+  });
+
+  it("아래에 같은 단계 줄이 있으면 위 줄 끝에 이어 붙인다", () => {
+    const editor = editorOf([{ ...p("가"), children: [p("나"), p("다"), p("라")] }]);
+    editor.setTextCursorPosition(editor.document[0].children[1].id, "start");
+    press(editor);
+    expect(tree(editor.document)).toEqual([["가", ["나다", "라"]]]);
+  });
+
+  it("콜아웃 본문 마지막 줄은 콜아웃 밖으로 나가지 않는다", () => {
+    const editor = editorOf([p("위"), { type: "callout", children: [p("제목"), p("본문"), p("끝")] }]);
+    editor.setTextCursorPosition(editor.document[1].children[2].id, "start");
+    press(editor);
+    expect(editor.document[1].children.map(text)).toEqual(["제목", "본문끝"]);
   });
 });
 
