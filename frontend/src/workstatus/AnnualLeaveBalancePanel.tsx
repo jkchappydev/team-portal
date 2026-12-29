@@ -77,6 +77,7 @@ function AnnualLeaveGauge({ title, balance, replaced, next, year }: {
       </Group>
       <Box
         className="ws-leave-gauge"
+        data-empty={totalDays <= 0 || undefined}
         role="meter"
         aria-label="연차 사용량"
         aria-valuemin={0}

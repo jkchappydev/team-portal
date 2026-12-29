@@ -3424,7 +3424,8 @@ html .laptop-card[data-reservable]:focus-visible {
 
 .ws-leave-balance {
   --ws-leave-return: var(--mantine-color-cyan-6);
-  --ws-leave-used: #5d7488;
+  --ws-leave-used: var(--mantine-color-red-6);
+  --ws-leave-left: var(--mantine-color-green-6);
   --ws-leave-track: #d1d7df;
   --ws-leave-overdrawn: var(--mantine-color-red-8);
   padding: 12px;
@@ -3435,7 +3436,6 @@ html .laptop-card[data-reservable]:focus-visible {
 
 [data-mantine-color-scheme="dark"] .ws-leave-balance {
   --ws-leave-return: var(--mantine-color-cyan-4);
-  --ws-leave-used: #708ba3;
   --ws-leave-track: #535960;
   --ws-leave-overdrawn: var(--mantine-color-red-4);
 }
@@ -3454,7 +3454,13 @@ html .laptop-card[data-reservable]:focus-visible {
   height: 5px;
   border-radius: 2px;
   overflow: hidden;
-  background-color: var(--ws-leave-track);
+  /* 바탕이 남은 연차(초록)이고 사용(빨강)·차감 예정(주황) 구간이 왼쪽부터 덮음 */
+  background: var(--glass-gauge-fill, var(--ws-leave-left));
+}
+
+/* 총 연차가 없으면 남은 연차도 없으므로 회색 */
+.ws-leave-gauge[data-empty] {
+  background: var(--ws-leave-track);
 }
 
 .ws-leave-gauge > div {
@@ -3464,10 +3470,10 @@ html .laptop-card[data-reservable]:focus-visible {
 }
 
 .ws-leave-gauge > div[data-preview="deduct"] {
-  background-color: var(--mantine-color-red-6);
+  background-color: var(--mantine-color-orange-6);
 }
 
-/* 반환 예정: 사용(초록)·차감 예정(빨강)과 구분되는 청록 + 은은한 사선 무늬 */
+/* 반환 예정: 남은 연차(초록)·사용(빨강)·차감 예정(주황)과 구분되는 청록 + 은은한 사선 무늬 */
 .ws-leave-gauge > div[data-preview="return"] {
   background-color: var(--ws-leave-return);
   background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.32) 0 2px, transparent 2px 5px);
@@ -4167,14 +4173,14 @@ html[data-glass] .server-gauge-bar[data-level="danger"] {
   background: var(--glass-gauge-danger);
 }
 
-/* 근무 상황 입력 창 잔여 연차 게이지: 사용한 구간은 모니터링 정상 막대와 같은 그라데이션,
-   차감 예정 구간은 근무 종류와 관계없이 위험 막대와 같은 빨강 */
+/* 근무 상황 입력 창 잔여 연차 게이지: 사용한 구간은 위험 막대와 같은 빨강,
+   차감 예정 구간은 근무 종류와 관계없이 경고 막대와 같은 주황 */
 html[data-glass] .ws-leave-gauge > div:not([data-preview]) {
-  background: var(--glass-gauge-fill);
+  background: var(--glass-gauge-danger);
 }
 
 html[data-glass] .ws-leave-gauge > div[data-preview="deduct"] {
-  background: var(--glass-gauge-danger);
+  background: var(--glass-gauge-warn);
 }
 
 /* 진행률 막대(주간 업무 제출, 문서 가져오기)도 모니터링 정상 막대와 같은 그라데이션 */
