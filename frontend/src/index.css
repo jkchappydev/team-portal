@@ -2847,6 +2847,10 @@ html[data-glass] .app-tab-bar > .app-tab-add.app-tab-add:not(:disabled, [data-di
 /* 목록 줄(글머리 기호·번호·체크 상자) 아래 세로선은 기호 가운데(24px 칸의 약 9.9px)에 맞춤. left만으로는 1px 단위로 붙어 오른쪽으로 치우쳐 보여 0.4px을 transform으로 당김. 기본 위치(4px)면 기호보다 왼쪽으로 튀어나와 보임 */
 :root .bn-root .bn-block:has(> .bn-block-content:is([data-content-type="bulletListItem"], [data-content-type="numberedListItem"], [data-content-type="checkListItem"])) > .bn-block-group > .bn-block-outer::before,
 :root .bn-root .bn-block:has(> .bn-block-content:is([data-content-type="bulletListItem"], [data-content-type="numberedListItem"], [data-content-type="checkListItem"])) > .bn-block-group > .bn-suggestion-decorator > .bn-block-outer::before { left: -14px; transform: translateX(-0.4px); }
+/* 표가 마지막 하위 줄이면 세로선을 표 밑변에서 끝냄 (표 아래에 늘 비워 두는 행 추가 버튼(+) 자리 22px + 블록 여백 3px 제외)
+   아래에 같은 단계 줄이 이어지면 선이 끊겨 보이지 않게 그대로 둠. 둘째 줄은 표를 마지막 하위 줄로 가진 부모의 세로선 */
+:root .bn-root .bn-block-group .bn-block-group > .bn-block-outer:last-child:has(> .bn-block > .bn-block-content[data-content-type="table"]:last-child)::before,
+:root .bn-root .bn-block-group .bn-block-group > .bn-block-outer:last-child:has(> .bn-block > .bn-block-group > .bn-block-outer:last-child > .bn-block > .bn-block-content[data-content-type="table"]:last-child)::before { clip-path: inset(0 0 25px 0); }
 :root .bn-root .bn-block-content[data-content-type="codeBlock"] { margin: 6px 0; }
 
 /* 본문 오른쪽 가장자리 목차 (노션처럼): 화면 세로 가운데에 제목마다 짧은 선, 마우스를 올리면 그 자리에서 목차 카드로 펼침 */
