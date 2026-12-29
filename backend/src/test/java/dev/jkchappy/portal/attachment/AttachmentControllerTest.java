@@ -250,6 +250,21 @@ class AttachmentControllerTest {
     assertThat(saved).startsWith("attachment").contains("filename*=UTF-8''%ED%99%94%EB%A9%B4.png");
   }
 
+  // 화면에 보이는 이미지는 브라우저에 저장해 다시 받지 않고, 내려받는 파일은 저장하지 않음
+  @Test
+  void download_onlyInlineImageIsCached() {
+    String image = upload("그림.png", "png".getBytes(), "image/png", true).getBody().replaceAll("(?s).*\"id\":(\\d+).*", "$1");
+    String file = upload("문서.txt", "a".getBytes(), "text/plain", false).getBody().replaceAll("(?s).*\"id\":(\\d+).*", "$1");
+
+    assertThat(cacheControl("/api/attachments/{id}/download", image)).contains("max-age=2592000", "private", "immutable");
+    assertThat(cacheControl("/api/attachments/{id}/download?download=true", image)).contains("no-store");
+    assertThat(cacheControl("/api/attachments/{id}/download", file)).contains("no-store");
+  }
+
+  private String cacheControl(String uri, String id) {
+    return client.get().uri(uri, id).retrieve().toEntity(byte[].class).getHeaders().getFirst(HttpHeaders.CACHE_CONTROL);
+  }
+
   @Test
   void download_invalidContentType_fallsBackToOctetStream() {
     // RestClient가 잘못된 파트 타입을 거부하므로 멀티파트 본문을 직접 구성

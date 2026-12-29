@@ -6,9 +6,11 @@ import dev.jkchappy.portal.document.dto.DocumentSummary;
 import jakarta.validation.constraints.Min;
 import dev.jkchappy.portal.member.CurrentUser;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -24,6 +26,8 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequiredArgsConstructor
 public class AttachmentController {
+
+  private static final Duration IMAGE_CACHE = Duration.ofDays(30);
 
   private final AttachmentService attachmentService;
   private final FileNodeService fileNodeService;
@@ -61,7 +65,10 @@ public class AttachmentController {
     ContentDisposition disposition = (image && !download
       ? ContentDisposition.inline() : ContentDisposition.attachment())
       .filename(attachment.getOriginalName(), StandardCharsets.UTF_8).build();
-    return ResponseEntity.ok()
+    ResponseEntity.BodyBuilder response = ResponseEntity.ok();
+    // 첨부는 번호가 같으면 내용이 바뀌지 않으므로 본문에 보이는 이미지는 다시 받지 않게 함
+    if (image && !download) response.cacheControl(CacheControl.maxAge(IMAGE_CACHE).cachePrivate().immutable());
+    return response
       .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
       .header("X-Content-Type-Options", "nosniff")
       .contentType(MediaType.parseMediaType(contentType))
