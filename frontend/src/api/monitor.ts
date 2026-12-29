@@ -40,6 +40,7 @@ export const SERVERS_STREAM_URL = "/api/monitor/servers/stream";
 
 // 주소 호출(HTTP) 또는 포트 연결(TCP) 결과
 export interface ServiceCheckDto {
+  id: number;
   // 어느 운영 서버 것인지 (서버 이름 또는 IP, null이면 포털 서버)
   server: string | null;
   name: string;
@@ -69,6 +70,25 @@ export interface ServiceStatusDto {
   apps: ServiceCheckDto[];
   databases: ServiceCheckDto[];
 }
+
+export const SERVICES_KEY = ["monitor", "services"];
+
+// 확인할 애플리케이션 (server: 서버 이름 또는 IP, null이면 포털 서버), 변경은 개발자만 가능하고 바뀐 상태 목록을 받음
+export interface MonitorTargetRequest {
+  server: string | null;
+  name: string;
+  target: string;
+}
+
+const json = (method: string, body?: unknown) => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
+
+export const createMonitorTarget = (request: MonitorTargetRequest) => apiFetch<ServiceStatusDto>("/api/monitor/targets", json("POST", request));
+export const updateMonitorTarget = (id: number, request: MonitorTargetRequest) =>
+  apiFetch<ServiceStatusDto>(`/api/monitor/targets/${id}`, json("PUT", request));
+export const deleteMonitorTarget = (id: number) => apiFetch<ServiceStatusDto>(`/api/monitor/targets/${id}`, json("DELETE"));
+// targetId 항목의 바로 앞(after면 바로 뒤)으로 옮김
+export const moveMonitorTarget = (id: number, targetId: number, after: boolean) =>
+  apiFetch<ServiceStatusDto>(`/api/monitor/targets/${id}/position`, json("PATCH", { targetId, after }));
 
 export function getServiceStatus(): Promise<ServiceStatusDto> {
   return apiFetch<ServiceStatusDto>("/api/monitor/services");

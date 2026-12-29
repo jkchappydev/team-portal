@@ -4,11 +4,17 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { waitForPage } from "../layout/waitForPage";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { getServerHistory, getGrafanaLinks, getServerStatuses, getServiceStatus } from "../api/monitor";
+import { createMonitorTarget, deleteMonitorTarget, getServerHistory, getGrafanaLinks, getServerStatuses, getServiceStatus, moveMonitorTarget, updateMonitorTarget } from "../api/monitor";
+import { useCurrentUser } from "../user/currentUser";
 import { splitServerName } from "../home/ServerMonitor";
 import { MonitoringPage } from "./MonitoringPage";
 
-vi.mock("../api/monitor", () => ({ getServerStatuses: vi.fn(), getServiceStatus: vi.fn(), getServerHistory: vi.fn(), getGrafanaLinks: vi.fn(async () => ({})) }));
+vi.mock("../user/currentUser", () => ({ useCurrentUser: vi.fn() }));
+vi.mock("../api/monitor", () => ({ SERVICES_KEY: ["monitor", "services"], createMonitorTarget: vi.fn(), updateMonitorTarget: vi.fn(),
+  deleteMonitorTarget: vi.fn(), moveMonitorTarget: vi.fn(), getServerStatuses: vi.fn(), getServiceStatus: vi.fn(), getServerHistory: vi.fn(), getGrafanaLinks: vi.fn(async () => ({})) }));
+
+const signIn = (developer: boolean) => vi.mocked(useCurrentUser).mockReturnValue(
+  { user: { id: 1, name: "홍길동", active: true, admin: true, developer }, me: null } as ReturnType<typeof useCurrentUser>);
 
 describe("MonitoringPage", () => {
   beforeAll(() => {
@@ -20,6 +26,7 @@ describe("MonitoringPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     localStorage.clear();
+    signIn(false);
     vi.mocked(getServerHistory).mockResolvedValue({ serverName: "포털 서버", range: "1h",
       from: new Date(Date.now() - 3_600_000).toISOString(), to: new Date().toISOString(), bucketSeconds: 60, points: [] });
     vi.mocked(getServerStatuses).mockResolvedValue([{ available: true, serverName: "포털 서버", osName: "Rocky Linux 8.10",
@@ -45,11 +52,11 @@ describe("MonitoringPage", () => {
       checkedAt: new Date().toISOString(),
       portalDatabase: { up: true, version: "PostgreSQL 17.6", responseMs: 3, connections: 5, sizeBytes: 48 * 1024 ** 3, message: null },
       apps: [
-        { server: null, name: "팀 포털", target: "https://team.example.com", kind: "HTTP", up: true, statusCode: 200, responseMs: 85, message: null },
-        { server: null, name: "API", target: "host.docker.internal:7001", kind: "TCP", up: false, statusCode: null, responseMs: null, message: "연결 안 됨" },
+        { id: 1, server: null, name: "팀 포털", target: "https://team.example.com", kind: "HTTP", up: true, statusCode: 200, responseMs: 85, message: null },
+        { id: 2, server: null, name: "API", target: "host.docker.internal:7001", kind: "TCP", up: false, statusCode: null, responseMs: null, message: "연결 안 됨" },
       ],
       databases: [
-        { server: null, name: "MySQL", target: "host.docker.internal:3306", kind: "TCP", up: true, statusCode: null, responseMs: 1, message: null },
+        { id: 3, server: null, name: "MySQL", target: "host.docker.internal:3306", kind: "TCP", up: true, statusCode: null, responseMs: 1, message: null },
       ],
     });
     await renderPage();
@@ -63,6 +70,79 @@ describe("MonitoringPage", () => {
     expect(within(apps).getByText("정상")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "DB" })).toBeNull();
     expect(screen.queryByText("포털 DB")).toBeNull();
+  });
+
+  describe("애플리케이션 관리", () => {
+    const check = { server: null, kind: "HTTP" as const, up: true, statusCode: 200, responseMs: 5, message: null };
+    const status = (...names: string[]) => ({ checkedAt: new Date().toISOString(), portalDatabase: null, databases: [],
+      apps: names.map((name) => ({ ...check, id: name.charCodeAt(0), name, target: `https://${name.charCodeAt(0)}.example.com` })) });
+    const id = (name: string) => name.charCodeAt(0);
+    beforeEach(() => { Element.prototype.scrollIntoView ??= () => {}; });
+
+    it("관리자여도 개발자가 아니면 추가·메뉴·끌기가 없다", async () => {
+      vi.mocked(getServiceStatus).mockResolvedValue(status("가"));
+      await renderPage();
+      expect(await screen.findByText("가")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "애플리케이션 추가" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "가 메뉴" })).toBeNull();
+      expect(document.querySelector("[data-drag-row]")).toBeNull();
+    });
+
+    it("개발자는 추가하고 주소를 수정할 수 있다", async () => {
+      signIn(true);
+      vi.mocked(getServiceStatus).mockResolvedValue(status("가"));
+      vi.mocked(createMonitorTarget).mockResolvedValue(status("가", "나"));
+      vi.mocked(updateMonitorTarget).mockResolvedValue(status("가", "나"));
+      await renderPage();
+
+      fireEvent.click(await screen.findByRole("button", { name: "애플리케이션 추가" }));
+      const add = await screen.findByRole("dialog", { name: "애플리케이션 추가" });
+      fireEvent.change(within(add).getByLabelText(/이름/), { target: { value: " 나 " } });
+      fireEvent.change(within(add).getByLabelText(/주소/), { target: { value: "https://new.example.com" } });
+      fireEvent.click(within(add).getByRole("button", { name: "추가" }));
+      await vi.waitFor(() => expect(createMonitorTarget).toHaveBeenCalledWith({ server: null, name: "나", target: "https://new.example.com" }));
+      expect(await screen.findByRole("button", { name: "나 메뉴" })).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "가 메뉴" }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: "수정" }));
+      const edit = await screen.findByRole("dialog", { name: "애플리케이션 수정" });
+      fireEvent.change(within(edit).getByLabelText(/주소/), { target: { value: "https://moved.example.com" } });
+      fireEvent.click(within(edit).getByRole("button", { name: "저장" }));
+      await vi.waitFor(() => expect(updateMonitorTarget).toHaveBeenCalledWith(id("가"), { server: null, name: "가", target: "https://moved.example.com" }));
+    });
+
+    it("개발자는 확인 후 삭제할 수 있다", async () => {
+      signIn(true);
+      vi.mocked(getServiceStatus).mockResolvedValue(status("가", "나"));
+      vi.mocked(deleteMonitorTarget).mockResolvedValue(status("나"));
+      await renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "가 메뉴" }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: "삭제" }));
+      fireEvent.click(within(await screen.findByRole("dialog", { name: "애플리케이션 삭제" })).getByRole("button", { name: "삭제" }));
+      await vi.waitFor(() => expect(deleteMonitorTarget).toHaveBeenCalledWith(id("가")));
+      await vi.waitFor(() => expect(screen.queryByRole("button", { name: "가 메뉴" })).toBeNull());
+    });
+
+    it("끌어서 순서를 바꾸면 바로 반영하고, 저장에 실패하면 되돌린다", async () => {
+      signIn(true);
+      vi.mocked(getServiceStatus).mockResolvedValue(status("가", "나", "다"));
+      let reject = (_: Error) => {};
+      vi.mocked(moveMonitorTarget).mockReturnValue(new Promise((_, fail) => { reject = fail; }));
+      await renderPage();
+      const rows = () => Array.from(document.querySelectorAll<HTMLElement>("[data-drag-row]"));
+      const names = () => rows().map((row) => row.querySelector("p")?.textContent);
+      rows().forEach((row, i) => { row.getBoundingClientRect = () => ({ top: i * 40, height: 40 }) as DOMRect; });
+
+      const dataTransfer = { setData: vi.fn(), effectAllowed: "" };
+      fireEvent.dragStart(rows()[0], { dataTransfer });
+      fireEvent.drop(rows()[2], { dataTransfer, clientY: 115 });
+      await vi.waitFor(() => expect(names()).toEqual(["나", "다", "가"]));
+      expect(moveMonitorTarget).toHaveBeenCalledWith(id("가"), id("다"), true);
+
+      reject(new Error("실패"));
+      expect(await screen.findByText("순서를 저장하지 못했습니다.")).toBeTruthy();
+      expect(names()).toEqual(["가", "나", "다"]);
+    });
   });
 
   it("아직 확인 전이면 확인 중이라고 안내하고, 대상이 없으면 설정 안내를 보여준다", async () => {
@@ -89,8 +169,8 @@ describe("MonitoringPage", () => {
       checkedAt: new Date().toISOString(),
       portalDatabase: { up: true, version: "PostgreSQL 17.6", responseMs: 3, connections: 5, sizeBytes: 1, message: null },
       apps: [
-        { ...check, server: null, name: "팀 포털", target: "https://team.example.com" },
-        { ...check, server: "10.0.0.2", name: "스쿨북스", target: "https://school.example.com" },
+        { ...check, id: 4, server: null, name: "팀 포털", target: "https://team.example.com" },
+        { ...check, id: 5, server: "10.0.0.2", name: "스쿨북스", target: "https://school.example.com" },
       ],
       databases: [],
     });

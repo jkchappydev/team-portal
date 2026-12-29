@@ -1,5 +1,6 @@
 package dev.jkchappy.portal.monitor;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -7,7 +8,8 @@ import java.util.List;
 // 모니터링 상세 화면에서 확인할 애플리케이션·DB 하나
 // target이 http(s):// 주소면 호출해 응답을, host:port면 포트 연결만 확인
 // server는 어느 운영 서버 것인지 (서버 이름 또는 IP, 없으면 포털 서버)
-record MonitorTarget(String server, Group group, String name, String target) {
+// id는 DB에 저장된 번호 (저장 전이면 null)
+record MonitorTarget(Long id, String server, Group group, String name, String target) {
 
   enum Group { APP, DB }
 
@@ -36,15 +38,19 @@ record MonitorTarget(String server, Group group, String name, String target) {
       String name = parts[1].trim();
       String target = parts[2].trim();
       if (group != null && !name.isEmpty() && isValidTarget(target)) {
-        result.add(new MonitorTarget(server, group, name, target));
+        result.add(new MonitorTarget(null, server, group, name, target));
       }
     }
     return List.copyOf(result);
   }
 
-  private static boolean isValidTarget(String target) {
+  static boolean isValidTarget(String target) {
     if (target.startsWith("http://") || target.startsWith("https://")) {
-      return true;
+      try {
+        return URI.create(target).getHost() != null;
+      } catch (IllegalArgumentException e) {
+        return false;
+      }
     }
     int colon = target.lastIndexOf(':');
     if (colon <= 0 || colon == target.length() - 1) {

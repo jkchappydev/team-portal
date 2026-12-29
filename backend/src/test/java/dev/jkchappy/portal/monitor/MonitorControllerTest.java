@@ -7,7 +7,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -30,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -60,10 +65,40 @@ class MonitorControllerTest {
   @MockitoBean
   private GrafanaLinks grafanaLinks;
 
+  @MockitoBean
+  private MonitorTargetService targetService;
+
   @BeforeEach
   void stubAuthenticatedMember() {
     lenient().when(accountService.requireActiveMemberId(anyString())).thenAnswer(invocation ->
       Long.parseLong(invocation.<String>getArgument(0).substring("test-sub-".length())));
+  }
+
+  // 목록 변경은 개발자만 (관리자여도 403), 바꾼 뒤 상태 목록을 돌려줌
+  @Test
+  void targets_onlyDeveloperCanChange() throws Exception {
+    String body = "{\"server\":null,\"name\":\"가상 서비스\",\"target\":\"https://app.example.com\"}";
+    org.mockito.Mockito.doThrow(new dev.jkchappy.portal.common.BusinessException(dev.jkchappy.portal.common.ErrorCode.FORBIDDEN))
+      .when(accountService).requireDeveloper(2L);
+    for (var request : List.of(post("/api/monitor/targets").content(body), put("/api/monitor/targets/7").content(body),
+      delete("/api/monitor/targets/7"), patch("/api/monitor/targets/7/position").content("{\"targetId\":8,\"after\":true}"))) {
+      mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON).with(ControllerTestSecurity.loginAs(2L)))
+        .andExpect(status().isForbidden());
+    }
+    org.mockito.Mockito.verifyNoInteractions(targetService);
+
+    when(serviceCheckService.applyTargetChange()).thenReturn(new ServiceStatusResponse(null, null,
+      List.of(new ServiceStatusResponse.Check(7L, null, "가상 서비스", "https://app.example.com", "HTTP", true, 200, 5L, null)), List.of()));
+    mockMvc.perform(post("/api/monitor/targets").content(body).contentType(MediaType.APPLICATION_JSON)
+        .with(ControllerTestSecurity.loginAs(1L)))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data.apps[0].id").value(7));
+    mockMvc.perform(patch("/api/monitor/targets/7/position").content("{\"targetId\":8,\"after\":true}")
+        .contentType(MediaType.APPLICATION_JSON).with(ControllerTestSecurity.loginAs(1L)))
+      .andExpect(status().isOk());
+    verify(targetService).move(7L, 8L, true);
+    mockMvc.perform(post("/api/monitor/targets").content("{\"name\":\" \",\"target\":\"\"}").contentType(MediaType.APPLICATION_JSON)
+        .with(ControllerTestSecurity.loginAs(1L)))
+      .andExpect(status().isBadRequest());
   }
 
   @Test
@@ -114,8 +149,8 @@ class MonitorControllerTest {
     when(serviceCheckService.status()).thenReturn(new ServiceStatusResponse(
       OffsetDateTime.of(2026, 11, 23, 15, 0, 0, 0, ZoneOffset.ofHours(9)),
       new ServiceStatusResponse.PortalDatabase(true, "PostgreSQL 17.6", 3L, 5, 48_000_000L, null),
-      List.of(new ServiceStatusResponse.Check(null, "팀 포털", "https://team.example.com", "HTTP", true, 200, 85L, null)),
-      List.of(new ServiceStatusResponse.Check("10.0.0.2", "MySQL", "host.docker.internal:3306", "TCP", false, null, null, "연결 안 됨"))));
+      List.of(new ServiceStatusResponse.Check(7L, null, "팀 포털", "https://team.example.com", "HTTP", true, 200, 85L, null)),
+      List.of(new ServiceStatusResponse.Check(8L, "10.0.0.2", "MySQL", "host.docker.internal:3306", "TCP", false, null, null, "연결 안 됨"))));
 
     mockMvc.perform(get("/api/monitor/services"))
       .andExpect(status().isOk())
