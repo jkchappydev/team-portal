@@ -24,7 +24,9 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @RequiredArgsConstructor
@@ -44,20 +46,31 @@ public class WbsService {
   private final MemberService memberService;
   private final HolidayService holidayService;
   private final ApplicationEventPublisher events;
+  private final PlatformTransactionManager transactionManager;
+
+  private record TasksWithNames(List<WbsTask> tasks, Map<Long, String> names) {
+  }
 
   // 작업 줄 계산 결과와 간트 차트 범위의 공휴일
-  @Transactional(readOnly = true)
+  // 공휴일은 외부 API를 기다릴 수 있어, 작업을 다 읽고 DB 연결을 돌려준 뒤 조회
   public WbsResponse get(Long documentId, LocalDate baseDate) {
-    getLiveWbs(documentId);
-    List<WbsTask> tasks = taskRepository.findByDocumentIdOrderBySortOrderAscIdAsc(documentId);
-    LocalDate[] range = range(tasks, baseDate);
+    TransactionTemplate readOnly = new TransactionTemplate(transactionManager);
+    readOnly.setReadOnly(true);
+    TasksWithNames loaded = readOnly.execute(status -> loadTasks(documentId));
+    LocalDate[] range = range(loaded.tasks(), baseDate);
     List<HolidayResponse> holidays = holidaysBetween(range[0], range[1]);
     Set<LocalDate> holidayDates = holidays.stream().map(HolidayResponse::date).collect(Collectors.toSet());
+    WbsCalculator.Result result = WbsCalculator.calculate(loaded.tasks(), holidayDates, baseDate, loaded.names());
+    return new WbsResponse(documentId, baseDate, result.summary(), result.tasks(), range[0], range[1], holidays);
+  }
+
+  // 담당자까지 모두 읽어 트랜잭션이 끝난 뒤에도 쓸 수 있게 함
+  private TasksWithNames loadTasks(Long documentId) {
+    getLiveWbs(documentId);
+    List<WbsTask> tasks = taskRepository.findByDocumentIdOrderBySortOrderAscIdAsc(documentId);
     Set<Long> memberIds = new HashSet<>();
     tasks.forEach(t -> memberIds.addAll(t.getAssigneeIds()));
-    Map<Long, String> names = memberIds.isEmpty() ? Map.of() : memberService.findNamesByIds(memberIds);
-    WbsCalculator.Result result = WbsCalculator.calculate(tasks, holidayDates, baseDate, names);
-    return new WbsResponse(documentId, baseDate, result.summary(), result.tasks(), range[0], range[1], holidays);
+    return new TasksWithNames(tasks, memberIds.isEmpty() ? Map.of() : memberService.findNamesByIds(memberIds));
   }
 
   // parentId 아래 index 위치에 새 작업 추가 (index가 없으면 맨 아래)
@@ -174,10 +187,10 @@ public class WbsService {
     }
   }
 
-  // WBS 문서의 수정자·수정 시각을 갱신하고 열려 있는 화면에 변경 알림 (작업명 검색은 검색 쿼리가 wbs_task를 직접 조회)
+  // WBS 문서의 수정자·수정 시각을 갱신하고 그 문서를 열어 둔 화면에 변경 알림 (작업명 검색은 검색 쿼리가 wbs_task를 직접 조회)
   private void afterChange(Long documentId, Long userId) {
     getLiveWbs(documentId).touch(userId);
-    events.publishEvent(new LiveUpdateEvent(LiveUpdateEvent.WBS));
+    events.publishEvent(LiveUpdateEvent.wbs(documentId));
   }
 
   // 가장 이른 시작일 3일 전이 속한 달 1일 ~ 가장 늦은 완료일 7일 뒤가 속한 달 말일 (참고 양식처럼 달 단위로 표시)
@@ -199,14 +212,7 @@ public class WbsService {
 
   // 범위 안의 공휴일 (조회 개월 수 상한을 넘으면 앞쪽부터 상한까지만)
   private List<HolidayResponse> holidaysBetween(LocalDate start, LocalDate end) {
-    List<HolidayResponse> result = new ArrayList<>();
-    YearMonth month = YearMonth.from(start);
-    YearMonth last = YearMonth.from(end);
-    for (int i = 0; !month.isAfter(last) && i < MAX_HOLIDAY_MONTHS; i++, month = month.plusMonths(1)) {
-      holidayService.findByMonth(month).stream()
-        .filter(h -> !h.date().isBefore(start) && !h.date().isAfter(end))
-        .forEach(result::add);
-    }
-    return result;
+    LocalDate limit = YearMonth.from(start).plusMonths(MAX_HOLIDAY_MONTHS - 1L).atEndOfMonth();
+    return holidayService.findBetween(start, end.isAfter(limit) ? limit : end);
   }
 }

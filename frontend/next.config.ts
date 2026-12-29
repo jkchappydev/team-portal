@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   ...(isDev
     ? {
+        // 개발 서버가 압축하면 실시간 알림(/api/live)을 모아 두고 보내지 않음 (배포에서는 nginx가 압축)
+        compress: false,
         // 로그인 리디렉션 주소가 개발 서버 주소로 만들어지도록 Host를 바꾸지 않고 넘김
         async rewrites() {
           return [

@@ -23,6 +23,11 @@ function Probe() {
   return null;
 }
 
+function WbsProbe() {
+  useLiveRefresh("wbs", [["wbs", 1]], 1);
+  return null;
+}
+
 describe("useLiveRefresh", () => {
   let client: QueryClient;
   beforeEach(() => {
@@ -57,6 +62,20 @@ describe("useLiveRefresh", () => {
     expect(client.invalidateQueries).not.toHaveBeenCalled();
     FakeEventSource.last!.dispatchEvent(new Event("open"));
     expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["workStatuses"] });
+  });
+
+  it("대상을 정하면 그 대상의 알림에만 다시 불러온다", () => {
+    render(<QueryClientProvider client={client}><WbsProbe /></QueryClientProvider>);
+    FakeEventSource.last!.dispatchEvent(new MessageEvent("wbs", { data: "2" }));
+    expect(client.invalidateQueries).not.toHaveBeenCalled();
+    FakeEventSource.last!.dispatchEvent(new MessageEvent("wbs", { data: "1" }));
+    expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["wbs", 1] });
+  });
+
+  it("대상 번호가 없는 알림(이전 서버)이면 다시 불러온다", () => {
+    render(<QueryClientProvider client={client}><WbsProbe /></QueryClientProvider>);
+    FakeEventSource.last!.dispatchEvent(new MessageEvent("wbs", { data: "wbs" }));
+    expect(client.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["wbs", 1] });
   });
 
   it("화면을 떠나면 연결을 닫는다", () => {

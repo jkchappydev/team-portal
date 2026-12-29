@@ -37,7 +37,7 @@ public class LiveUpdateHub {
   // 저장이 확정된 뒤에만 알려 다른 화면이 옛 데이터를 다시 읽지 않게 함
   @TransactionalEventListener(fallbackExecution = true)
   public void onChange(LiveUpdateEvent event) {
-    broadcast(() -> SseEmitter.event().name(event.topic()).data(event.topic()));
+    broadcast(() -> SseEmitter.event().name(event.topic()).data(event.target()));
   }
 
   // 프록시 유휴 시간 초과(기본 60초)로 끊기지 않도록 주기적으로 빈 신호 전송

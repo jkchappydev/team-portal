@@ -135,8 +135,8 @@ export function WbsBoard({ documentId }: Props) {
     placeholderData: (previous) => previous,
   });
   const { data: members = [] } = useQuery({ queryKey: ["members", false], queryFn: () => listMembers(false) });
-  // 다른 팀원이 고친 작업을 바로 반영
-  useLiveRefresh(LIVE_TOPICS.wbs, [["wbs", documentId]]);
+  // 다른 팀원이 이 WBS에서 고친 작업을 바로 반영
+  useLiveRefresh(LIVE_TOPICS.wbs, [["wbs", documentId]], documentId);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["wbs", documentId] });
   const create = useMutation({

@@ -17,17 +17,22 @@ import dev.jkchappy.portal.document.DocumentRepository;
 import dev.jkchappy.portal.document.DocumentService;
 import dev.jkchappy.portal.document.TrashService;
 import dev.jkchappy.portal.holiday.HolidayService;
+import dev.jkchappy.portal.live.LiveUpdateEvent;
 import dev.jkchappy.portal.member.MemberService;
 import dev.jkchappy.portal.space.Space;
 import dev.jkchappy.portal.space.SpaceRepository;
 import dev.jkchappy.portal.wbs.dto.WbsResponse;
 import dev.jkchappy.portal.wbs.dto.WbsRow;
 import dev.jkchappy.portal.wbs.dto.WbsTaskUpdateRequest;
+import jakarta.persistence.EntityManagerFactory;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,8 +41,11 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 // 실제 DB 제약(하위 작업·담당자 연쇄 삭제) 아래에서 WBS 작업 조작을 검증
 @DataJpaTest
@@ -45,6 +53,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Import({TestcontainersConfig.class, WbsService.class, DocumentService.class, TrashService.class, ClockConfig.class,
   dev.jkchappy.portal.member.TeamService.class, dev.jkchappy.portal.member.JdbcTeamCatalog.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
+@RecordApplicationEvents
 class WbsServiceTest {
 
   @Autowired
@@ -68,6 +77,12 @@ class WbsServiceTest {
   @Autowired
   private JdbcTemplate jdbcTemplate;
 
+  @Autowired
+  private EntityManagerFactory entityManagerFactory;
+
+  @Autowired
+  private ApplicationEvents applicationEvents;
+
   @MockitoBean
   private MemberService memberService;
 
@@ -86,7 +101,7 @@ class WbsServiceTest {
     Map<Long, String> names = new HashMap<>();
     names.put(memberId, "홍길동");
     when(memberService.findNamesByIds(anyCollection())).thenReturn(names);
-    when(holidayService.findByMonth(any())).thenReturn(List.of());
+    when(holidayService.findBetween(any(), any())).thenReturn(List.of());
   }
 
   private Long wbs() {
@@ -105,6 +120,55 @@ class WbsServiceTest {
 
   private List<String> names(WbsResponse response) {
     return response.tasks().stream().map(WbsRow::name).toList();
+  }
+
+  // 작업 수만큼 담당자 쿼리가 늘지 않음
+  @Test
+  void get_queryCountDoesNotGrowWithTaskCount() {
+    long small = queriesToGet(2);
+    long large = queriesToGet(30);
+
+    assertThat(large).isEqualTo(small);
+  }
+
+  private long queriesToGet(int taskCount) {
+    Long docId = wbs();
+    for (int i = 0; i < taskCount; i++) {
+      Long id = wbsService.createTask(docId, null, null, 1L);
+      wbsService.updateTask(id, leaf("작업 " + i, "2023-06-01", "2023-06-02", 0, List.of(memberId)), 1L);
+    }
+    Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+    statistics.setStatisticsEnabled(true);
+    statistics.clear();
+    WbsResponse response = wbsService.get(docId, LocalDate.of(2023, 6, 1));
+    assertThat(response.tasks()).hasSize(taskCount)
+      .allSatisfy(row -> assertThat(row.assignees()).hasSize(1));
+    return statistics.getPrepareStatementCount();
+  }
+
+  // 외부 공휴일 API를 기다리는 동안 DB 연결을 잡고 있지 않음
+  @Test
+  void get_readsHolidaysOutsideTransaction() {
+    Long docId = wbs();
+    List<Boolean> inTransaction = new ArrayList<>();
+    when(holidayService.findBetween(any(), any())).thenAnswer(invocation -> {
+      inTransaction.add(TransactionSynchronizationManager.isActualTransactionActive());
+      return List.of();
+    });
+
+    wbsService.get(docId, LocalDate.of(2023, 6, 1));
+
+    assertThat(inTransaction).containsExactly(false);
+  }
+
+  @Test
+  void change_notifiesWithDocumentId() {
+    Long docId = wbs();
+    applicationEvents.clear();
+
+    wbsService.createTask(docId, null, null, 1L);
+
+    assertThat(applicationEvents.stream(LiveUpdateEvent.class)).containsExactly(LiveUpdateEvent.wbs(docId));
   }
 
   @Test

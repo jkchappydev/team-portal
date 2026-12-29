@@ -18,6 +18,7 @@ import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 // WBS 문서 안의 작업 (하위 작업이 있으면 날짜·진척률은 하위에서 계산)
 @Entity
@@ -55,6 +56,8 @@ public class WbsTask extends BaseEntity {
   @Column(nullable = false, precision = 4, scale = 1)
   private BigDecimal progress = BigDecimal.ZERO;
 
+  // 작업마다 따로 조회하지 않고 100개씩 묶어 읽음
+  @BatchSize(size = 100)
   @ElementCollection
   @CollectionTable(name = "wbs_task_assignee", joinColumns = @JoinColumn(name = "task_id"))
   @Column(name = "member_id")

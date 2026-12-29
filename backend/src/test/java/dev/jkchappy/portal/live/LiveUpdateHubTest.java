@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -29,6 +30,22 @@ class LiveUpdateHubTest {
     hub.onChange(new LiveUpdateEvent(LiveUpdateEvent.WORK_STATUS));
 
     assertThat(hub.subscriberCount()).isEqualTo(1);
+  }
+
+  // 화면이 자기 문서의 알림만 골라 받을 수 있도록 문서 번호를 보냄
+  @Test
+  void onChange_wbs_sendsDocumentId() {
+    List<String> sent = new ArrayList<>();
+    LiveUpdateHub hub = new LiveUpdateHub() {
+      @Override
+      void broadcast(Supplier<SseEmitter.SseEventBuilder> event) {
+        event.get().build().forEach(part -> sent.add(String.valueOf(part.getData())));
+      }
+    };
+
+    hub.onChange(LiveUpdateEvent.wbs(7L));
+
+    assertThat(String.join("", sent)).contains("event:wbs").contains("data:7");
   }
 
   // 같은 이벤트를 여러 연결에 다시 보내면 줄바꿈이 쌓이므로 연결마다 새 이벤트를 만듦

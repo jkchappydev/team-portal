@@ -7,7 +7,8 @@ export const LIVE_TOPICS = { workStatus: "work-status", wbs: "wbs" } as const;
 
 // 화면이 열려 있는 동안 서버의 변경 알림(SSE)을 받아 해당 데이터를 다시 불러옴
 // 끊겼다 다시 연결되면 그 사이 놓친 변경이 있을 수 있어 한 번 더 불러옴
-export function useLiveRefresh(topic: string, queryKeys: QueryKey[]): void {
+// target을 정하면 그 대상(예: WBS 문서 번호)의 알림에만 다시 불러옴
+export function useLiveRefresh(topic: string, queryKeys: QueryKey[], target?: number): void {
   const queryClient = useQueryClient();
   // 배열이 렌더마다 새로 만들어져도 연결을 다시 열지 않도록 문자열로 비교
   const keys = JSON.stringify(queryKeys);
@@ -26,11 +27,17 @@ export function useLiveRefresh(topic: string, queryKeys: QueryKey[]): void {
       opened = true;
     };
     source.addEventListener("open", onOpen);
-    source.addEventListener(topic, refresh);
+    const onChange = (event: Event) => {
+      const changed = (event as MessageEvent<string>).data;
+      // 대상 번호를 보내지 않는 이전 서버는 알림 종류를 그대로 보내므로 다시 불러옴
+      if (target !== undefined && changed !== topic && changed !== String(target)) return;
+      refresh();
+    };
+    source.addEventListener(topic, onChange);
     return () => {
       source.removeEventListener("open", onOpen);
-      source.removeEventListener(topic, refresh);
+      source.removeEventListener(topic, onChange);
       source.close();
     };
-  }, [queryClient, topic, keys]);
+  }, [queryClient, topic, keys, target]);
 }

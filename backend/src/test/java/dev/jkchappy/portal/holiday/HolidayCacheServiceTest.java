@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.jkchappy.portal.TestcontainersConfig;
 import dev.jkchappy.portal.common.ClockConfig;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -28,6 +30,9 @@ class HolidayCacheServiceTest {
   private HolidayCacheService cacheService;
 
   @Autowired
+  private HolidayMonthSyncRepository syncRepository;
+
+  @Autowired
   private PlatformTransactionManager transactionManager;
 
   @Test
@@ -40,7 +45,34 @@ class HolidayCacheServiceTest {
     readOnly.executeWithoutResult(status ->
       cacheService.replace(june, List.of(new HolidayData(LocalDate.of(2023, 6, 6), "현충일"))));
 
-    assertThat(cacheService.findByMonth(june)).extracting(Holiday::getName).containsExactly("현충일");
-    assertThat(cacheService.isFresh(june)).isTrue();
+    assertThat(cacheService.findBetween(june.atDay(1), june.atEndOfMonth())).extracting(Holiday::getName)
+      .containsExactly("현충일");
+  }
+
+  // 이미 저장된 공휴일이 그대로 있는 달도 다시 받아 갱신할 수 있어야 함
+  @Test
+  void replace_sameHolidayAgain_updatesMonth() {
+    YearMonth october = YearMonth.of(2022, 10);
+    HolidayData kept = new HolidayData(LocalDate.of(2022, 10, 3), "개천절");
+    cacheService.replace(october, List.of(kept));
+
+    cacheService.replace(october, List.of(kept, new HolidayData(LocalDate.of(2022, 10, 10), "대체공휴일")));
+
+    assertThat(cacheService.findBetween(october.atDay(1), october.atEndOfMonth())).extracting(Holiday::getName)
+      .containsExactly("개천절", "대체공휴일");
+  }
+
+  @Test
+  void findSyncState_separatesMissingAndStaleMonths() {
+    YearMonth fresh = YearMonth.of(2021, 1);
+    YearMonth stale = YearMonth.of(2021, 2);
+    YearMonth missing = YearMonth.of(2021, 3);
+    cacheService.replace(fresh, List.of());
+    syncRepository.save(HolidayMonthSync.create(stale, Instant.now().minus(Duration.ofHours(25))));
+
+    HolidayCacheService.SyncState state = cacheService.findSyncState(List.of(fresh, stale, missing));
+
+    assertThat(state.missing()).containsExactly(missing);
+    assertThat(state.stale()).containsExactly(stale);
   }
 }
