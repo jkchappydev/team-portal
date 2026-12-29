@@ -259,7 +259,6 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
           memberId={memberId}
           replaced={replaced}
           next={next}
-          previewColor={type === null ? undefined : chipBarColor(TYPE_COLORS[type])}
         />
       </div>
       {/* 삭제는 되돌릴 수 없으므로 한 번 더 확인 (연락처·양식 삭제 확인 창과 같은 모양, 등록 창 위에 겹쳐 열림) */}

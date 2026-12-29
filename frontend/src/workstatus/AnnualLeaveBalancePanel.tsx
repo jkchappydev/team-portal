@@ -17,11 +17,9 @@ interface BalancePanelProps {
   replaced: LeaveItem | null;
   // 입력 중인 근무 상황 (종류를 고르기 전이면 없음)
   next: LeaveItem | null;
-  // 늘어나는 차감 구간 색 (고른 근무 종류 색)
-  previewColor: string | undefined;
 }
 
-export function AnnualLeaveBalancePanel({ year, memberId, replaced, next, previewColor }: BalancePanelProps) {
+export function AnnualLeaveBalancePanel({ year, memberId, replaced, next }: BalancePanelProps) {
   const { data: balance, isPending, isError } = useQuery({
     ...memberAnnualLeaveQuery(year, Number(memberId)),
     enabled: memberId !== null,
@@ -31,7 +29,7 @@ export function AnnualLeaveBalancePanel({ year, memberId, replaced, next, previe
 
   return (
     <Stack component="section" className="ws-leave-balance" aria-label="잔여 연차" gap={8}>
-      {balance ? <AnnualLeaveGauge title={title} balance={balance} replaced={replaced} next={next} year={year} previewColor={previewColor} /> : (
+      {balance ? <AnnualLeaveGauge title={title} balance={balance} replaced={replaced} next={next} year={year} /> : (
         <>
           <Text component="h3" size="sm" fw={500} m={0}>{title}</Text>
           {!memberId ? <Text size="xs" c="dimmed">대상자를 선택해 주세요.</Text>
@@ -46,13 +44,12 @@ export function AnnualLeaveBalancePanel({ year, memberId, replaced, next, previe
   );
 }
 
-function AnnualLeaveGauge({ title, balance, replaced, next, year, previewColor }: {
+function AnnualLeaveGauge({ title, balance, replaced, next, year }: {
   title: string;
   balance: AnnualLeaveSummaryDto;
   replaced: LeaveItem | null;
   next: LeaveItem | null;
   year: number;
-  previewColor: string | undefined;
 }) {
   const { totalDays } = balance;
   // 오늘까지는 사용한 날, 이후는 쓸 날로 나눠 계산 (브라우저 날짜 기준)
@@ -88,9 +85,9 @@ function AnnualLeaveGauge({ title, balance, replaced, next, year, previewColor }
         aria-valuetext={`총 ${dayFormat.format(totalDays)}일 중 ${dayFormat.format(projectedDays)}일 ${changed ? "사용 예상" : "사용"}`}
       >
         <div style={{ width: `${usedWidth}%` }} />
-        {/* 반환 예정은 근무 종류 색과 겹치지 않게 청록 사선 무늬 (index.css .ws-leave-gauge) */}
+        {/* 반환 예정은 사용·차감 예정 색과 겹치지 않게 청록 사선 무늬 (index.css .ws-leave-gauge) */}
         {returnWidth > 0 && <div data-preview="return" style={{ width: `${returnWidth}%` }} />}
-        {deductWidth > 0 && <div data-preview="deduct" style={{ width: `${deductWidth}%`, backgroundColor: previewColor }} />}
+        {deductWidth > 0 && <div data-preview="deduct" style={{ width: `${deductWidth}%` }} />}
       </Box>
       <Stack gap={2} c="var(--glass-text-2, var(--mantine-color-dimmed))">
         <Text size="xs">총 {dayFormat.format(totalDays)}일 중 {dayFormat.format(usedDays)}일 사용</Text>

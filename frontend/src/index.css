@@ -2512,7 +2512,7 @@ body.bn-column-resizing {
   display: block;
   height: 100%;
   border-radius: var(--radius-2xs);
-  background: var(--mantine-primary-color-filled);
+  background: var(--mantine-color-green-6);
   transition: width 1.2s ease-in-out;
 }
 .server-gauge-bar[data-level="warn"] { background: var(--mantine-color-orange-6); }
@@ -3463,7 +3463,11 @@ html .laptop-card[data-reservable]:focus-visible {
   background-color: var(--ws-leave-used);
 }
 
-/* 반환 예정: 근무 종류 색과 구분되는 청록 + 은은한 사선 무늬 */
+.ws-leave-gauge > div[data-preview="deduct"] {
+  background-color: var(--mantine-color-red-6);
+}
+
+/* 반환 예정: 사용(초록)·차감 예정(빨강)과 구분되는 청록 + 은은한 사선 무늬 */
 .ws-leave-gauge > div[data-preview="return"] {
   background-color: var(--ws-leave-return);
   background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.32) 0 2px, transparent 2px 5px);
@@ -3614,7 +3618,7 @@ html[data-glass] {
   --glass-check-on-border: rgb(var(--atm-fog) / 0.6);
   --glass-check-icon: #fff;
   --glass-thumb: #e4eaec;
-  --glass-gauge-fill: linear-gradient(90deg, #8f9ca1, #f3f6f7);
+  --glass-gauge-fill: linear-gradient(90deg, var(--mantine-color-green-8), var(--mantine-color-green-4));
   /* 경고·위험 막대도 같은 방향(왼쪽 어둡게 → 오른쪽 밝게)의 그라데이션, 색 의미는 유지 */
   --glass-gauge-warn: linear-gradient(90deg, var(--mantine-color-orange-8), var(--mantine-color-orange-4));
   --glass-gauge-danger: linear-gradient(90deg, var(--mantine-color-red-8), var(--mantine-color-red-4));
@@ -3739,7 +3743,7 @@ html[data-glass][data-mantine-color-scheme="light"] {
   --glass-check-on-bg: rgb(28 30 34 / 0.9);
   --glass-check-on-border: rgb(28 30 34 / 0.92);
   --glass-thumb: #fff;
-  --glass-gauge-fill: linear-gradient(90deg, #a3abb8, #5b6475);
+  --glass-gauge-fill: linear-gradient(90deg, var(--mantine-color-green-4), var(--mantine-color-green-7));
   --glass-gauge-warn: linear-gradient(90deg, var(--mantine-color-orange-4), var(--mantine-color-orange-7));
   --glass-gauge-danger: linear-gradient(90deg, var(--mantine-color-red-4), var(--mantine-color-red-7));
   --glass-alert-fill: 100%;
@@ -4145,7 +4149,7 @@ html[data-glass] .mantine-Button-root.danger-button[data-spotlight] {
   --glare-a: 1;
 }
 
-/* 6. 모니터링 막대: 은빛 선 (번지는 빛 없음), 경고·위험 색은 의미라 유지 */
+/* 6. 모니터링 막대: 정상은 초록, 경고는 주황, 위험은 빨강 그라데이션 (번지는 빛 없음) */
 html[data-glass] .server-gauge-track {
   background: rgb(var(--atm-fog) / 0.08);
   overflow: visible;
@@ -4164,13 +4168,18 @@ html[data-glass] .server-gauge-bar[data-level="danger"] {
 }
 
 /* 근무 상황 입력 창 잔여 연차 게이지: 사용한 구간은 모니터링 정상 막대와 같은 그라데이션,
-   차감 예정 구간은 근무 종류 색(인라인)을 그대로 두고 같은 방향의 명암만 얹음 */
+   차감 예정 구간은 근무 종류와 관계없이 위험 막대와 같은 빨강 */
 html[data-glass] .ws-leave-gauge > div:not([data-preview]) {
   background: var(--glass-gauge-fill);
 }
 
-html[data-glass] .ws-leave-gauge > div[data-preview] {
-  background-image: linear-gradient(90deg, rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.22));
+html[data-glass] .ws-leave-gauge > div[data-preview="deduct"] {
+  background: var(--glass-gauge-danger);
+}
+
+/* 진행률 막대(주간 업무 제출, 문서 가져오기)도 모니터링 정상 막대와 같은 그라데이션 */
+html[data-glass] .mantine-Progress-section {
+  background: var(--glass-gauge-fill);
 }
 
 html[data-glass] .ws-leave-gauge > div[data-preview="return"] {
