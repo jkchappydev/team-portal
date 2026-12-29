@@ -26,10 +26,10 @@ const EVENT_OPTIONS = [
   ...(Object.entries(EVENT_LABELS) as [AccessEvent, string][]).map(([value, label]) => ({ value, label })),
 ];
 
-// 관리자 접근 기록: 로그인·로그아웃·링크 계정 정보 조회를 최신순으로 (1년 보관)
+// 개발자 전용 접근 기록: 로그인·로그아웃·링크 계정 정보 조회를 최신순으로 (1년 보관)
 export function AccessLogsPage() {
   const { user } = useCurrentUser();
-  const admin = !!user?.admin;
+  const developer = !!user?.developer;
   const [days, setDays] = useState("7");
   const [eventFilter, setEventFilter] = useState("");
   const [memberId, setMemberId] = useState<string | null>(null);
@@ -49,21 +49,21 @@ export function AccessLogsPage() {
   const logsQuery = useQuery({
     queryKey: [...ACCESS_LOGS_KEY, search],
     queryFn: () => searchAccessLogs(search),
-    enabled: admin,
+    enabled: developer,
     // 쪽·조건을 바꾸는 동안 이전 목록을 남겨 화면이 비지 않게
     placeholderData: keepPreviousData,
   });
   const { data, error, isFetching } = logsQuery;
-  const { data: members = [] } = useQuery({ queryKey: ["members", true], queryFn: () => listMembers(true), enabled: admin });
+  const { data: members = [] } = useQuery({ queryKey: ["members", true], queryFn: () => listMembers(true), enabled: developer });
 
   // 조건을 바꾸면 첫 쪽부터
   const change = <T,>(set: (value: T) => void) => (value: T) => { set(value); setPage(0); };
 
-  if (!admin) {
+  if (!developer) {
     return (
       <Stack maw={PAGE_MAX_WIDTH} gap="xl">
         <PageHeader><PageTitle>접근 기록</PageTitle></PageHeader>
-        <Alert color="gray">관리자만 조회할 수 있습니다.</Alert>
+        <Alert color="gray">개발자만 조회할 수 있습니다.</Alert>
       </Stack>
     );
   }

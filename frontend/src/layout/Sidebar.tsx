@@ -173,7 +173,8 @@ export function Sidebar({ user }: Props) {
               </Group>
               <Stack gap={0}>
                 <SidebarMenuLink to="/members" label="부서 관리" icon={<UserCogIcon />} />
-                <SidebarMenuLink to="/access-logs" label="접근 기록" icon={<ShieldCheckIcon />} />
+                {/* 접근 기록은 개발자에게만 보임 */}
+                {user.developer && <SidebarMenuLink to="/access-logs" label="접근 기록" icon={<ShieldCheckIcon />} />}
                 <SidebarTeamSwitch />
               </Stack>
             </>

@@ -74,11 +74,11 @@ public class AccountService {
     if (!isAdmin(memberId)) throw new BusinessException(ErrorCode.ADMIN_REQUIRED);
   }
 
-  // 개발자 권한을 주거나 빼는 것은 개발자만
+  // 개발자 권한 변경, 접근 기록 조회는 개발자만
   @Transactional(readOnly = true)
   public void requireDeveloper(Long memberId) {
     boolean developer = members.findById(memberId).map(m -> m.isActive() && m.isDeveloper()).orElse(false);
-    if (!developer) throw new BusinessException(ErrorCode.FORBIDDEN, "개발자만 개발자 권한을 바꿀 수 있습니다.");
+    if (!developer) throw new BusinessException(ErrorCode.FORBIDDEN, "개발자 권한이 필요합니다.");
   }
 
   // 마지막 개발자는 권한을 뺄 수 없음

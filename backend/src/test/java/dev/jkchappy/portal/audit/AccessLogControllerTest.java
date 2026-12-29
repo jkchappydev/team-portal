@@ -45,20 +45,20 @@ class AccessLogControllerTest {
       Long.parseLong(invocation.<String>getArgument(0).substring("test-sub-".length())));
   }
 
-  // 관리자가 아니면 403, 조회하지 않음
+  // 개발자가 아니면 (관리자여도) 403, 조회하지 않음
   @Test
-  void search_nonAdmin_returns403() throws Exception {
-    doThrow(new BusinessException(ErrorCode.ADMIN_REQUIRED)).when(accountService).requireAdmin(2L);
+  void search_nonDeveloper_returns403() throws Exception {
+    doThrow(new BusinessException(ErrorCode.FORBIDDEN)).when(accountService).requireDeveloper(2L);
 
     mockMvc.perform(get("/api/admin/access-logs").with(loginAs(2L)))
       .andExpect(status().isForbidden())
-      .andExpect(jsonPath("$.error.code").value("ADMIN_REQUIRED"));
+      .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
     verifyNoInteractions(queries);
   }
 
   // 조건을 그대로 넘김 (기본 기간 7일, 첫 쪽)
   @Test
-  void search_admin_passesConditions() throws Exception {
+  void search_developer_passesConditions() throws Exception {
     var expected = new AccessLogQueryService.Search(30, AccessEvent.LOGIN_DENIED, true, 5L, "gmail", 2);
     when(queries.search(expected)).thenReturn(new AccessLogPage(List.of(), 2, 3, 120));
 
@@ -67,7 +67,7 @@ class AccessLogControllerTest {
         .param("memberId", "5").param("keyword", "gmail").param("page", "2"))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.data.totalCount").value(120));
-    verify(accountService).requireAdmin(1L);
+    verify(accountService).requireDeveloper(1L);
   }
 
   @Test

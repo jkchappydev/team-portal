@@ -87,7 +87,7 @@ class AdminControllerTest {
   // 관리자여도 개발자가 아니면 개발자 권한을 바꿀 수 없음
   @Test
   void nonDeveloperCannotChangeDeveloperRole() throws Exception {
-    doThrow(new BusinessException(ErrorCode.FORBIDDEN, "개발자만 개발자 권한을 바꿀 수 있습니다."))
+    doThrow(new BusinessException(ErrorCode.FORBIDDEN, "개발자 권한이 필요합니다."))
       .when(accounts).requireDeveloper(1L);
     mvc.perform(patch("/api/admin/members/2/developer").with(loginAs(1))
       .contentType(MediaType.APPLICATION_JSON).content("{\"developer\":true}"))

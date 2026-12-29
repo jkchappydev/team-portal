@@ -31,7 +31,7 @@ describe("AccessLogsPage", () => {
     })) as unknown as typeof window.matchMedia;
   });
   beforeEach(() => {
-    vi.mocked(useCurrentUser).mockReturnValue({ user: { id: 1, name: "관리자", active: true, admin: true }, me: null } as ReturnType<typeof useCurrentUser>);
+    vi.mocked(useCurrentUser).mockReturnValue({ user: { id: 1, name: "개발자", active: true, admin: true, developer: true }, me: null } as ReturnType<typeof useCurrentUser>);
   });
   afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
@@ -71,11 +71,11 @@ describe("AccessLogsPage", () => {
       { days: 7, event: null, warningOnly: true, memberId: null, keyword: "", page: 0 }));
   });
 
-  it("관리자가 아니면 조회하지 않고 안내만 보여 준다", () => {
-    vi.mocked(useCurrentUser).mockReturnValue({ user: { id: 2, name: "팀원", active: true, admin: false }, me: null } as ReturnType<typeof useCurrentUser>);
+  it("관리자여도 개발자가 아니면 조회하지 않고 안내만 보여 준다", () => {
+    vi.mocked(useCurrentUser).mockReturnValue({ user: { id: 2, name: "관리자", active: true, admin: true, developer: false }, me: null } as ReturnType<typeof useCurrentUser>);
     renderPage();
 
-    expect(screen.getByText("관리자만 조회할 수 있습니다.")).toBeTruthy();
+    expect(screen.getByText("개발자만 조회할 수 있습니다.")).toBeTruthy();
     expect(searchAccessLogs).not.toHaveBeenCalled();
   });
 

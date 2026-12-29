@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-// 접근 기록 조회 (관리자 전용)
+// 접근 기록 조회 (개발자 전용)
 @RestController
 @RequestMapping("/api/admin/access-logs")
 @RequiredArgsConstructor
@@ -27,7 +27,7 @@ public class AccessLogController {
     @RequestParam(required = false) Long memberId,
     @RequestParam(required = false) String keyword,
     @RequestParam(defaultValue = "0") int page) {
-    accounts.requireAdmin(userId);
+    accounts.requireDeveloper(userId);
     return ApiResponse.ok(queries.search(new AccessLogQueryService.Search(days, event, warningOnly, memberId, keyword, page)));
   }
 }
