@@ -1,19 +1,13 @@
 import { Group, ScrollArea, Stack, Text, UnstyledButton } from "@mantine/core";
 import { ToneBadge } from "../members/RankBadge";
-import type { BadgeTone } from "../members/RankBadge";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { markAllWorkStatusNoticesRead, markWorkStatusNoticeRead } from "../api/notifications";
-import type { WorkStatusNoticeAction, WorkStatusNoticeDto } from "../api/notifications";
+import type { WorkStatusNoticeDto } from "../api/notifications";
+import { ACTION_BADGES } from "../workstatus/actionBadges";
 import { formatDateRange } from "../workstatus/calendar";
 import { formatRelative } from "./updateFormat";
 import { WORK_STATUS_NOTICES_KEY } from "./useMarkDocumentRead";
-
-const ACTION_BADGES: Record<WorkStatusNoticeAction, { label: string; tone: BadgeTone }> = {
-  CREATED: { label: "등록", tone: "teal" },
-  UPDATED: { label: "수정", tone: "blue" },
-  DELETED: { label: "삭제", tone: "red" },
-};
 
 // 수정 알림 종 안의 "근무 상황 변경" 칸
 // 누르면 그 알림을 확인 처리하고 해당 달 근무 상황표로 이동

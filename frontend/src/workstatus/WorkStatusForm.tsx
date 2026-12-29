@@ -9,6 +9,7 @@ import { leaveChain } from "./leaveChain";
 import { DEFAULT_END_TIME, DEFAULT_START_TIME, buildTimeOptions } from "./timeOptions";
 import { workStatusMonthQuery } from "./monthQueries";
 import { AnnualLeaveBalancePanel } from "./AnnualLeaveBalancePanel";
+import { WorkStatusHistoryPanel } from "./WorkStatusHistoryPanel";
 import { DateField } from "../layout/DateField";
 
 // 종류별 입력 규칙 (백엔드 WorkStatusValidator와 동일)
@@ -254,12 +255,15 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
     <Stack>
       <div className="ws-form-layout">
         {fields}
-        <AnnualLeaveBalancePanel
-          year={leaveYear}
-          memberId={memberId}
-          replaced={replaced}
-          next={next}
-        />
+        <Stack gap={12} miw={0}>
+          <AnnualLeaveBalancePanel
+            year={leaveYear}
+            memberId={memberId}
+            replaced={replaced}
+            next={next}
+          />
+          <WorkStatusHistoryPanel workStatusId={editing?.id ?? null} memberId={memberId} />
+        </Stack>
       </div>
       {/* 삭제는 되돌릴 수 없으므로 한 번 더 확인 (연락처·양식 삭제 확인 창과 같은 모양, 등록 창 위에 겹쳐 열림) */}
       <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title="근무 상황 삭제" centered>

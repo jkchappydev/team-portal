@@ -3440,6 +3440,29 @@ html .laptop-card[data-reservable]:focus-visible {
   --ws-leave-overdrawn: var(--mantine-color-red-4);
 }
 
+/* 변경 이력: 잔여 연차 칸과 같은 면, 길어지면 목록만 스크롤 */
+.ws-history {
+  padding: 12px;
+  border: 1px solid var(--glass-input-border, var(--sheet-line));
+  border-radius: var(--radius-md);
+  background: var(--glass-panel-fill, var(--mantine-color-body));
+}
+
+.ws-history-list {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.ws-history-list > li + li {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
 .ws-leave-remaining {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

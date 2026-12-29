@@ -47,7 +47,24 @@ class WorkStatusControllerTest {
   private WorkStatusService workStatusService;
 
   @MockitoBean
+  private WorkStatusHistoryService historyService;
+
+  @MockitoBean
   private MemberService memberService;
+
+  @Test
+  void history_returnsMemberAndItemHistory() throws Exception {
+    var entry = new dev.jkchappy.portal.workstatus.dto.WorkStatusHistoryResponse("log-1", WorkStatusAction.CREATED, "홍길동",
+      java.time.Instant.parse("2026-12-29T01:00:00Z"), null, null);
+    when(historyService.findByMember(2L, 1L)).thenReturn(List.of(entry));
+    when(historyService.findByWorkStatus(7L, 1L)).thenReturn(List.of(entry));
+
+    mockMvc.perform(get("/api/work-statuses/history").param("memberId", "2").with(loginAs(1L)))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].actorName").value("홍길동"));
+    mockMvc.perform(get("/api/work-statuses/7/history").with(loginAs(1L)))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].action").value("CREATED"));
+    mockMvc.perform(get("/api/work-statuses/7/history")).andExpect(status().isUnauthorized());
+  }
 
   @Test
   void create_withoutUserHeader_returns401() throws Exception {
