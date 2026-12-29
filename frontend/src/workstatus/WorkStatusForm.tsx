@@ -9,7 +9,7 @@ import { leaveChain } from "./leaveChain";
 import { DEFAULT_END_TIME, DEFAULT_START_TIME, buildTimeOptions } from "./timeOptions";
 import { workStatusMonthQuery } from "./monthQueries";
 import { AnnualLeaveBalancePanel } from "./AnnualLeaveBalancePanel";
-import { WorkStatusHistoryPanel } from "./WorkStatusHistoryPanel";
+import { formatDateTime } from "../documents/format";
 import { DateField } from "../layout/DateField";
 
 // 종류별 입력 규칙 (백엔드 WorkStatusValidator와 동일)
@@ -262,7 +262,18 @@ function FormBody({ onClose, editing, defaultDate, currentUserId, canManageOther
             replaced={replaced}
             next={next}
           />
-          <WorkStatusHistoryPanel workStatusId={editing?.id ?? null} memberId={memberId} />
+          {editing && (
+            <Stack gap={4} px={12}>
+              <Group justify="space-between" gap={8}>
+                <Text size="xs" c="dimmed">등록일</Text>
+                <Text size="xs">{formatDateTime(editing.createdAt)}</Text>
+              </Group>
+              <Group justify="space-between" gap={8}>
+                <Text size="xs" c="dimmed">최종 수정일</Text>
+                <Text size="xs">{formatDateTime(editing.updatedAt)}</Text>
+              </Group>
+            </Stack>
+          )}
         </Stack>
       </div>
       {/* 삭제는 되돌릴 수 없으므로 한 번 더 확인 (연락처·양식 삭제 확인 창과 같은 모양, 등록 창 위에 겹쳐 열림) */}

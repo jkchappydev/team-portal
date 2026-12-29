@@ -26,6 +26,8 @@ export function AnnualLeaveBalancePanel({ year, memberId, replaced, next }: Bala
     staleTime: 30_000,
   });
   const title = `${year}년 잔여 연차`;
+  // 총 연차를 등록하지 않은 사람(예: 팀에 속하지 않은 상무)은 잔여를 계산할 수 없으므로 표시하지 않음 (0일에서 빼면 음수로 보임)
+  if (balance && balance.confirmedDays === 0 && balance.carriedDays === 0) return null;
 
   return (
     <Stack component="section" className="ws-leave-balance" aria-label="잔여 연차" gap={8}>

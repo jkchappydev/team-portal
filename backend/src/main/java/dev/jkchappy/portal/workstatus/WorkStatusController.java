@@ -4,7 +4,6 @@ import dev.jkchappy.portal.common.ApiResponse;
 import dev.jkchappy.portal.common.BusinessException;
 import dev.jkchappy.portal.common.ErrorCode;
 import dev.jkchappy.portal.member.CurrentUser;
-import dev.jkchappy.portal.workstatus.dto.WorkStatusHistoryResponse;
 import dev.jkchappy.portal.workstatus.dto.WorkStatusRequest;
 import dev.jkchappy.portal.workstatus.dto.WorkStatusResponse;
 import jakarta.validation.Valid;
@@ -27,7 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class WorkStatusController {
 
   private final WorkStatusService workStatusService;
-  private final WorkStatusHistoryService historyService;
 
   @GetMapping
   public ApiResponse<List<WorkStatusResponse>> list(@RequestParam int year, @RequestParam int month) {
@@ -36,18 +34,6 @@ public class WorkStatusController {
       throw new BusinessException(ErrorCode.INVALID_INPUT, "연도 또는 월이 올바르지 않습니다.");
     }
     return ApiResponse.ok(workStatusService.findByMonth(YearMonth.of(year, month)));
-  }
-
-  // 등록 창: 대상자의 최근 변경 이력
-  @GetMapping("/history")
-  public ApiResponse<List<WorkStatusHistoryResponse>> memberHistory(@RequestParam Long memberId, @CurrentUser Long userId) {
-    return ApiResponse.ok(historyService.findByMember(memberId, userId));
-  }
-
-  // 수정 창: 근무 상황 한 건의 변경 이력
-  @GetMapping("/{id}/history")
-  public ApiResponse<List<WorkStatusHistoryResponse>> history(@PathVariable Long id, @CurrentUser Long userId) {
-    return ApiResponse.ok(historyService.findByWorkStatus(id, userId));
   }
 
   @PostMapping

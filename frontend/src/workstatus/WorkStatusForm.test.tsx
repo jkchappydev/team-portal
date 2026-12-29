@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAnnualLeave } from "../api/annualLeaves";
-import { createWorkStatus, getMemberWorkStatusHistory, getWorkStatusHistory } from "../api/workStatuses";
+import { createWorkStatus } from "../api/workStatuses";
 import type { WorkStatusDto } from "../api/workStatuses";
 import { WorkStatusForm } from "./WorkStatusForm";
 
@@ -14,8 +14,6 @@ vi.mock("../api/members", () => ({
 vi.mock("../api/workStatuses", () => ({
   createWorkStatus: vi.fn(),
   deleteWorkStatus: vi.fn(),
-  getMemberWorkStatusHistory: vi.fn(() => Promise.resolve([])),
-  getWorkStatusHistory: vi.fn(() => Promise.resolve([])),
   listWorkStatuses: () => Promise.resolve([]),
   updateWorkStatus: vi.fn(),
 }));
@@ -189,45 +187,25 @@ describe("WorkStatusForm", () => {
     expect(screen.getByText("12일")).toBeTruthy();
   });
 
-  it("등록 창은 대상자의 최근 변경 이력을 보여 준다", async () => {
-    vi.mocked(getMemberWorkStatusHistory).mockResolvedValueOnce([
-      { id: "log-2", action: "DELETED", actorName: "홍길동", changedAt: "2026-12-14T01:00:00Z",
-        before: { label: "연차", startDate: "2026-12-21", endDate: "2026-12-22" }, after: null },
-    ]);
+  it("총 연차가 등록되지 않은 사람은 잔여 연차를 표시하지 않는다", async () => {
+    vi.mocked(getAnnualLeave).mockResolvedValue({ memberId: 1, memberName: "홍길동", confirmedDays: 0, carriedDays: 0, totalDays: 0,
+      usedDays: 5.25, remainingDays: -5.25, editable: true, weeklyUsages: [] });
     renderForm();
 
-    const list = await screen.findByRole("list", { name: "최근 변경 이력 목록" });
-    expect(list.textContent).toContain("삭제");
-    expect(list.textContent).toContain("연차 12/21(월) ~ 12/22(화)");
-    expect(getMemberWorkStatusHistory).toHaveBeenCalledWith(1);
-    expect(getWorkStatusHistory).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("region", { name: "잔여 연차" })).toBeNull());
+    expect(screen.queryByText("-5.25일")).toBeNull();
   });
 
-  it("수정 창은 해당 근무 상황을 누가 무엇으로 바꿨는지 보여 준다", async () => {
-    vi.mocked(getWorkStatusHistory).mockResolvedValueOnce([
-      { id: "log-3", action: "UPDATED", actorName: "이순신", changedAt: "2026-12-14T01:00:00Z",
-        before: { label: "연차", startDate: "2026-12-21", endDate: "2026-12-21" },
-        after: { label: "반차(오전)", startDate: "2026-12-21", endDate: "2026-12-21" } },
-      { id: "created-9", action: "CREATED", actorName: null, changedAt: "2026-12-10T01:00:00Z", before: null, after: null },
-    ]);
-    renderForm(true, { id: 9, memberId: 1, memberName: "홍길동", type: "HALF_DAY", startDate: "2026-12-21", endDate: "2026-12-21",
-      halfDayPeriod: "AM", startTime: null, endTime: null, place: null, content: null, label: "홍길동 반차(오전)" });
-
-    const list = await screen.findByRole("list", { name: "변경 이력 목록" });
-    expect(list.textContent).toContain("이순신");
-    expect(list.textContent).toContain("변경 전 연차 12/21(월)");
-    expect(list.textContent).toContain("변경 후 반차(오전) 12/21(월)");
-    expect(list.textContent).toContain("작업자 확인 불가");
-    expect(getWorkStatusHistory).toHaveBeenCalledWith(9);
-  });
-
-  it("변경 이력을 불러오지 못해도 근무 상황을 등록할 수 있다", async () => {
-    vi.mocked(getMemberWorkStatusHistory).mockRejectedValueOnce(new Error("조회 실패"));
+  it("수정 창에만 등록일과 최종 수정일을 보여 준다", async () => {
     renderForm();
+    expect(screen.queryByText("등록일")).toBeNull();
+    cleanup();
 
-    expect(await screen.findByText("변경 이력을 불러오지 못했습니다.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "연차" }));
-    expect((screen.getByRole("button", { name: "등록" }) as HTMLButtonElement).disabled).toBe(false);
+    renderForm(true, { id: 9, memberId: 1, memberName: "홍길동", type: "LEAVE", startDate: "2026-12-21", endDate: "2026-12-21",
+      halfDayPeriod: null, startTime: null, endTime: null, place: null, content: null, label: "홍길동 연차",
+      createdAt: new Date(2026, 11, 10, 10, 40).toISOString(), updatedAt: new Date(2026, 11, 11, 9, 5).toISOString() });
+    expect(screen.getByText("등록일").nextElementSibling?.textContent).toBe("2026-12-10 10:40");
+    expect(screen.getByText("최종 수정일").nextElementSibling?.textContent).toBe("2026-12-11 09:05");
   });
 
   it("연차 정보를 불러오지 못해도 근무 상황을 등록할 수 있다", async () => {
